@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Updated the Windows x64 preview download to include command corrections, voice feedback, file verification and searchable Activity. The installation steps are the same.
+
 - Activity searches session requests and replies. Edit request restores a typed request, its mode and its coding project for review before resubmission. These dashboard controls require no setup changes.
 
 - File creation verifies the published file and its size. Folder creation distinguishes an existing folder from one created by the request, including simultaneous requests. No setup changes are required.
