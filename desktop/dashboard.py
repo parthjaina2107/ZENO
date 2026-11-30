@@ -1,6 +1,7 @@
 """The single desktop dashboard, with a local-only bridge."""
 import json
 import re
+import sqlite3
 from pathlib import Path
 
 import app_access
@@ -32,6 +33,7 @@ def dashboard_html():
     liquid = (STATIC / "liquid-glass.css").read_text(encoding="utf-8")
     html = html.replace('<link rel="stylesheet" href="' + STATIC.as_uri() + '/liquid-glass.css" />', '')
     preferences = (ROOT / 'desktop/preferences.html').read_text(encoding='utf-8')
+    preferences += (ROOT / 'desktop/workflow-settings.html').read_text(encoding='utf-8')
     html = html.replace('<div class="settings glass">', preferences + '<div class="settings glass">', 1)
     html = html.replace('</nav>', '<button class="nav" data-view="access"><i data-lucide="shield-check"></i>App access</button></nav>', 1)
     html = html.replace('</main>', """
@@ -65,6 +67,7 @@ class DashboardBridge(QObject):
     quit_requested = Signal()
     capture_changed = Signal(bool)
     conversation_requested = Signal()
+    selected_approval = Signal(str, bool, list)
 
     def __init__(self, island):
         super().__init__(island)
@@ -74,6 +77,16 @@ class DashboardBridge(QObject):
     def publish(self, payload):
         if self.connected:
             self.event.emit(json.dumps(payload))
+
+    def workflow_state(self):
+        from executor.desktop_data import setting, routines
+        from executor.desktop_organizer import cleanup_batches
+        self.publish(dict(type="workflow_state", routines=routines(), batches=cleanup_batches(),
+                          screenshots=setting("screenshots", "Desktop"), setup_seen=setting("setup_seen", False),
+                          access={key: app_access.allowed(key) for key in ("microphone", "system", "local_ai")},
+                          reminder=getattr(self.island, "next_reminder", None),
+                          show_activity=getattr(self.island, "show_activity", False)))
+        self.island.show_activity = False
 
     @Slot(str)
     def send(self, raw):
@@ -94,7 +107,29 @@ class DashboardBridge(QObject):
                 self.publish({'type': 'desktop_reply', 'text': island.caption.text()})
                 self.publish({'type': 'desktop_mail_review', 'text': island.mail_code})
             if island.request_id:
-                self.publish({'type': 'permission_request', 'request_id': island.request_id, 'message': island.caption.text()})
+                self.publish({'type': 'permission_request', 'request_id': island.request_id, 'message': island.caption.text(),
+                              'moves': getattr(island, 'cleanup_choices', None)})
+            self.workflow_state()
+            for event in getattr(island, 'recent_events', []):
+                self.publish(event)
+        elif kind in {'workflows', 'save_routine', 'delete_routine', 'screenshot_rule', 'finish_setup'}:
+            from executor.desktop_data import database, set_setting
+            from .workflows import save_routine
+            try:
+                if kind == 'save_routine':
+                    save_routine(data.get('name'), data.get('steps'))
+                elif kind == 'delete_routine':
+                    with database() as db:
+                        db.execute('DELETE FROM routines WHERE name=?', (data['name'],))
+                elif kind == 'screenshot_rule':
+                    if data.get('value') not in {'Desktop', 'Pictures', 'Leave on Desktop'}:
+                        raise ValueError("Choose a screenshot destination.")
+                    set_setting('screenshots', data['value'])
+                elif kind == 'finish_setup':
+                    set_setting('setup_seen', True)
+                self.workflow_state()
+            except (ValueError, KeyError, TypeError, OSError, sqlite3.Error) as exc:
+                self.publish({'type': 'workflow_error', 'text': str(exc)})
         elif kind == 'command' and not island.busy:
             text = data.get('text')
             if isinstance(text, str) and text.strip() and len(text) <= 16000:
@@ -114,7 +149,11 @@ class DashboardBridge(QObject):
             island.submit_reviewed_draft()
         elif kind == 'permission_response':
             if data.get('request_id') == island.request_id and isinstance(data.get('approved'), bool) and island.allow.isEnabled():
-                island.decide(data['approved'])
+                if data['approved'] and 'selected' in data:
+                    if isinstance(data['selected'], list):
+                        self.selected_approval.emit(island.request_id, True, data['selected'])
+                else:
+                    island.decide(data['approved'])
         elif kind == 'settings':
             island.settings_requested.emit()
         elif kind in {'get_desktop_settings', 'save_desktop_settings'}:
@@ -209,13 +248,13 @@ class DashboardWindow(QWebEngineView):
     def handle_event(self, kind, value):
         if kind == 'state':
             self.bridge.publish({'type': 'desktop_state', 'state': value})
-        elif kind in {'transcript', 'reply', 'detail', 'draft', 'mail_review', 'service_error', 'microphone', 'level'}:
+        elif kind in {'transcript', 'reply', 'detail', 'draft', 'mail_review', 'service_error', 'microphone', 'level', 'step', 'outcome'}:
             self.bridge.publish({'type': 'desktop_' + kind, 'text': value})
 
     def set_approval(self, request_id, prompt):
         if request_id:
             self.bridge.publish({'type': 'permission_request', 'request_id': request_id,
-                                 'message': prompt, 'risk_level': 'Review'})
+                                 'message': prompt, 'risk_level': 'Review', 'moves': getattr(self.bridge.island, 'cleanup_choices', None)})
         else:
             self.bridge.publish({'type': 'desktop_clear_approval'})
 

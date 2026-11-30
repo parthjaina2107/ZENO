@@ -1,7 +1,9 @@
 [Setup]
 AppId=ZENODesktopPreview
 AppName=ZENO Desktop
-AppVersion={#BuildRevision}
+AppVersion=0.2.0-preview+{#BuildRevision}
+VersionInfoVersion=0.2.0.0
+VersionInfoProductVersion=0.2.0.0
 DefaultDirName={localappdata}\Programs\ZENO Desktop
 DisableDirPage=yes
 PrivilegesRequired=lowest
@@ -26,8 +28,10 @@ Name: desktopicon; Description: "Create a desktop shortcut"; GroupDescription: "
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "bootstrap.ps1"; Flags: dontcopy
 Source: "requirements.lock"; Flags: dontcopy
+Source: "rollback.ps1"; DestDir: "{app}"
 
 [Icons]
+Name: "{userprograms}\ZENO\Restore previous preview"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\rollback.ps1"""; WorkingDir: "{app}"
 Name: "{userprograms}\ZENO Desktop"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"" --desktop"; WorkingDir: "{app}"
 Name: "{userdesktop}\ZENO Desktop"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: """{app}\main.py"" --desktop"; WorkingDir: "{app}"; Tasks: desktopicon
 

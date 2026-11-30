@@ -171,7 +171,7 @@ class TaskRunner:
             return True, "Tool returned an observation." if action.action_type != "run_command" else "Command exited successfully; broader goal still needs verification."
         return False, "Action was attempted; its application-level outcome is not independently verified."
 
-    async def run(self, goal, approve, progress, control=None):
+    async def run(self, goal, approve, progress, control=None, on_step=None):
         # Desktop supplies a cancellation token; CLI/server callers stay compatible.
         def checkpoint():
             if control is not None:
@@ -245,6 +245,8 @@ class TaskRunner:
                     "description": describe_action(action), "success": result.success,
                     "verified": verified, "evidence": evidence,
                     "message": result.message[:2000], "output": str(output)[:4000]})
+                if on_step:
+                    on_step(report.steps[-1])
                 checkpoint()
                 await progress(f"{result.message}\nVerification: {evidence}")
                 if not result.success:

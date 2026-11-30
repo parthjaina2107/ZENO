@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Windows preview 0.2.0
+
+- Added selectable Desktop cleanup moves, persistent screenshot rules, cleanup undo, step outcomes, email-step recovery, first-launch checks, island reminder countdowns and local routines. The Windows installer includes a rollback shortcut. See the setup guide for permissions, storage and upgrade details.
+
 - Updated the Windows x64 preview download to include command corrections, voice feedback, file verification and searchable Activity. The installation steps are the same.
 
 - Activity searches session requests and replies. Edit request restores a typed request, its mode and its coding project for review before resubmission. These dashboard controls require no setup changes.

@@ -17,6 +17,7 @@ class ActivityOverlay(QWidget):
     text_requested = Signal(str)
     settings_requested = Signal()
     dashboard_requested = Signal()
+    activity_requested = Signal()
     quit_requested = Signal()
     approval_decided = Signal(str, bool)
 
@@ -29,6 +30,7 @@ class ActivityOverlay(QWidget):
         self.setAccessibleName("ZENO desktop island")
         self.setWindowTitle("ZENO — Desktop island")
         self.busy = False
+        self.next_reminder = None
         self.request_id = ""
         self.typing = False
         self.expanded = False
@@ -83,6 +85,11 @@ class ActivityOverlay(QWidget):
         header.addWidget(self.mark)
         header.addWidget(self.title)
         header.addWidget(self.status, 1)
+        self.reminder_button = QPushButton()
+        self.reminder_button.setAccessibleName("Open reminder in Activity")
+        self.reminder_button.clicked.connect(self.activity_requested.emit)
+        header.addWidget(self.reminder_button)
+        self.reminder_button.hide()
         self.playback = None
         self.assistant_selected = False
         self.player = MusicIsland(self)
@@ -108,6 +115,10 @@ class ActivityOverlay(QWidget):
         media_layout.addLayout(lines, 1)
         header.addWidget(self.media_card, 1)
         self.media_card.hide()
+        self.task_link = QPushButton("View task")
+        self.task_link.clicked.connect(self.activity_requested.emit)
+        header.addWidget(self.task_link)
+        self.task_link.hide()
         header.addWidget(self.start)
         self.quit_button = GlassButton('Exit', quiet=True)
         self.quit_button.setFixedWidth(54)
@@ -225,7 +236,7 @@ class ActivityOverlay(QWidget):
 
     def showing_music(self):
         return bool(self.playback and not (self.assistant_selected or self.busy or self.request_id
-                    or self.microphone_active or self.typing or self.mail_code or self.service_error))
+                    or self.microphone_active or self.typing or self.mail_code or self.service_error or self.next_reminder))
 
     def open_assistant(self):
         self.assistant_selected = True
@@ -290,6 +301,9 @@ class ActivityOverlay(QWidget):
         self.update()
 
     def _layout_contents(self):
+        reminder = bool(self.next_reminder and not self.busy and not self.microphone_active)
+        self.reminder_button.setVisible(reminder)
+        self.task_link.setVisible(self.busy and not self.microphone_active)
         music = self.showing_music()
         compact = not self.expanded and not self.microphone_active and not music
         self.player.setVisible(music)
@@ -318,7 +332,7 @@ class ActivityOverlay(QWidget):
                 self.caption.text().split('\n')[0], Qt.TextElideMode.ElideRight, max(55, self.width() - 160)))
             self.media_card.setAccessibleName(self.status.text())
         for label in (self.mark, self.title, self.status):
-            label.setVisible(not task)
+            label.setVisible(not task and not (reminder and label is self.status))
         self.header.setVisible(not self.microphone_active or self.expanded)
         if compact:
             self.header.setGeometry(17, (self.height()-36)//2, self.width()-95, 36)
@@ -330,10 +344,25 @@ class ActivityOverlay(QWidget):
 
     def _compact_width(self):
         screen = self.screen() or QApplication.primaryScreen()
-        width = 360 if self.microphone_active or self.busy else 222
+        width = 360 if self.microphone_active or self.busy or self.next_reminder else 222
         if self.playback and not self.busy:
             width = 308
         return min(width, screen.availableGeometry().width() - 24)
+
+    def set_reminder(self, reminder):
+        import time
+        changed = bool(self.next_reminder) != bool(reminder)
+        self.next_reminder = reminder
+        if reminder:
+            seconds = max(0, int(reminder['due'] - time.time()))
+            self.reminder_button.setText(f"Reminder {seconds // 60}:{seconds % 60:02d}")
+            self.reminder_button.setToolTip(reminder['text'])
+        if changed:
+            self._layout_contents()
+            if self.expanded:
+                self.expand()
+            else:
+                self._transition(0.0)
 
     def set_playback(self, playback):
         changed_layout = bool(playback) != bool(self.playback)

@@ -1,8 +1,11 @@
 """Desktop coordinator: one black dashboard and one compact island."""
 import sys
 import logging
+import json
+import sqlite3
+import time
 
-from PySide6.QtCore import QObject, Qt, QLockFile
+from PySide6.QtCore import QObject, Qt, QLockFile, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
@@ -43,6 +46,12 @@ class DesktopApplication(QObject):
         self.approval_id = ''
         self.hotkey = GlobalHotkey(application, self.toggle)
         self.overlay.dashboard_requested.connect(self.open_dashboard)
+        self.overlay.activity_requested.connect(self.open_activity)
+        self.reminder_timer = QTimer(self)
+        self.reminder_timer.setInterval(1000)
+        self.reminder_refresh_at = 0.0
+        self.reminder_timer.timeout.connect(self.refresh_reminder)
+        self.reminder_timer.start()
         self.overlay.quit_requested.connect(self.request_quit)
         self.overlay.settings_requested.connect(self.reveal)
         self.overlay.start_requested.connect(self.toggle)
@@ -105,6 +114,11 @@ class DesktopApplication(QObject):
         if kind == 'state' and self.controller.control and self.controller.control.cancelled.is_set() and value not in {'Ready', 'Stopping'}:
             return
         self.overlay.handle_event(kind, value)
+        if kind == 'state' and value == 'Preparing':
+            self.overlay.recent_events = []
+        if kind in {'transcript', 'step', 'outcome', 'reply'} or (kind == 'state' and value == 'Ready'):
+            packet = {'type': 'desktop_' + kind, 'state' if kind == 'state' else 'text': value}
+            self.overlay.recent_events = (getattr(self.overlay, 'recent_events', []) + [packet])[-100:]
         if self.dashboard:
             self.dashboard.handle_event(kind, value)
         if kind == 'state':
@@ -115,6 +129,7 @@ class DesktopApplication(QObject):
             request_id = ''
         self.approval_id = request_id
         self.overlay.set_approval(request_id, prompt)
+        self.overlay.cleanup_choices = getattr(self.controller, 'pending_moves', None) if request_id else None
         if self.dashboard:
             self.dashboard.set_approval(request_id, prompt)
 
@@ -126,6 +141,7 @@ class DesktopApplication(QObject):
                 from .dashboard import DashboardWindow
                 dashboard = DashboardWindow(self.overlay)
                 dashboard.bridge.conversation_requested.connect(self.listen_conversation)
+                dashboard.bridge.selected_approval.connect(self.controller.answer_approval)
                 dashboard.bridge.settings_request.connect(self.handle_settings)
                 dashboard.bridge.quit_requested.connect(self.request_quit)
                 dashboard.bridge.capture_changed.connect(self.set_capture)
@@ -144,6 +160,34 @@ class DesktopApplication(QObject):
             self.dashboard.show()
         self.dashboard.raise_()
         self.dashboard.activateWindow()
+
+    def refresh_reminder(self):
+        now = time.time()
+        path = config.DATA_DIR / 'awareness.sqlite3'
+        reminder = self.overlay.next_reminder
+        if time.monotonic() >= self.reminder_refresh_at or (reminder and reminder['due'] <= now):
+            self.reminder_refresh_at = time.monotonic() + 5
+            reminder = None
+            if config.AWARENESS_ENABLED and path.is_file():
+                try:
+                    db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=0)
+                    try:
+                        row = db.execute("SELECT value FROM state WHERE key='reminders'").fetchone()
+                    finally:
+                        db.close()
+                    items = json.loads(row[0]) if row else []
+                    reminder = min((r for r in items if r['due'] > now), key=lambda r: r['due'], default=None)
+                except (sqlite3.Error, ValueError, TypeError, KeyError):
+                    return
+        if not reminder and not self.overlay.next_reminder:
+            return
+        self.overlay.set_reminder(reminder)
+
+    def open_activity(self):
+        self.overlay.show_activity = True
+        self.open_dashboard()
+        if self.dashboard and self.dashboard.bridge.connected:
+            self.dashboard.bridge.workflow_state()
 
     def reveal(self):
         self.open_dashboard()
@@ -225,6 +269,7 @@ class DesktopApplication(QObject):
             })
 
     def on_idle(self):
+        self.reminder_refresh_at = 0
         if self.closing:
             self.finish_quit()
 
@@ -271,6 +316,9 @@ def run_desktop():
     player.command.connect(lambda action: media.commands.put((player.playback[-1], action)))
     media.worker.start()
     desktop.overlay.show()
+    from executor.desktop_data import setting
+    if not setting('setup_seen', False):
+        QTimer.singleShot(0, desktop.open_dashboard)
     try:
         return application.exec()
     finally:

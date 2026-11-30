@@ -256,3 +256,17 @@ body.reduce-motion .workspace-swirl { transition: none; }
 @keyframes button-rim { to { --shine-angle:360deg; } }
 @media(max-width:540px) { .voice-orbit { width:80px; height:80px; right:4%; } }
 @media(forced-colors:active) { .shell .nav.active { outline:2px solid Highlight; } }
+
+.shell #preferences .workflow-settings {
+  display:grid; gap:12px; padding:20px; margin:16px 0;
+}
+.workflow-settings h2,.workflow-settings p { margin:0; }
+.workflow-settings label { display:grid; gap:5px; }
+.workflow-settings button { justify-self:start; }
+.workflow-settings textarea,.workflow-settings input,.workflow-settings select {
+  width:100%; min-width:0; padding:8px; font:inherit; color:inherit;
+  background:#17171b; border:1px solid #ffffff35; border-radius:8px;
+}
+#approvalMessage label { display:flex; gap:8px; margin-top:8px; overflow-wrap:anywhere; }
+#approvalMessage input[type=checkbox] { flex:0 0 auto; width:18px; height:18px; }
+#cleanupSessions { display:flex; flex-wrap:wrap; gap:8px; }

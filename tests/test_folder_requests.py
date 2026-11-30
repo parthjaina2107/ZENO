@@ -206,3 +206,33 @@ async def test_folder_correction_and_cancel(desktop_engine):
     await command("create a folder on desktop")
     await command("actually, call it Design Reviews")
     assert (desktop / "Design Reviews").is_dir()
+
+@pytest.mark.asyncio
+async def test_routine_stops_at_denied_step_and_records_outcomes(desktop_engine):
+    from desktop.workflows import save_routine
+    from brain.planner import ActionResult
+    import json
+    engine, _ = desktop_engine
+    save_routine("Start work", ["open folder Documents", "open folder Desktop", "open notepad"])
+    engine.brain.planner.execute_action = MagicMock(return_value=ActionResult(True, "First folder opened."))
+    events = MagicMock()
+    approve = AsyncMock(side_effect=[True, False])
+    reply = await engine.command("start work", RunControl(), approve, events)
+    assert "Cancelled" in reply
+    assert engine.brain.planner.execute_action.call_count == 1
+    states = [json.loads(c.args[1])["status"] for c in events.call_args_list if c.args[0] == "step"]
+    assert states == ["reported by tool", "stopped"]
+
+
+@pytest.mark.asyncio
+async def test_uncertain_mail_step_offers_only_mail_for_recovery(desktop_engine, monkeypatch):
+    import json
+    from awareness.gmail import GmailMailbox
+    engine, desktop = desktop_engine
+    monkeypatch.setattr(GmailMailbox, "respond", AsyncMock(return_value="Check Gmail Drafts."))
+    events = MagicMock()
+    await engine.command("create folder Reports on desktop then draft an email to a@example.org subject hello body Hi",
+                         RunControl(), AsyncMock(), events)
+    steps = [json.loads(c.args[1]) for c in events.call_args_list if c.args[0] == "step"]
+    assert (desktop / "Reports").is_dir()
+    assert steps[-1]["status"] == "unconfirmed" and steps[-1]["recovery"].startswith("draft an email")

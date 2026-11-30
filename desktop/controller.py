@@ -28,6 +28,8 @@ class DesktopController(QObject):
         self.busy = False
         self.pending_id = None
         self.answer = None
+        self.pending_moves = None
+        self.selected_moves = None
         self.answer_lock = threading.Lock()
         self.finished.connect(self._finished)
 
@@ -51,9 +53,14 @@ class DesktopController(QObject):
             self.event.emit("state", "Stopping")
             self.event.emit("detail", "Stopping remaining steps. An action already started may finish; completed changes are not undone.")
 
-    def answer_approval(self, request_id, approved):
+    def answer_approval(self, request_id, approved, selected=None):
         with self.answer_lock:
-            if request_id == self.pending_id and not self.control.cancelled.is_set():
+            if request_id == self.pending_id and self.answer is None and not self.control.cancelled.is_set():
+                if selected is not None:
+                    if (not self.pending_moves or not isinstance(selected, list) or not selected
+                            or any(type(i) is not int or not 0 <= i < len(self.pending_moves) for i in selected)):
+                        return
+                    self.selected_moves = set(selected)
                 self.answer = bool(approved)
 
     async def _approve(self, action, control):
@@ -65,6 +72,8 @@ class DesktopController(QObject):
                 request_id = uuid.uuid4().hex
                 with self.answer_lock:
                     self.pending_id, self.answer = request_id, None
+                    self.pending_moves = action.parameters["moves"] if action.action_type == "organize_desktop" else None
+                    self.selected_moves = None
                 self.event.emit("state", "Approval needed")
                 prompt = describe_action(action)
                 if stage:
@@ -81,12 +90,18 @@ class DesktopController(QObject):
                     await asyncio.sleep(0.05)
                 if answer is not True:
                     return False
+                if self.selected_moves is not None:
+                    from brain.planner import compute_action_id
+                    action.parameters["moves"] = [m for i, m in enumerate(self.pending_moves) if i in self.selected_moves]
+                    action.action_id = compute_action_id(action.action_type, action.parameters)
+                    action.description = "Move selected files: " + ", ".join(m["source"] for m in action.parameters["moves"])
             control.check()
             approved = True
             return True
         finally:
             with self.answer_lock:
                 self.pending_id, self.answer = None, None
+                self.pending_moves = self.selected_moves = None
             self.approval.emit("", "")
             self.engine.permissions.log_decision(action, approved, source="desktop")
 
@@ -113,9 +128,11 @@ class DesktopController(QObject):
             if reply:
                 emit("reply", reply)
         except asyncio.CancelledError:
+            self.event.emit("outcome", "cancelled")
             self.event.emit("detail", "No remaining steps will run. Any already-started operation has been allowed to finish.")
             self.event.emit("reply", "Stopped. Completed actions have not been undone.")
         except Exception as exc:
+            self.event.emit("outcome", "failed")
             logging.getLogger("VoiceAgent.Desktop").exception("Desktop request failed")
             self.event.emit("reply", "Something went wrong (" + type(exc).__name__ + "). Check your microphone and connection, then try again. Details are in the local log.")
         finally:
