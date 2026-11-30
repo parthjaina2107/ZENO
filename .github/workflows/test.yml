@@ -6,11 +6,6 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      models:
-        description: Download and check both optional models on fresh Windows
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -77,13 +72,11 @@ jobs:
   installer:
     name: Windows installer smoke test
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Install the published EXE, launch its dashboard, and uninstall
         shell: pwsh
-        env:
-          TEST_MODELS: ${{ inputs.models || 'false' }}
-        run: ./packaging/windows/test-installer.ps1 -WithModels:($env:TEST_MODELS -eq 'true')
+        run: ./packaging/windows/test-installer.ps1

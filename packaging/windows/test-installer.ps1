@@ -1,6 +1,6 @@
 # Explicit install/uninstall test for a Windows x64 account without an existing
 # managed ZENO installation. Run in a new PowerShell process.
-param([switch]$WithModels)
+param([switch]$WithModels = ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch'))
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'

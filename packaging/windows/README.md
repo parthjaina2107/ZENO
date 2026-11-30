@@ -30,4 +30,4 @@ and checks that uninstall keeps a user-created file. Rebuild the EXE when changi
 packaged application files.
 Speech and Ollama downloads are separate optional checks.
 
-For a signed build, pass -SigningThumbprint with the thumbprint of an installed trusted code-signing certificate with its private key. The builder timestamps the EXE, verifies the signature, then calculates its checksum. Omit the parameter for an unsigned preview. Use the Windows workflow's optional models input to test both model downloads and rollback on a fresh runner.
+For a signed build, pass -SigningThumbprint with the thumbprint of an installed trusted code-signing certificate with its private key. The builder timestamps the EXE, verifies the signature, then calculates its checksum. Omit the parameter for an unsigned preview. Manually dispatch the Windows tests workflow to test both model downloads and rollback on a fresh runner.
