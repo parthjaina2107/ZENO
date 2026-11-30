@@ -174,7 +174,7 @@ def describe_action(action: PlannedAction) -> str:
     act_type = action.action_type
     params = action.parameters or {}
 
-    if act_type == "organize_desktop":
+    if act_type in {"organize_desktop", "undo_cleanup", "open_work_folder", "open_work_note"}:
         return action.description
     if act_type == 'coding_request':
         return (f"Read supported project files in {params['workspace']} and send a filtered snapshot "

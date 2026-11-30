@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def user_folder(name):
-    names = {'desktop': ('Desktop', 'Desktop'), 'documents': ('Personal', 'Documents'),
+    names = {'desktop': ('Desktop', 'Desktop'), 'documents': ('Personal', 'Documents'), 'pictures': ('My Pictures', 'Pictures'),
              'downloads': ('{374DE290-123F-4565-9164-39C4925E467B}', 'Downloads')}
     value_name, fallback = names[name.lower()]
     if os.name == 'nt':

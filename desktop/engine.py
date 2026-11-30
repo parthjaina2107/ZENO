@@ -1,5 +1,7 @@
 """Desktop command pipeline. Reuses the existing brain, tools and permission policy."""
 import asyncio
+import json
+import re
 
 from brain.interaction import action_record, outcome_reply
 from brain.planner import describe_action
@@ -37,7 +39,22 @@ class DesktopEngine:
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
         routing_text = getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text)
-        if (conversation_text(routing_text) is not None or social_opening(routing_text)
+        from .workflows import model_check, workflow_actions
+        from brain.zeno_brain import BrainResponse
+        if routing_text.strip().lower() == "check local model setup":
+            return await control.wait(model_check())
+        rule = re.fullmatch(r"always put (?:my )?screenshots in (?:my )?(pictures|desktop)[.!]?", routing_text.strip(), re.I)
+        if rule:
+            from executor.desktop_data import set_setting
+            location = rule[1].title()
+            await control.call(set_setting, "screenshots", location)
+            return f"Saved. Future cleanup previews group screenshots in {location}/Screenshots."
+        try:
+            workflow = workflow_actions(routing_text, self.brain)
+        except ValueError as error:
+            emit("outcome", "blocked")
+            return str(error)
+        if (workflow or conversation_text(routing_text) is not None or social_opening(routing_text)
                 or mail_request(routing_text) is not None or folder_request(routing_text)
                 or is_direct_command(routing_text) or ScreenVision.is_vision_query(routing_text)
                 or (getattr(self.brain, 'gmail_mailbox', None) and self.brain.gmail_mailbox.composing)
@@ -62,7 +79,8 @@ class DesktopEngine:
         emit("state", "Thinking")
         mailbox = getattr(self.brain, 'gmail_mailbox', None)
         previous_draft = mailbox.pending if mailbox else None
-        response = await control.wait(self.brain.think(text))
+        response = (BrainResponse(kind="action", actions=workflow, message=text) if workflow
+                    else await control.wait(self.brain.think(text)))
         control.check()
         if getattr(response, 'data', None) and response.data.get('service_error'):
             self.reasoning_unavailable = True
@@ -72,9 +90,13 @@ class DesktopEngine:
                 control.check()
                 emit("state", "Working")
                 emit("detail", message)
+            def on_step(step):
+                self.report_step(emit, step.get("description") or step["action"], step["message"],
+                                 step["success"], step.get("verified"))
             report = await TaskRunner(self.brain, self.permissions).run(
-                response.message, approve, progress, control=control)
+                response.message, approve, progress, control=control, on_step=on_step)
             control.check()
+            emit("outcome", report.status)
             if self.awareness:
                 self.awareness.record_task(report)
             emit("detail", report.summary())
@@ -86,9 +108,12 @@ class DesktopEngine:
             for action in response.actions:
                 control.check()
                 if action.action_type in {"unknown", "unhandled"}:
+                    emit("outcome", "blocked")
                     return action.confirmation_message or "Please rephrase that request."
                 if action.requires_permission:
                     if not await control.wait(approve(action)):
+                        self.report_step(emit, describe_action(action), "Approval declined or expired.", False, status="stopped")
+                        emit("outcome", "cancelled")
                         return "Cancelled. No further actions will run."
                 else:
                     self.permissions.log_decision(action, True, source="desktop", reason="Routine action permitted by configured policy")
@@ -98,6 +123,9 @@ class DesktopEngine:
                 result = await control.call(self.brain.planner.execute_action, action)
                 self.permissions.log_result(action, result, source="desktop")
                 records.append(action_record(action, result))
+                self.report_step(emit, describe_action(action), result.message, result.success, records[-1].get("verified"))
+                if not result.success:
+                    emit("outcome", "failed")
                 control.check()
                 emit("detail", result.message)
                 if not result.success:
@@ -105,7 +133,13 @@ class DesktopEngine:
             reply = await control.wait(outcome_reply(self.brain, text, records))
             following = (response.data or {}).get('following_mail')
             if following and records and all(record['success'] for record in records):
-                reply += '\n' + await control.wait(self.brain.respond_to_mail(following))
+                mail_reply = await control.wait(self.brain.respond_to_mail(following))
+                reply += '\n' + mail_reply
+                mailbox = self.brain.gmail_mailbox
+                status = "draft saved" if mailbox.pending else "needs input" if mailbox.composing else "unconfirmed"
+                self.report_step(emit, "Prepare email", mail_reply, True, status=status,
+                                 recovery=response.data.get("following_mail_text") if status == "unconfirmed" else None)
+                emit("outcome", status)
         control.check()
         mailbox = getattr(self.brain, 'gmail_mailbox', None)
         if mailbox and mailbox.pending and (mailbox.pending is not previous_draft
@@ -113,8 +147,14 @@ class DesktopEngine:
             emit("mail_review", mailbox.pending[0])
         return reply
 
+    @staticmethod
+    def report_step(emit, title, message, success, verified=None, status=None, recovery=None):
+        state = status or ("failed" if not success else "verified" if verified else "reported by tool")
+        emit("step", json.dumps(dict(title=title, message=message, status=state, recovery=recovery)))
+
     async def run(self, text, control, approve, emit, settings):
-        if text is None:
+        microphone_test = isinstance(text, str) and text.casefold() == "test my microphone"
+        if text is None or microphone_test:
             import app_access
             if not app_access.allowed("microphone"):
                 return app_access.denial("microphone")
@@ -146,6 +186,8 @@ class DesktopEngine:
             control.check()
             if not text:
                 return "I couldn't understand the audio. Try again or type your request."
+            if microphone_test:
+                return f'Microphone test heard “{text}”.'
             emit("transcript", text)
             if self.listener.last_uncertain:
                 emit("draft", text)

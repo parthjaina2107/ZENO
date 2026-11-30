@@ -114,6 +114,7 @@ function renderAccess(items) {
   $("accessStatus").textContent = "";
 }
 function view(name) {
+  if (desktopMode && ["preferences", "activity"].includes(name)) send({type: "workflows"});
   if (desktopMode && name === "access") send({type: "app_access"});
   if (desktopMode && name === "preferences") send({type: "get_desktop_settings"});
   document
@@ -266,6 +267,21 @@ function assistantPhase(state) {
 }
 function handle(data) {
   switch (data.type) {
+    case "workflow_state":
+      renderWorkflows(data);
+      break;
+    case "workflow_error":
+      notify(data.text);
+      break;
+    case "desktop_step":
+      if (currentRun) {
+        (currentRun.steps ||= []).push(JSON.parse(data.text));
+        renderActivity();
+      }
+      break;
+    case "desktop_outcome":
+      if (currentRun) currentRun.outcome = data.text;
+      break;
     case "desktop_settings":
       $("desktopShortcut").value = data.shortcut || "";
       $("desktopSpoken").checked = data.spoken_replies;
@@ -287,6 +303,7 @@ function handle(data) {
       }
       if (["Ready", "Stopping"].includes(data.state)) microphoneVisual(false);
       if (data.state === "Preparing") {
+        if (currentRun?.status !== "running") currentRun = null;
         desktopServiceError = false;
         $("statusText").textContent = "Connected";
       }
@@ -295,7 +312,8 @@ function handle(data) {
       $("taskState").textContent = desktopServiceError ? "AI UNAVAILABLE" : data.state.toUpperCase();
       if (!busy) {
         dismissApproval();
-        finish(desktopServiceError ? "failed" : "responded");
+        finish(desktopServiceError ? "failed" : currentRun?.outcome || "responded");
+        if (!$("activity").hidden) send({type: "workflows"});
       }
       controls();
       break;
@@ -446,6 +464,18 @@ function handle(data) {
         ? "One final confirmation."
         : "You decide what happens next.";
       $("approvalMessage").textContent = data.message || data.description;
+      if (Array.isArray(data.moves)) {
+        $("approvalMessage").textContent = "Select the files to move.";
+        for (const [index, move] of data.moves.entries()) {
+          const label = document.createElement("label");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.checked = true;
+          box.dataset.move = index;
+          label.append(box, document.createTextNode(move.source + " → " + move.destination + " · " + move.reason));
+          $("approvalMessage").append(label);
+        }
+      }
       $("approvalDetails").textContent = JSON.stringify(
         { action: data.action_type, parameters: data.parameters },
         null,
@@ -688,11 +718,17 @@ $("stop").addEventListener("click", stop);
 $("approvalStop").addEventListener("click", stop);
 function approve(approved) {
   if (!permission) return;
+  const selection = {};
+  if (approved && Array.isArray(permission.moves)) {
+    selection.selected = Array.from($("approvalMessage").querySelectorAll("input:checked"), box => Number(box.dataset.move));
+    if (!selection.selected.length) return notify("Select a file or choose Deny.");
+  }
   send({
     type: "permission_response",
     request_id: permission.request_id,
     action_id: permission.action_id || null,
     approved,
+    ...selection,
   });
   message(approved ? "Action approved." : "Action denied.", "user");
   dismissApproval();
@@ -731,6 +767,24 @@ function renderActivity() {
     const p = document.createElement("p");
     p.textContent = run.messages.join("\n\n") || "Waiting for a response.";
     item.append(summary, p);
+    for (const step of run.steps || []) {
+      const line = document.createElement("p");
+      line.textContent = step.title + " · " + step.status + "\n" + step.message;
+      item.append(line);
+      if (step.recovery) {
+        const edit = document.createElement("button");
+        edit.textContent = "Review email step";
+        edit.onclick = () => {
+          if (busy || $("command").value.trim()) return notify("Finish your current request or draft first.");
+          view("workspace");
+          $("mode").value = "agent";
+          $("mode").dispatchEvent(new Event("change"));
+          $("command").value = step.recovery;
+          $("command").focus();
+        };
+        item.append(edit);
+      }
+    }
     if (run.inputText && Array.from($("mode").options).some(option => option.value === run.mode)) {
       const edit = document.createElement("button");
       edit.type = "button";
@@ -1059,3 +1113,75 @@ systemReducedMotion.addEventListener("change", () => {
   updatePalette();
 });
 syncBackground();
+
+let workflowSnapshot;
+let promptedSetup = false;
+
+function chooseRoutine() {
+  const name = $("routineChoice").value;
+  $("routineName").value = name;
+  $("routineSteps").value = (workflowSnapshot?.routines[name] || []).join("\n");
+  $("routineRun").disabled = $("routineDelete").disabled = !name;
+}
+
+function renderWorkflows(data) {
+  if (!desktopMode) return;
+  const previous = workflowSnapshot;
+  workflowSnapshot = data;
+  $("screenshotRule").value = data.screenshots;
+  if (!previous || JSON.stringify(previous.routines) !== JSON.stringify(data.routines)) {
+    const select = $("routineChoice");
+    const current = $("routineName").value.trim().toLowerCase() || select.value;
+    select.replaceChildren(new Option("New routine", ""));
+    for (const name of Object.keys(data.routines)) select.add(new Option(name, name));
+    select.value = Object.hasOwn(data.routines, current) ? current : "";
+    chooseRoutine();
+  }
+  $("setupDone").hidden = data.setup_seen;
+  $("setupStatus").textContent = Object.entries({system:"System diagnostics", microphone:"Microphone", local_ai:"Local Ollama"})
+    .map(([key, label]) => label + (data.access[key] ? " allowed" : " off")).join(" · ");
+  const cleanup = $("cleanupSessions");
+  cleanup.replaceChildren();
+  for (const batch of data.batches) {
+    const button = document.createElement("button");
+    button.textContent = "Undo cleanup #" + batch.sequence + " (" + batch.count + " files)";
+    button.onclick = () => run("undo cleanup " + batch.batch, "agent");
+    cleanup.append(button);
+  }
+  $("nextReminder").textContent = data.reminder
+    ? data.reminder.text + " · " + new Date(data.reminder.due * 1000).toLocaleString() : "";
+  if (data.show_activity) {
+    view("activity");
+    const latest = $("activityList").querySelector("details");
+    if (latest) latest.open = true;
+  }
+  else if (!data.setup_seen && !promptedSetup) {
+    promptedSetup = true;
+    view("preferences");
+    $("firstRunPanel").scrollIntoView({block:"start"});
+  }
+}
+
+if (desktopMode) {
+  const cleanup = document.createElement("div");
+  cleanup.id = "cleanupSessions";
+  const reminder = document.createElement("p");
+  reminder.id = "nextReminder";
+  $("activityList").before(reminder, cleanup);
+  $("setupDone").onclick = () => { send({type:"finish_setup"}); view("workspace"); };
+  $("setupAccess").onclick = () => view("access");
+  function tryCommand(text) {
+    view("workspace");
+    run(text, "agent");
+  }
+  $("setupOffline").onclick = () => tryCommand("check battery");
+  $("setupMic").onclick = () => tryCommand("test my microphone");
+  $("setupModel").onclick = () => tryCommand("check local model setup");
+  $("reviewDesktop").onclick = () => tryCommand("organize my desktop");
+  $("screenshotRule").onchange = () => send({type:"screenshot_rule", value:$("screenshotRule").value});
+  $("routineChoice").onchange = chooseRoutine;
+  $("routineSave").onclick = () => send({type:"save_routine", name:$("routineName").value.trim(),
+    steps:$("routineSteps").value.split("\n").map(line => line.trim()).filter(Boolean)});
+  $("routineDelete").onclick = () => send({type:"delete_routine", name:$("routineChoice").value});
+  $("routineRun").onclick = () => tryCommand("run routine " + $("routineChoice").value);
+}

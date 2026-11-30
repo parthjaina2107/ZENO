@@ -19,12 +19,7 @@ The installer places the [MIT License](../LICENSE) for ZENO’s original code in
 4. Click **Install**. Keep the setup window open while it downloads the private
    Python runtime, verified packages and selected models. Choose **Open ZENO
    Desktop** on the last page. Later, open it from Start.
-5. Hover over the island, open **Open workspace**, then choose **App access**.
-   Enable the features you want. For example, enable **Microphone** for voice
-   or **Local Ollama** for local AI. Account connections require your own sign-in.
-   For a first check, enable **System information**, select **Single command**,
-   type `check battery` and click **Run command**. A PC without a battery may
-   report that the battery is unavailable.
+5. On first launch, the workspace opens to **Getting started**. Choose permissions in **App access**. Enable System information for the offline battery command, Microphone for the spoken phrase test, or Local Ollama to check the installed model. Select **Finish setup** when ready. The checks remain available in Preferences.
 6. If setup fails, read `%TEMP%\ZENO-setup.log`. Check network access to PyPI
    and GitHub, and to Hugging Face or Ollama for the selected models. Retry
    setup or deselect the failing model and add it later using the steps below.
@@ -704,3 +699,13 @@ Parthz on desktop then send an email to alex@example.com`. The mail step starts
 only after folder creation succeeds. Digit-by-digit send codes and single-recipient
 addresses spoken with “at” and “dot” are supported. Review the displayed address
 before sending.
+
+
+## Desktop workflows in preview 0.2.0
+
+- In **Preferences → Desktop cleanup**, choose where screenshots should go. Say “always put screenshots in Pictures” to save that choice. Use the dashboard approval to deselect individual files. The island's Allow approves the displayed batch. In **Activity**, select **Undo cleanup** to restore a batch. ZENO skips files that changed, disappeared or would overwrite another file.
+- Expand a request in **Activity** to see its steps and their outcomes. If preparing email is unconfirmed after creating a folder, check Gmail Drafts and use **Review email step** to edit that step before submitting again.
+- In **Preferences → Routines**, name a routine and enter one command per line. Examples include “open Notepad”, “open https://github.com”, “open folder Documents” and “open note Documents/Notes.txt”. Save and run it there or say “run routine” followed by its name. A routine named “Start work” also responds to that phrase. Each step uses normal permissions and approvals.
+- Pending reminders show a countdown on the island while ZENO is running. Click it for the reminder in Activity. Use **View task** for the current request. An approval stays expanded until answered or expired.
+- Saved rules, routine definitions, setup status and cleanup recovery paths live in desktop-workflows.sqlite3 in the ZENO data folder. Activity conversations are session-only.
+- To update, quit ZENO and run the newer EXE. To roll back this preview, quit ZENO and choose **ZENO → Restore previous preview** in Start. The shortcut downloads and checks the previous installer before opening its wizard. Both versions use the same user profile. The older preview ignores the new workflow settings.

@@ -1,0 +1,26 @@
+<section class="settings glass workflow-settings" id="firstRunPanel">
+  <h2>Getting started</h2>
+  <p id="setupStatus"></p>
+  <button type="button" id="setupAccess">Choose app access</button>
+  <button type="button" id="setupOffline">Try an offline command</button>
+  <button type="button" id="setupMic">Test microphone</button>
+  <button type="button" id="setupModel">Check local AI</button>
+  <button type="button" id="setupDone">Finish setup</button>
+</section>
+<section class="settings glass workflow-settings">
+  <h2>Desktop cleanup</h2>
+  <label>Group screenshots in
+    <select id="screenshotRule"><option>Desktop</option><option>Pictures</option><option>Leave on Desktop</option></select>
+  </label>
+  <button id="reviewDesktop" type="button">Preview cleanup</button>
+</section>
+<section class="settings glass workflow-settings">
+  <h2>Routines</h2>
+  <label>Saved routines <select id="routineChoice"></select></label>
+  <label>Name <input id="routineName" maxlength="60" placeholder="Start work"></label>
+  <label>One command per line <textarea id="routineSteps" rows="4" placeholder="open Notepad&#10;open https://github.com&#10;open folder Documents"></textarea></label>
+  <button id="routineSave" type="button">Save routine</button>
+  <button id="routineRun" type="button">Run saved routine</button>
+  <button id="routineDelete" type="button">Delete saved routine</button>
+  <p id="routineStatus" role="status"></p>
+</section>

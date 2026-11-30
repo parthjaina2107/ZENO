@@ -179,6 +179,7 @@ class ZenoBrain:
                 first = await self.think(parts[0], agent_mode=agent_mode or tool_text != clean_text)
                 if first.kind == 'action':
                     first.data['following_mail'] = following
+                    first.data['following_mail_text'] = parts[1]
                 return first
         if self.vision.is_vision_query(tool_text):
             self.pending_folder_location = None
