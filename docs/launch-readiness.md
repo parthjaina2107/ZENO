@@ -98,6 +98,23 @@ pending. The package build and its hashed Windows Python dependencies are in
 
 ## Release-candidate verification record
 
+The Windows 0.2.0 preview installer at commit `f642b93` packages application
+revision `66c0474`. Its public download matched SHA-256
+`60c841518caad968a25bb477b8aa37792cba2e1a95a596a58b310c301b872c17`.
+The [Windows verification run](https://github.com/parthjaina2107/ZENO/actions/runs/46466908954)
+includes a separate fresh Windows Server runner for installation with both optional
+models, an offline speech-model load, local Ollama inference, upgrade and rollback.
+Trusted publisher signing and a fresh install on physical consumer hardware require
+separate verification.
+
+The desktop scrolling benchmark ran on a Windows 11 laptop while the island
+expanded and collapsed. At 125% scale it recorded 237 frames with a 16.7 ms
+median, 33.4 ms 95th percentile and four frames over 50 ms. At 150% it recorded
+236 frames, the same median and 95th percentile, and two frames over 50 ms.
+Run `python scripts/profile_desktop.py` in the project environment to repeat these
+measurements. Frame timings do not measure visible flicker.
+
+
 The unsigned preview installer at `5ec8871` contains application revision
 `462217d`. Its SHA-256 is
 `2b3f7516c0d758323835423a243d032f28910d680ca30c16e6a116c67b7b1e1f`.
