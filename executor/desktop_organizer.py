@@ -143,17 +143,19 @@ def undo_cleanup(files, batch):
                 skipped += 1
                 continue
             try:
-                # Reconcile a previous interrupted move or undo.
-                probe = dest if dest.exists() else source
-                info = probe.lstat()
+                # A committed intent may still be waiting for its forward rename.
+                # Only consume it after restoring the file from the recorded destination.
+                info = dest.lstat()
                 if ([info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns] != json.loads(row["stamp"])
                         or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
                     skipped += 1
                     continue
-                if probe == dest:
-                    os.rename(dest, source)  # Windows refuses an occupied name.
-                    restored += 1
+                os.rename(dest, source)  # Windows refuses an occupied name.
+                restored += 1
                 db.execute("DELETE FROM moves WHERE id=?", (row["id"],))
+                # Retire each completed move even if another restore is interrupted.
+                db.commit()
+                db.execute("BEGIN IMMEDIATE")
             except OSError:
                 skipped += 1
     if not rows:

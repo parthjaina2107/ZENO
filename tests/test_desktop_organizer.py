@@ -81,3 +81,23 @@ def test_partial_cleanup_remains_undoable(tmp_path, monkeypatch):
     assert not organizer.apply_desktop(files, action.parameters["moves"]).success
     assert organizer.undo_cleanup(files, organizer.cleanup_batches()[0]["batch"]).success
     assert (tmp_path / "Screenshot A.png").exists()
+
+
+def test_undo_does_not_consume_a_move_still_in_progress(tmp_path, monkeypatch):
+    import json
+    from executor.desktop_data import database
+    monkeypatch.setattr(organizer, "user_folder", lambda key: tmp_path)
+    files = FileOps([str(tmp_path)])
+    shot = tmp_path / "Screenshot A.png"
+    shot.touch()
+    action, _ = organizer.plan_desktop(files)
+    move = action.parameters["moves"][0]
+    with database() as db:
+        db.execute("INSERT INTO moves(batch,source,destination,stamp) VALUES (?,?,?,?)",
+                   ("recorded", move["source"], move["destination"], json.dumps(move["stamp"])))
+    assert not organizer.undo_cleanup(files, "recorded").success
+    assert organizer.cleanup_batches()[0]["count"] == 1
+    (tmp_path / "Screenshots").mkdir()
+    os.rename(shot, move["destination"])
+    assert organizer.undo_cleanup(files, "recorded").success
+    assert shot.is_file()
