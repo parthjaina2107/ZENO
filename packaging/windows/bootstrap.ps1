@@ -48,7 +48,8 @@ try {
     Run $python @('-c','import PySide6.QtWebEngineWidgets, faster_whisper, winrt.windows.media.control')
     if ($Speech) {
         Write-Host 'Preparing the local speech model...'
-        $models = Join-Path $env:LOCALAPPDATA 'ZENO\models'
+        $dataDir = if ($env:ZENO_DATA_DIR) { $env:ZENO_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'ZENO' }
+        $models = Join-Path $dataDir 'models'
         Run $python @('-c',"import sys; from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8', download_root=sys.argv[1])",$models)
     }
     if ($LocalAI) {

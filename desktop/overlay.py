@@ -11,6 +11,8 @@ from .island_components import ActivityBars, BrandMark, GlassButton, dashboard_h
 
 
 class ActivityOverlay(QWidget):
+    idle_size = (204, 40)
+    music_size = (256, 52)
     start_requested = Signal()
     conversation_requested = Signal()
     stop_requested = Signal()
@@ -127,15 +129,10 @@ class ActivityOverlay(QWidget):
         self.quit_button.clicked.connect(self.quit_requested.emit)
         self.quit_button.setParent(self)
         self.quick_mic = QPushButton('\ue720', self)
-        self.quick_exit = QPushButton('\ue8bb', self)
-        for button, name in ((self.quick_mic, 'Talk'), (self.quick_exit, 'Exit ZENO')):
-            button.setToolTip(name)
-            button.setAccessibleName(name)
-            button.setStyleSheet("QPushButton{font:14px 'Segoe MDL2 Assets'; color:#dadade;"
-                                 "background:transparent;border:none;border-radius:12px}"
-                                 "QPushButton:hover{background:#303033}")
+        self.quick_mic.setStyleSheet("QPushButton{font:14px 'Segoe MDL2 Assets'; color:#dadade;"
+                                     "background:transparent;border:none;border-radius:12px}"
+                                     "QPushButton:hover{background:#303033}")
         self.quick_mic.clicked.connect(self.activate)
-        self.quick_exit.clicked.connect(self.quit_requested.emit)
         self.body = QWidget(self)
         self.body_scroll = QScrollArea(self)
         self.body_scroll.setWidgetResizable(True)
@@ -216,7 +213,7 @@ class ActivityOverlay(QWidget):
         self.dismiss.setSingleShot(True)
         self.dismiss.timeout.connect(self._auto_collapse)
         self.body.hide()
-        self.setFixedSize(222, 48)
+        self.setFixedSize(*self.idle_size)
         self._layout_contents()
         self.position_at_top()
         app = QApplication.instance()
@@ -291,7 +288,7 @@ class ActivityOverlay(QWidget):
         self._reveal = start_reveal + (self._animation_target - start_reveal) * float(value)
         end_width = self._expanded_width if self._animation_target else self._compact_width()
         end_height = self._expanded_height if self._animation_target else (
-            68 if self.showing_music() or self.microphone_active or self.busy else 48)
+            self.music_size[1] if self.showing_music() else 68 if self.microphone_active or self.busy else self.idle_size[1])
         width = round(start_width + (end_width - start_width) * float(value))
         height = round(start_height + (end_height - start_height) * float(value))
         self.setFixedSize(width, height)
@@ -308,11 +305,9 @@ class ActivityOverlay(QWidget):
         compact = not self.expanded and not self.microphone_active and not music
         self.player.setVisible(music)
         self.quick_mic.setVisible(compact)
-        self.quick_exit.setVisible(compact)
         self.start.setVisible(not compact)
-        self.quit_button.setVisible(not music and not compact)
-        self.quick_mic.setGeometry(self.width()-74, (self.height()-28)//2, 28, 28)
-        self.quick_exit.setGeometry(self.width()-44, (self.height()-28)//2, 28, 28)
+        self.quit_button.setVisible(self.expanded and not music)
+        self.quick_mic.setGeometry(self.width()-44, (self.height()-28)//2, 28, 28)
         self.quick_mic.setText('\ue71a' if self.busy else '\ue720')
         self.quick_mic.setAccessibleName('Stop' if self.busy else 'Talk')
         self.quick_mic.setToolTip(self.quick_mic.accessibleName())
@@ -335,7 +330,7 @@ class ActivityOverlay(QWidget):
             label.setVisible(not task and not (reminder and label is self.status))
         self.header.setVisible(not self.microphone_active or self.expanded)
         if compact:
-            self.header.setGeometry(17, (self.height()-36)//2, self.width()-95, 36)
+            self.header.setGeometry(12, (self.height()-36)//2, self.width()-57, 36)
         else:
             self.header.setGeometry(24, 16, self.width() - 110, 36)
         self.quit_button.setGeometry(self.width() - 78, 17, 54, 34)
@@ -344,9 +339,9 @@ class ActivityOverlay(QWidget):
 
     def _compact_width(self):
         screen = self.screen() or QApplication.primaryScreen()
-        width = 360 if self.microphone_active or self.busy or self.next_reminder else 222
-        if self.playback and not self.busy:
-            width = 308
+        width = 360 if self.microphone_active or self.busy or self.next_reminder else self.idle_size[0]
+        if self.showing_music():
+            width = self.music_size[0]
         return min(width, screen.availableGeometry().width() - 24)
 
     def set_reminder(self, reminder):

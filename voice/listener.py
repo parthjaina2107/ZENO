@@ -77,6 +77,7 @@ class VoiceListener:
         self._mic_available = False
         self.tts_state = None
         self.last_uncertain = False
+        self.transcription_error = None
 
         self._initialize_microphone = initialize_microphone
         self._init_speech_recognition()
@@ -152,6 +153,7 @@ class VoiceListener:
     def _transcribe_audio(self, audio_data, local_only=False) -> Optional[str]:
         """Transcribe captured audio using SpeechRecognition or Whisper."""
         self.last_uncertain = False
+        self.transcription_error = None
         # 1. Try local whisper if loaded or available
         whisper_model = self._get_whisper_model()
         if whisper_model is not None:
@@ -178,13 +180,20 @@ class VoiceListener:
                         os.remove(tmp_name)
             except Exception as e:
                 logger.warning(f"Whisper transcription failed, falling back: {e}")
-
+                self.transcription_error = "Local speech recognition failed to process the recording. Try again or type your request."
+        elif config.STT_BACKEND == 'faster-whisper':
+            self.transcription_error = "The local speech model couldn't load. Run --setup-speech as shown in the setup guide, then restart ZENO."
+        elif config.STT_BACKEND != 'google':
+            self.transcription_error = "The configured speech recognizer couldn't load. Check your speech settings."
 
         if local_only or (config.STT_BACKEND != 'google' and not config.STT_ALLOW_ONLINE_FALLBACK):
             return None
         if not app_access.allowed("online_transcription"):
+            if config.STT_BACKEND == 'google':
+                self.transcription_error = "Online transcription is off in App access. Enable it to use Google speech recognition."
             return None
         # Google fallback sends captured audio online; it can be disabled in .env.
+        self.transcription_error = None
         try:
             text = self._recognizer.recognize_google(audio_data)
             return text.strip()

@@ -15,7 +15,7 @@ try {
     $files = @('awareness','brain','desktop','executor','server','tunnel','voice',
         'app_access.py','config.py','main.py','user_paths.py','.env.example',
         'Start-ZENO.cmd','requirements*.txt','docs','README.md','CHANGELOG.md',
-        'LICENSE','SECURITY.md','SUPPORT.md','packaging/windows')
+        'LICENSE','SECURITY.md','SUPPORT.md','CONTRIBUTING.md','scripts/local_ai_smoke.py','packaging/windows')
     git -C $root archive --format=zip "--output=$stage\source.zip" HEAD -- @files
     if ($LASTEXITCODE) { throw 'Source export failed.' }
     Expand-Archive -LiteralPath "$stage\source.zip" -DestinationPath $payload

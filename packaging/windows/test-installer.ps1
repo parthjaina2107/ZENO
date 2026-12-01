@@ -24,7 +24,7 @@ try {
     Push-Location $appDir
     try {
         if ($WithModels) {
-            & '.\.venv\Scripts\python.exe' -c "import os; from faster_whisper import WhisperModel; WhisperModel('base',device='cpu',compute_type='int8',download_root=os.path.join(os.environ['LOCALAPPDATA'],'ZENO','models'),local_files_only=True)"
+            & '.\.venv\Scripts\python.exe' -c "from voice.local_stt import load_model; load_model()"
             if ($LASTEXITCODE) { throw 'Installed speech model could not load offline.' }
             $model = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:11434/api/generate' -ContentType 'application/json' -Body '{"model":"qwen3:4b","prompt":"Say hello.","think":false,"stream":false,"options":{"num_predict":32}}' -TimeoutSec 240
             if (!$model.done -or !$model.response) { throw 'Installed reasoning model did not answer.' }

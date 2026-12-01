@@ -71,6 +71,7 @@ def test_local_speech_load_failure_is_throttled_and_no_online_fallback(monkeypat
     listener._recognizer = MagicMock()
     assert listener._transcribe_audio(MagicMock()) is None
     assert listener._transcribe_audio(MagicMock()) is None
+    assert '--setup-speech' in listener.transcription_error
     loader.assert_called_once()
     listener._recognizer.recognize_google.assert_not_called()
 
@@ -98,8 +99,10 @@ def test_local_silence_does_not_trigger_google(monkeypatch):
     monkeypatch.setattr('voice.local_stt.transcribe', lambda *a: None)
     listener = VoiceListener()
     listener._whisper_model = MagicMock()
+    listener.transcription_error = 'Previous attempt failed'
     listener._recognizer = MagicMock()
     assert listener._transcribe_audio(MagicMock()) is None
+    assert listener.transcription_error is None
     listener._recognizer.recognize_google.assert_not_called()
 
 

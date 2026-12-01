@@ -207,7 +207,7 @@ def test_shared_dashboard_loads_and_routes_ui_without_server():
         assert js("animationTimer === 0")
         island.collapse()
         island.motion.setCurrentTime(island.motion.duration())
-        assert island.height() == 48
+        assert island.height() == 40
         assert dashboard.isVisible()  # Island collapse never closes the dashboard.
         dashboard.handle_event('service_error', 'unavailable')
         dashboard.handle_event('state', 'Ready')
@@ -256,8 +256,14 @@ def test_shared_dashboard_loads_and_routes_ui_without_server():
         assert not js("document.body.classList.contains('reduce-motion')")
         assert js("document.querySelector('.ambient-pointer') === null")
         assert js("['header', '.rail', '#run'].every(s => getComputedStyle(document.querySelector(s)).backdropFilter === 'none')")
-        js("view('access'); document.querySelector('.workspace-scroll').scrollTop = 180; true")
-        wait_for(lambda: js("scrollTimer !== 0 && animationTimer === 0"))
+        js("""view('access');
+            const scroller = document.querySelector('.workspace-scroll');
+            let pausedOnScroll = false;
+            scroller.addEventListener('scroll', () => {
+                pausedOnScroll = scrollTimer !== 0 && animationTimer === 0;
+            }, {once:true});
+            scroller.scrollTop = 180; true""")
+        wait_for(lambda: js("pausedOnScroll"))
         assert js("document.querySelector('.workspace-scroll').scrollTop > 0 && window.scrollY === 0")
         wait_for(lambda: js("scrollTimer === 0 && animationTimer !== 0"))
         dashboard.setMinimumSize(0, 0)
