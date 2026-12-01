@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Windows setup respects the Windows `ZENO_DATA_DIR` variable for speech downloads and includes the local-AI verification script. The rollback shortcut restores the preceding preview.
+- Setup diagnostics and voice previews no longer prune history. The voice preview uses a neutral greeting. The source checkout's optional login task now requests standard user privileges.
+
+- The collapsed island gives the exit button's space to track details and status. Hover over the idle or music island to reveal Exit.
+- Desktop voice now explains when its local recognizer cannot load. The setup guide includes the recovery command and restart step.
+
+- Reduced the collapsed island footprint for idle and music playback. Hover still opens the full controls. This visual adjustment needs no setup changes.
+
 ### Windows preview 0.2.0
 
 - Added selectable Desktop cleanup moves, persistent screenshot rules, cleanup undo, step outcomes, email-step recovery, first-launch checks, island reminder countdowns and local routines. The Windows installer includes a rollback shortcut. See the setup guide for permissions, storage and upgrade details.

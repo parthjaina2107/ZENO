@@ -185,7 +185,7 @@ class DesktopEngine:
             text = await control.call(self.listener._transcribe_audio, audio)
             control.check()
             if not text:
-                return "I couldn't understand the audio. Try again or type your request."
+                return self.listener.transcription_error or "I couldn't understand the audio. Try again or type your request."
             if microphone_test:
                 return f'Microphone test heard “{text}”.'
             emit("transcript", text)

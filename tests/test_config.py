@@ -77,3 +77,16 @@ def test_retention_only_removes_expired_generated_history(tmp_path, monkeypatch)
         os.utime(path, (1000000000, 1000000000))
     prune_history()
     assert not old.exists() and recent.exists() and personal.exists()
+
+
+def test_doctor_does_not_run_history_cleanup(monkeypatch):
+    import sys
+    from unittest.mock import Mock
+    from main import main
+
+    cleanup = Mock()
+    monkeypatch.setattr('executor.history.prune_history', cleanup)
+    monkeypatch.setattr('awareness.diagnostics.setup_report', lambda: 'Setup checked')
+    monkeypatch.setattr(sys, 'argv', ['main.py', '--doctor'])
+    assert main() == 0
+    cleanup.assert_not_called()

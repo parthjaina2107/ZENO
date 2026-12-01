@@ -7,7 +7,7 @@ The installer places the [MIT License](../LICENSE) for ZENO’s original code in
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/f642b935f856ba53cfc5763c04aa8eacd992a82c/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/d2c91f9659382c35ee22f359e177b408ddff7054/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).
@@ -36,6 +36,9 @@ For commands in this guide that use `.\.venv\Scripts\python.exe`, EXE users
 can first run `Set-Location "$env:LOCALAPPDATA\Programs\ZENO Desktop"` in PowerShell.
 The installer includes its own Python. For another supported Windows x64 PC,
 download the EXE there and run setup under the intended user's Windows account.
+If you set the Windows environment variable `ZENO_DATA_DIR` to an absolute folder
+before running the installer, it downloads the speech model into that profile.
+The installed application includes `scripts\local_ai_smoke.py` for checking local reasoning.
 
 Keyboard and mouse input checks the focused window before dispatch. Focus the intended app before issuing an input command. A click outside its window is declined.
 
@@ -402,9 +405,9 @@ A saved ngrok credential alone does not open a tunnel. Direct LAN HTTP is disabl
    Restart server mode for a fresh grant after expiry, denial or pairing another device.
    Existing browsers must pair again after each restart. A started OS operation may finish.
 
-The older `start_zeno.bat --background` and `scripts/register_task.bat` launch the
-legacy local/server interface; they are not desktop startup installers. Do not run
-the startup-registration script merely to configure a desktop shortcut.
+In a source checkout, `start_zeno.bat --background` launches the legacy local/server
+interface. To run that interface at login with standard user privileges, use
+`scripts\register_task.bat`. Rerun the script to update a previously registered task.
 
 ## 8. Updating an existing installation
 
@@ -442,7 +445,7 @@ changes require `--setup-speech` again. There is no automatic updater yet.
 | Shortcut unavailable or inactive | Save a different combination; check overlays and that ZENO is running |
 | Already running | Open the existing tray icon; quit it before restarting |
 | No speech recognized | Check input, Windows permissions, cached model and noise; try typed input |
-| Model not cached | Run `--setup-speech`; verify internet and writable data directory |
+| Local speech model couldn't load | Run `.\.venv\Scripts\python.exe main.py --setup-speech` from the ZENO folder, then restart ZENO. If setup fails, check internet access and the data directory. |
 | Gemini authentication/quota/model error | Check key, accessible model and provider quota; retry a basic command |
 | AI unavailable / Gemini 503 | Google is overloaded or unreachable. Wait and use Retry; changing the key does not fix a 503. Direct local commands such as `check battery` remain available. A connected dashboard indicates local connectivity, not provider availability. |
 | Unexpected voice/data transmission | Check `TTS_BACKEND`, `STT_BACKEND` and online fallback before your next request |
@@ -653,7 +656,9 @@ Restart a running CLI voice session if its microphone was off at launch.
 If ZENO reports that it cannot load these settings, close it and move the damaged
 `app-access.json` aside. Reopen ZENO and choose the tools to enable again.
 
-**Exit** on the island and **Exit ZENO** in the dashboard header close the desktop
+Hover over the idle or music island to reveal its exit control. During microphone
+capture, click the listening island to expand it. **Exit** on the expanded island
+and **Exit ZENO** in the dashboard header close the desktop
 app, including its tray icon. During a task, ZENO requests cancellation and quits
 after the worker finishes. Exit also shuts down the dashboard's embedded browser.
 Closing only the dashboard window hides the workspace.

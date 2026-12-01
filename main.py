@@ -501,8 +501,6 @@ def main():
     parser.add_argument("--tunnel", action="store_true", help="Expose this browser session using an HTTPS ngrok tunnel")
     parser.add_argument("--remote-control", action="store_true", help="Allow PC-approved commands beyond media playback")
     args = parser.parse_args()
-    from executor.history import prune_history
-    prune_history()
     if (args.tunnel or args.remote_control) and (args.mode == "local" or args.desktop):
         parser.error("--tunnel and --remote-control require --mode server or --mode all")
 
@@ -511,15 +509,6 @@ def main():
 
     if args.voice:
         config.TTS_VOICE = args.voice
-    if args.desktop:
-        from brain.ollama_runtime import start_local_runtime
-        start_local_runtime()
-        try:
-            from desktop.app import run_desktop
-        except ImportError as exc:
-            print('Desktop components are unavailable. Install requirements-desktop.txt, then retry. (' + type(exc).__name__ + ')')
-            return 1
-        return run_desktop()
     if args.doctor:
         from awareness.diagnostics import setup_report
         print(setup_report())
@@ -551,14 +540,23 @@ def main():
         return 0
     if args.voice_preview:
         speaker = VoiceSpeaker()
-        speaker.speak_sync("Hi Parth. I'm Zeno. I'll keep an eye on your updates and let you focus on your work.")
+        speaker.speak_sync("Hi, I'm Zeno. This is how my voice sounds.")
         speaker.stop()
         return 0
 
-    if args.wake_word:
-        config.WAKE_WORD_ENABLED = True
+    from executor.history import prune_history
+    prune_history()
     from brain.ollama_runtime import start_local_runtime
     start_local_runtime()
+    if args.desktop:
+        try:
+            from desktop.app import run_desktop
+        except ImportError as exc:
+            print('Desktop components are unavailable. Install requirements-desktop.txt, then retry. (' + type(exc).__name__ + ')')
+            return 1
+        return run_desktop()
+    if args.wake_word:
+        config.WAKE_WORD_ENABLED = True
     agent = VoiceAgentApp(mode=args.mode, port=args.port)
     agent.enable_tunnel = args.tunnel
     agent.remote_scope = "controller" if args.remote_control else "media"

@@ -470,7 +470,7 @@ def test_island_hover_animation_reverses_without_jumping():
         island.collapse()
         assert island.size() == midway
         island.motion.setCurrentTime(island.motion.duration())
-        assert island.height() == 48 and island.body.isHidden()
+        assert island.height() == 40 and island.body.isHidden()
         island.expand()
         island.motion.setCurrentTime(island.motion.duration())
         assert island.height() == island.expanded_size[1] and not island.body.isHidden()
@@ -514,9 +514,9 @@ def test_island_pointer_tracking_collapses_after_leaving_child_controls():
         assert not island.expanded and not island.dismiss.isActive()
         assert island.motion.state() == island.motion.State.Running
         island.motion.setCurrentTime(island.motion.duration() // 2)
-        assert 48 < island.height() < island.expanded_size[1]
+        assert 40 < island.height() < island.expanded_size[1]
         island.motion.setCurrentTime(island.motion.duration())
-        assert island.height() == 48
+        assert island.height() == 40
         with patch.object(QCursor, 'pos', return_value=island.mapToGlobal(QPoint(50, 30))):
             island._track_pointer()
         # Keep a draft open across pointer movement until explicit submission/collapse.
@@ -562,7 +562,9 @@ def test_live_island_switches_between_media_and_work():
         island.set_playback(('Test track', 'Singer', True, 65, 185))
         assert not island.player.isHidden()
         assert island.header.isHidden()
+        assert island.player.buttons['Exit ZENO'].isHidden()
         island.expand()
+        assert not island.player.buttons['Exit ZENO'].isHidden()
         assert island.height() == 151 and island.body_scroll.isHidden()
         commands = []
         island.player.command.connect(commands.append)
@@ -580,6 +582,9 @@ def test_live_island_switches_between_media_and_work():
         assert island.player.accessibleName() == 'Playing Radio, '
         island.set_playback(None)
         assert island.player.isHidden()
+        assert island.quit_button.isHidden()
+        island.expand()
+        assert not island.quit_button.isHidden()
     finally:
         island.close()
 

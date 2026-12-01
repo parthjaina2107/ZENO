@@ -56,12 +56,13 @@ class MusicIsland(QWidget):
         for name, enabled in zip(('Previous', 'Pause', 'Next'), (controls[0], controls[1 if playing else 2], controls[3])):
             self.buttons[name].setEnabled(enabled)
         for button in self.buttons.values():
-            button.setVisible(large or button is self.buttons['Exit ZENO'])
+            button.setVisible(large)
         self.setAccessibleName(f"{'Playing' if playing else 'Paused'} {title}, {artist}")
         w = self.width()
-        for name, x in [('Assistant', 12), ('Previous', w // 2 - 68), ('Pause', w // 2 - 18),
-                        ('Next', w // 2 + 32), ('Exit ZENO', w - 48)]:
-            self.buttons[name].setGeometry(x, 102 if large else 15, 36, 32)
+        if large:
+            for name, x in [('Assistant', 12), ('Previous', w // 2 - 68), ('Pause', w // 2 - 18),
+                            ('Next', w // 2 + 32), ('Exit ZENO', w - 48)]:
+                self.buttons[name].setGeometry(x, 102, 36, 32)
         self.update()
 
     def paintEvent(self, event):
@@ -72,8 +73,8 @@ class MusicIsland(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         w = self.width()
-        size = 46 if self.large else 34
-        x, y = (18, 13) if self.large else (14, 12)
+        size = 46 if self.large else 24
+        x, y = (18, 13) if self.large else (8, 2)
         tile = QRectF(x, y, size, size)
         clip = QPainterPath()
         clip.addRoundedRect(tile, 8, 8)
@@ -104,10 +105,10 @@ class MusicIsland(QWidget):
             align = Qt.AlignmentFlag.AlignRight if right else Qt.AlignmentFlag.AlignLeft
             p.drawText(rect, align | Qt.AlignmentFlag.AlignVCenter, shown)
 
-        left = x + size + 10
-        wave_x = w - (44 if self.large else 76)
-        label(QRectF(left, y, wave_x-left-6, size/2+3), title, 15 if self.large else 13, '#fafafa', True)
-        label(QRectF(left, y+size/2, wave_x-left-6, size/2), artist or ('Playing' if playing else 'Paused'), 12, '#a5a5aa')
+        left = x + size + (10 if self.large else 7)
+        wave_x = w - (44 if self.large else 30)
+        label(QRectF(left, y, wave_x-left-6, size/2+3), title, 15 if self.large else 12, '#fafafa', True)
+        label(QRectF(left, y+size/2, wave_x-left-6, size/2), artist or ('Playing' if playing else 'Paused'), 12 if self.large else 10, '#a5a5aa')
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor('#dbada1'))
         phase = self.parentWidget()._phase if playing and not self.parentWidget().reduced_motion else 0
@@ -116,7 +117,7 @@ class MusicIsland(QWidget):
             p.drawRoundedRect(QRectF(wave_x+i*4, y+size/2-h/2, 2.5, h), 1.25, 1.25)
         if duration:
             stamp = lambda t: f'{t//60}:{t%60:02d}'
-            bar_y = 72 if self.large else 49
+            bar_y = 72 if self.large else 34
             margin = 18 if self.large else left
             end = w-18 if self.large else wave_x+18
             if not self.large:
