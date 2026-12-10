@@ -142,6 +142,10 @@ def test_shared_dashboard_loads_and_routes_ui_without_server():
         dashboard.show()
         wait_for(lambda: dashboard.bridge.connected)
         wait_for(lambda: js("frames.naturalWidth > 0 && (stillBackground() || !swirlCanvas.hidden)"))
+        wait_for(lambda: js("!document.getElementById('workspace-intro')"))
+        dashboard.hide()
+        dashboard.show()
+        assert js("!document.getElementById('workspace-intro')")
         assert not island.isVisible()
         assert js("document.getElementById('statusText').textContent") == 'Connected'
         import app_access

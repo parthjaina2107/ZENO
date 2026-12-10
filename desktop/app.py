@@ -315,7 +315,7 @@ def run_desktop():
     player = desktop.overlay.player
     player.command.connect(lambda action: media.commands.put((player.playback[-1], action)))
     media.worker.start()
-    desktop.overlay.show()
+    desktop.overlay.show_at_launch()
     from executor.desktop_data import setting
     if not setting('setup_seen', False):
         QTimer.singleShot(0, desktop.open_dashboard)

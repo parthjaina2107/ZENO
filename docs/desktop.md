@@ -18,6 +18,10 @@ uv pip install --python .venv/Scripts/python.exe -r requirements-desktop.txt
 Alternatively, double-click `Start-ZENO.cmd` after installing dependencies. It
 opens the app without a terminal. No automatic startup is enabled.
 
+The island animates once at launch. On the first dashboard opening, the ZENO
+wordmark moves into the sidebar. Restoring the dashboard is immediate.
+See [opening animations](setup.md#desktop-opening-animations) to skip them.
+
 1. Hover over the island, choose **Preferences** to open **Preferences** in the black dashboard.
 2. Click the shortcut field, press your preferred combination, then **Save settings**.
 3. Press that shortcut from any app to begin one voice request. Speak, then pause
