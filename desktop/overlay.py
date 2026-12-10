@@ -7,6 +7,7 @@ from PySide6.QtGui import QColor, QCursor, QPainter, QLinearGradient, QRadialGra
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget, QHBoxLayout, QPushButton, QLineEdit, QScrollArea, QGraphicsOpacityEffect, QSizePolicy
 from .light_engine import MicrophoneLights
 from .music_island import MusicIsland
+from . import startup
 from .island_components import ActivityBars, BrandMark, GlassButton, dashboard_hue, island_outline, paint_metal_shell
 
 
@@ -44,6 +45,13 @@ class ActivityOverlay(QWidget):
         self._phase = 0.0
         self._pointer_inside = False
         self.reduced_motion = False
+        self.intro = None
+        self.intro_clock = QVariantAnimation(self)
+        self.intro_clock.setDuration(startup.DURATION)
+        self.intro_clock.setStartValue(0)
+        self.intro_clock.setEndValue(startup.DURATION)
+        self.intro_clock.valueChanged.connect(self._intro_frame)
+        self.intro_clock.finished.connect(self.finish_intro)
         self.service_error = False
         self.last_request = ''
         self.mail_code = ''
@@ -222,6 +230,39 @@ class ActivityOverlay(QWidget):
         for screen in app.screens():
             self._watch_screen(screen)
 
+    def show_at_launch(self):
+        # Only the process entry point calls this. Tray restores use ordinary show().
+        if not (self.reduced_motion or startup.system_reduces_motion() or self.expanded
+                or self.busy or self.next_reminder or self.showing_music() or self.microphone_active):
+            self.intro = startup.IslandIntro(self)
+            self.header.hide()
+            self.quick_mic.hide()
+            self.intro_clock.start()
+            self._intro_frame(0)
+        self.show()
+
+    def _intro_frame(self, elapsed):
+        if self.intro is None:
+            return
+        if self.reduced_motion:
+            self.finish_intro()
+            return
+        # Keep transparent pixels outside the animated notch available to other apps.
+        width, height = startup.dimensions(elapsed)
+        self.setFixedSize(2 * math.ceil(width / 2 + 5), math.ceil(height + 5))
+        self.position_at_top()
+        self.update()
+
+    def finish_intro(self):
+        if self.intro is None:
+            return
+        self.intro_clock.stop()
+        self.intro = None
+        self.setFixedSize(*self.idle_size)
+        self.position_at_top()
+        self._layout_contents()
+        self.update()
+
     def _watch_screen(self, screen):
         screen.geometryChanged.connect(self.position_at_top)
 
@@ -240,6 +281,7 @@ class ActivityOverlay(QWidget):
         self.expand()
 
     def expand(self):
+        self.finish_intro()
         self.dismiss.stop()
         self.body.layout().activate()
         self.body.setMinimumHeight(self.body.minimumSizeHint().height())
@@ -268,6 +310,7 @@ class ActivityOverlay(QWidget):
         self.show()
 
     def _transition(self, target):
+        self.finish_intro()
         # Reverse from the current frame instead of snapping on rapid hover changes.
         self.motion.stop()
         screen = self.screen() or QApplication.primaryScreen()
@@ -298,6 +341,8 @@ class ActivityOverlay(QWidget):
         self.update()
 
     def _layout_contents(self):
+        if self.intro is not None:
+            return
         reminder = bool(self.next_reminder and not self.busy and not self.microphone_active)
         self.reminder_button.setVisible(reminder)
         self.task_link.setVisible(self.busy and not self.microphone_active)
@@ -360,6 +405,8 @@ class ActivityOverlay(QWidget):
                 self._transition(0.0)
 
     def set_playback(self, playback):
+        if playback:
+            self.finish_intro()
         changed_layout = bool(playback) != bool(self.playback)
         self.playback = playback
         self._layout_contents()
@@ -519,6 +566,11 @@ class ActivityOverlay(QWidget):
         return QRectF(self.rect()).adjusted(5, -2 if docked else 4, -5, -5)
 
     def paintEvent(self, event):
+        if self.intro is not None:
+            frame = self.intro.draw(self.intro_clock.currentTime())
+            with QPainter(self) as painter:
+                painter.drawImage(QPointF((self.width() - startup.W) / 2, 0), frame)
+            return
         if self.microphone_active and not self.expanded:
             self._paint_listening_island()
             return
@@ -589,6 +641,7 @@ class ActivityOverlay(QWidget):
         p.setClipping(False)
 
     def handle_event(self, kind, value):
+        self.finish_intro()
         if kind == "state":
             if value in {'Ready', 'Stopping'}:
                 self.handle_event('microphone', 'off')
@@ -689,6 +742,7 @@ class ActivityOverlay(QWidget):
         super().showEvent(event)
 
     def hideEvent(self, event):
+        self.finish_intro()
         self.lights.set_active(False)
         self.bars.timer.stop()
         self.ambient.stop()

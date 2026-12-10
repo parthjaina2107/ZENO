@@ -1,4 +1,5 @@
 """The single desktop dashboard, with a local-only bridge."""
+import base64
 import json
 import re
 import sqlite3
@@ -12,12 +13,14 @@ from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings, QWebEngineUrlRequestInterceptor
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
+from .startup import system_reduces_motion
+
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "server" / "static"
 
 
-def dashboard_html():
+def dashboard_html(*, intro=True):
     """Reuse the real dashboard markup, styles, scripts and artwork without a server."""
     html = (ROOT / "server/templates/index.html").read_text(encoding="utf-8")
     css = (STATIC / "app.css").read_text(encoding="utf-8")
@@ -42,6 +45,10 @@ def dashboard_html():
           <p>Choose which tools ZENO can use on this computer.</p></div></div>
           <p role="status" id="accessStatus"></p><div id="accessGroups"></div>
         </section></main>""", 1)
+    if intro and not system_reduces_motion():
+        opening = (ROOT / 'desktop/dashboard-intro.html').read_text(encoding='utf-8')
+        ribbon = base64.b64encode((ROOT / 'desktop/assets/startup-ribbon.webp').read_bytes()).decode('ascii')
+        html = html.replace('</body>', opening.replace('RIBBON_DATA', ribbon) + '</body>')
     return html.replace('</head>', '<style>' + extra + '\n' + liquid + '</style></head>')
 
 
@@ -231,7 +238,8 @@ class DashboardWindow(QWebEngineView):
         self.channel = QWebChannel(self.dashboard_page)
         self.channel.registerObject('zeno', self.bridge)
         self.dashboard_page.setWebChannel(self.channel)
-        self.dashboard_page.setHtml(dashboard_html(), QUrl.fromLocalFile(str(ROOT / 'server/templates/index.html')))
+        self.dashboard_page.setHtml(dashboard_html(intro=not island.reduced_motion),
+                                    QUrl.fromLocalFile(str(ROOT / 'server/templates/index.html')))
         self.pending_preferences = False
         self.loadFinished.connect(self._loaded)
         self.escape = QShortcut(QKeySequence('Esc'), self)

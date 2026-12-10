@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- ZENO Desktop now plays a silent 1.8-second island intro at launch and a
+  1.6-second wordmark animation the first time the dashboard opens. Restoring
+  either window skips the intro. Turn off Windows animation effects to skip
+  both at startup. Quit ZENO and run the updated Windows preview installer,
+  or restart from the updated source. No new dependencies or data migration.
+
 - Windows setup respects the Windows `ZENO_DATA_DIR` variable for speech downloads and includes the local-AI verification script. The rollback shortcut restores the preceding preview.
 - Setup diagnostics and voice previews no longer prune history. The voice preview uses a neutral greeting. The source checkout's optional login task now requests standard user privileges.
 

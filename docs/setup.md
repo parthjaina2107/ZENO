@@ -512,6 +512,20 @@ Restart after updating to load this restoration fix; no installation or migratio
 is required. If dashboard construction fails, the island shows a message and
 the application log records the error for diagnosis; the button can retry.
 
+### Desktop opening animations
+
+After upgrading, quit ZENO from the tray and start it again. The island plays
+a silent 1.8-second intro on each launch. Hover to open its controls immediately.
+The dashboard plays a 1.6-second intro on its first opening in that session.
+Click or press a key to skip it. Restoring a window does not replay either intro.
+
+To skip both from launch, turn off **Animation effects** in Windows accessibility
+settings (on Windows 10, turn off **Show animations in Windows**) before starting
+ZENO. The dashboard's **Reduce motion** control applies during the session.
+No extra setup, model download, account or data migration is needed.
+
+### Using the island
+
 `main.py --desktop` and `Start-ZENO.cmd` start the compact island. Hover opens its
 quick-access panel, not the dashboard. Moving the pointer away immediately starts
 the closing animation. The panel stays open while you type or review an approval. On shorter
