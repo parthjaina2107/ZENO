@@ -2,7 +2,10 @@
 <style>
   #workspace-intro {
     position:fixed; inset:0; z-index:1000; pointer-events:none; overflow:hidden;
-    animation: intro-expire 1ms 1900ms forwards;
+    visibility:hidden;
+  }
+  #workspace-intro.playing {
+    visibility:visible; animation: intro-expire 1ms 1900ms forwards;
   }
   @keyframes intro-expire { to { visibility:hidden } }
   #workspace-intro .veil { position:absolute; inset:0; background:#06060a }
@@ -48,42 +51,53 @@
   for (const event of ['pointerdown','keydown','wheel','pagehide']) {
     window.addEventListener(event, finish, {capture:true, passive:true, signal});
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) finish(); }, {signal});
+  function onVisibility() {
+    if (document.hidden) {
+      if (cover.classList.contains('playing')) finish();
+    } else {
+      requestAnimationFrame(start);
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibility, {signal});
   reduced.addEventListener('change', check, {signal});
   observer.observe(document.body, {subtree:true, attributes:true, attributeFilter:['open','class']});
   check();
-  if (!cover.isConnected) return;
-  const word = cover.querySelector('.word');
-  const brand = document.querySelector('.rail .brand');
-  const range = document.createRange();
-  range.selectNodeContents(brand);
-  const dest = range.getBoundingClientRect();
-  const start = word.getBoundingClientRect();
-  const dx = dest.left + dest.width/2 - start.left - start.width/2;
-  const dy = dest.top + dest.height/2 - start.top - start.height/2;
-  const scale = dest.width / start.width;
-  const ease = 'cubic-bezier(.42,0,.58,1)';
-  const animate = (node, frames, delay, duration, easing=ease) =>
-    node.animate(frames, {delay, duration, easing, fill:'both'});
-  [...word.children].forEach((letter,i) => animate(letter,
-    [{opacity:0,transform:'translateY(.13em)'},{opacity:1,transform:'none'}],
-    55+i*48,392,'cubic-bezier(.2,.65,.25,1)'));
-  const silk = cover.querySelector('.silk');
-  animate(silk, [{opacity:0}, {opacity:1,offset:.31}, {opacity:1,offset:.63}, {opacity:0}],0,1260,'linear');
-  animate(silk, [
-    {transform:'translate(-6%,4%)'},
-    {transform:'translate(6%,-5%)'}
-  ],0,1240);
-  if (scale>0) {
-    animate(word,[{transform:'translate(-50%,-50%)'},
-      {transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+scale+')'}],790,630);
+  function start() {
+    if (!cover.isConnected || document.hidden || cover.classList.contains('playing')) return;
+    cover.classList.add('playing');
+    const word = cover.querySelector('.word');
+    const brand = document.querySelector('.rail .brand');
+    const range = document.createRange();
+    range.selectNodeContents(brand);
+    const dest = range.getBoundingClientRect();
+    const start = word.getBoundingClientRect();
+    const dx = dest.left + dest.width/2 - start.left - start.width/2;
+    const dy = dest.top + dest.height/2 - start.top - start.height/2;
+    const scale = dest.width / start.width;
+    const ease = 'cubic-bezier(.42,0,.58,1)';
+    const animate = (node, frames, delay, duration, easing=ease) =>
+      node.animate(frames, {delay, duration, easing, fill:'both'});
+    [...word.children].forEach((letter,i) => animate(letter,
+      [{opacity:0,transform:'translateY(.13em)'},{opacity:1,transform:'none'}],
+      55+i*48,392,'cubic-bezier(.2,.65,.25,1)'));
+    const silk = cover.querySelector('.silk');
+    animate(silk, [{opacity:0}, {opacity:1,offset:.31}, {opacity:1,offset:.63}, {opacity:0}],0,1260,'linear');
+    animate(silk, [
+      {transform:'translate(-6%,4%)'},
+      {transform:'translate(6%,-5%)'}
+    ],0,1240);
+    if (scale>0) {
+      animate(word,[{transform:'translate(-50%,-50%)'},
+        {transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+scale+')'}],790,630);
+    }
+    animate(cover.querySelector('.veil'),[{opacity:1},{opacity:0}],975,565);
+    // Crossfade into the real sidebar text. Narrow layouts have no visible brand.
+    animate(word,[{opacity:1},{opacity:0}],scale ? 1415 : 970,scale ? 185 : 380);
+    const arrival = animate(brand,[{opacity:0},{opacity:1}],1415,185);
+    signal.addEventListener('abort', () => arrival.cancel(), {once:true});
+    arrival.onfinish = finish;
+    setTimeout(finish,1900);
   }
-  animate(cover.querySelector('.veil'),[{opacity:1},{opacity:0}],975,565);
-  // Crossfade into the real sidebar text. Narrow layouts have no visible brand.
-  animate(word,[{opacity:1},{opacity:0}],scale ? 1415 : 970,scale ? 185 : 380);
-  const arrival = animate(brand,[{opacity:0},{opacity:1}],1415,185);
-  signal.addEventListener('abort', () => arrival.cancel(), {once:true});
-  arrival.onfinish = finish;
-  setTimeout(finish,1900);
+  onVisibility();
 })();
 </script>

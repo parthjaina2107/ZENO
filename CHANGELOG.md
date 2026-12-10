@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The island now finishes its startup animation when music is playing. On
+  first setup, the dashboard follows the island and starts its wordmark intro
+  when visible. These timing fixes require no settings change or migration.
+
 - On Windows, **Open workspace** recovers a dashboard hidden by the launcher's
   window settings. Running the updated launcher again restores an existing
   dashboard in the same session. No new dependencies or migration.

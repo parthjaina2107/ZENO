@@ -20,6 +20,7 @@ class ActivityOverlay(QWidget):
     text_requested = Signal(str)
     settings_requested = Signal()
     dashboard_requested = Signal()
+    intro_finished = Signal()
     activity_requested = Signal()
     quit_requested = Signal()
     approval_decided = Signal(str, bool)
@@ -233,7 +234,7 @@ class ActivityOverlay(QWidget):
     def show_at_launch(self):
         # Only the process entry point calls this. Tray restores use ordinary show().
         if not (self.reduced_motion or startup.system_reduces_motion() or self.expanded
-                or self.busy or self.next_reminder or self.showing_music() or self.microphone_active):
+                or self.busy or self.next_reminder or self.microphone_active):
             self.intro = startup.IslandIntro(self)
             self.header.hide()
             self.quick_mic.hide()
@@ -258,10 +259,11 @@ class ActivityOverlay(QWidget):
             return
         self.intro_clock.stop()
         self.intro = None
-        self.setFixedSize(*self.idle_size)
+        self.setFixedSize(*(self.music_size if self.showing_music() else self.idle_size))
         self.position_at_top()
         self._layout_contents()
         self.update()
+        self.intro_finished.emit()
 
     def _watch_screen(self, screen):
         screen.geometryChanged.connect(self.position_at_top)
@@ -405,10 +407,10 @@ class ActivityOverlay(QWidget):
                 self._transition(0.0)
 
     def set_playback(self, playback):
-        if playback:
-            self.finish_intro()
         changed_layout = bool(playback) != bool(self.playback)
         self.playback = playback
+        if self.intro is not None:
+            return  # Show the latest media session as soon as the intro settles.
         self._layout_contents()
         if self.expanded and changed_layout:
             self.expand()

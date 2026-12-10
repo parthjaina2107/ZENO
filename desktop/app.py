@@ -362,10 +362,18 @@ def run_desktop():
     player = desktop.overlay.player
     player.command.connect(lambda action: media.commands.put((player.playback[-1], action)))
     media.worker.start()
-    desktop.overlay.show_at_launch()
     from executor.desktop_data import setting
-    if not setting('setup_seen', False):
-        QTimer.singleShot(0, desktop.open_dashboard)
+    first_run = not setting('setup_seen', False)
+    desktop.overlay.show_at_launch()
+    if first_run:
+        def open_setup():
+            if desktop.dashboard is None:
+                desktop.open_dashboard()
+
+        if desktop.overlay.intro is None:
+            QTimer.singleShot(0, open_setup)
+        else:
+            desktop.overlay.intro_finished.connect(open_setup, Qt.ConnectionType.QueuedConnection)
     try:
         return application.exec()
     finally:

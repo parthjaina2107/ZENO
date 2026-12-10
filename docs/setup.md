@@ -7,7 +7,7 @@ The installer places the [MIT License](../LICENSE) for ZENO’s original code in
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/819aa906a892f8e39992d0f02e4f2a53557457aa/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/75801001243423176979aacb1f10c977ba9381d7/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).
@@ -515,8 +515,10 @@ the application log records the error for diagnosis; the button can retry.
 ### Desktop opening animations
 
 After upgrading, quit ZENO from the tray and start it again. The island plays
-a silent 1.8-second intro on each launch. Hover to open its controls immediately.
-The dashboard plays a 1.6-second intro on its first opening in that session.
+a silent 1.8-second intro on each launch, then shows the current media session
+if one is available. Hover to open its controls immediately. On first setup,
+the dashboard opens after the island intro. Its 1.6-second intro starts when
+the dashboard first becomes visible in that session.
 Click or press a key to skip it. Restoring a window does not replay either intro.
 
 To skip both from launch, turn off **Animation effects** in Windows accessibility

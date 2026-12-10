@@ -149,7 +149,8 @@ def test_bridge_rejects_stale_approvals_and_busy_commands():
         island.close()
 
 
-def test_shared_dashboard_loads_and_routes_ui_without_server():
+def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch):
+    monkeypatch.setattr("desktop.dashboard.system_reduces_motion", lambda: False)
     app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     dashboard = DashboardWindow(island)
@@ -170,7 +171,14 @@ def test_shared_dashboard_loads_and_routes_ui_without_server():
         return result[0]
 
     try:
+        wait_for(lambda: js("!!document.querySelector('.rail .brand')"))
+        animate = not js("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        if animate:
+            QTest.qWait(2050)
+            assert js("document.hidden && !!document.querySelector('#workspace-intro:not(.playing)')")
         dashboard.show()
+        if animate:
+            wait_for(lambda: js("!!document.querySelector('#workspace-intro.playing .word span')"))
         wait_for(lambda: dashboard.bridge.connected)
         wait_for(lambda: js("frames.naturalWidth > 0 && (stillBackground() || !swirlCanvas.hidden)"))
         wait_for(lambda: js("!document.getElementById('workspace-intro')"))
