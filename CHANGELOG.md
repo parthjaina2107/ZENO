@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- On Windows, **Open workspace** recovers a dashboard hidden by the launcher's
+  window settings. Running the updated launcher again restores an existing
+  dashboard in the same session. No new dependencies or migration.
+
 - ZENO Desktop now plays a silent 1.8-second island intro at launch and a
   1.6-second wordmark animation the first time the dashboard opens. Restoring
   either window skips the intro. Turn off Windows animation effects to skip

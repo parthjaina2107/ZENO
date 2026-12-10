@@ -10,10 +10,52 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from config import config
+from . import DASHBOARD_TITLE
 from .controller import DesktopController
 from .hotkey import GlobalHotkey
 from .settings import DesktopSettings
 from .overlay import ActivityOverlay
+
+
+def show_native_dashboard(hwnd):
+    """Recover a Windows window that Qt considers shown after a hidden launch."""
+    import win32con
+    import win32gui
+
+    if win32gui.IsIconic(hwnd):
+        win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+    elif not win32gui.IsWindowVisible(hwnd):
+        win32gui.ShowWindow(hwnd, win32con.SW_SHOW)
+
+
+def restore_running_dashboard(pid):
+    import pywintypes
+    import win32gui
+    import win32process
+
+    windows = []
+
+    def find_dashboard(hwnd, _):
+        if (win32process.GetWindowThreadProcessId(hwnd)[1] == pid
+                and win32gui.GetWindowText(hwnd) == DASHBOARD_TITLE):
+            windows.append(hwnd)
+        return True
+
+    try:
+        win32gui.EnumWindows(find_dashboard, None)
+        if not windows:
+            return False
+        hwnd = windows[0]
+        show_native_dashboard(hwnd)
+        visible = bool(win32gui.IsWindowVisible(hwnd))
+    except pywintypes.error:
+        return False  # The other process may have exited during discovery.
+    if visible:
+        try:
+            win32gui.SetForegroundWindow(hwnd)
+        except pywintypes.error:
+            pass  # Windows may restrict focus changes from a second process.
+    return visible
 
 
 def app_icon():
@@ -158,6 +200,8 @@ class DesktopApplication(QObject):
             self.dashboard.showNormal()
         else:
             self.dashboard.show()
+        if sys.platform == 'win32' and self.application.platformName() == 'windows':
+            show_native_dashboard(int(self.dashboard.winId()))
         self.dashboard.raise_()
         self.dashboard.activateWindow()
 
@@ -305,6 +349,9 @@ def run_desktop():
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     lock = QLockFile(str(config.DATA_DIR / 'desktop.lock'))
     if not lock.tryLock(0):
+        pid, _, _ = lock.getLockInfo()
+        if pid > 0 and restore_running_dashboard(pid):
+            return 0
         QMessageBox.information(None, 'ZENO is already running', 'Open ZENO from its system-tray icon. Only one desktop instance can own the shortcut.')
         return 1
     settings_path = config.DATA_DIR / 'desktop.json'

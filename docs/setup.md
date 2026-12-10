@@ -443,7 +443,7 @@ changes require `--setup-speech` again. There is no automatic updater yet.
 | Desktop dependency missing | Install `requirements-desktop.txt` with the same `.venv` interpreter |
 | Silent launcher failure | Start `main.py --desktop` from PowerShell to see diagnostics |
 | Shortcut unavailable or inactive | Save a different combination; check overlays and that ZENO is running |
-| Already running | Open the existing tray icon; quit it before restarting |
+| Already running | Run the launcher again to restore an existing dashboard. If only the island has opened, choose **Open dashboard** from the ZENO tray icon. |
 | No speech recognized | Check input, Windows permissions, cached model and noise; try typed input |
 | Local speech model couldn't load | Run `.\.venv\Scripts\python.exe main.py --setup-speech` from the ZENO folder, then restart ZENO. If setup fails, check internet access and the data directory. |
 | Gemini authentication/quota/model error | Check key, accessible model and provider quota; retry a basic command |
@@ -505,11 +505,11 @@ planning. Do not run independent ZENO processes against the same desktop at once
 ## Persistent desktop island and separate dashboard
 
 Launch ZENO with normal window visibility using `Start-ZENO.cmd` or the command
-below; forcing the GUI process into Windows hidden-window mode can hide the
-dashboard even when the island appears. If this happens, quit ZENO and relaunch
-normally. **Open workspace** also restores an existing minimized dashboard.
-Restart after updating to load this restoration fix; no installation or migration
-is required. If dashboard construction fails, the island shows a message and
+below. If the dashboard is hidden or minimized, choose **Open workspace** on the
+island. Running the updated launcher again can also restore the dashboard in
+the current session. If the dashboard has never opened in that session, choose
+**Open dashboard** from the ZENO tray icon.
+If dashboard construction fails, the island shows a message and
 the application log records the error for diagnosis; the button can retry.
 
 ### Desktop opening animations

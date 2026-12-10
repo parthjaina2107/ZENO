@@ -18,6 +18,37 @@ from desktop.dashboard import DashboardWindow, DashboardBridge, dashboard_html, 
 from desktop.overlay import ActivityOverlay
 
 
+@pytest.mark.skipif(sys.platform != 'win32', reason='Windows window visibility')
+@pytest.mark.parametrize('minimized', [False, True])
+def test_relaunch_restores_only_the_lock_owners_dashboard(monkeypatch, minimized):
+    import win32con
+    import win32gui
+    import win32process
+    from desktop import DASHBOARD_TITLE
+    from desktop.app import restore_running_dashboard
+
+    owners = {11: 100, 12: 200, 13: 200}
+    titles = {11: DASHBOARD_TITLE, 12: 'ZENO — Desktop island', 13: DASHBOARD_TITLE}
+    def enumerate_windows(callback, arg):
+        for hwnd in owners:
+            callback(hwnd, arg)
+
+    show = MagicMock()
+    focus = MagicMock()
+    monkeypatch.setattr(win32gui, 'EnumWindows', enumerate_windows)
+    monkeypatch.setattr(win32process, 'GetWindowThreadProcessId', lambda hwnd: (1, owners[hwnd]))
+    monkeypatch.setattr(win32gui, 'GetWindowText', titles.__getitem__)
+    monkeypatch.setattr(win32gui, 'IsIconic', lambda hwnd: minimized)
+    monkeypatch.setattr(win32gui, 'IsWindowVisible', lambda hwnd: minimized or show.called)
+    monkeypatch.setattr(win32gui, 'ShowWindow', show)
+    monkeypatch.setattr(win32gui, 'SetForegroundWindow', focus)
+
+    assert not restore_running_dashboard(300)
+    assert restore_running_dashboard(200)
+    show.assert_called_once_with(13, win32con.SW_RESTORE if minimized else win32con.SW_SHOW)
+    focus.assert_called_once_with(13)
+
+
 @pytest.mark.skipif(sys.platform != 'win32', reason='Windows desktop entry point')
 def test_dashboard_exit_terminates_desktop_process(tmp_path):
     import win32api

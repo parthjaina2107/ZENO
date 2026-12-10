@@ -13,6 +13,7 @@ from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings, QWebEngineUrlRequestInterceptor
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
+from . import DASHBOARD_TITLE
 from .startup import system_reduces_motion
 
 
@@ -220,7 +221,7 @@ class DashboardWindow(QWebEngineView):
     def __init__(self, island):
         super().__init__()
         self.island = island
-        self.setWindowTitle("ZENO — Dashboard")
+        self.setWindowTitle(DASHBOARD_TITLE)
         self.resize(1200, 820)
         self.setMinimumSize(600, 480)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
