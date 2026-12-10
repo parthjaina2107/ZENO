@@ -515,8 +515,10 @@ the application log records the error for diagnosis; the button can retry.
 ### Desktop opening animations
 
 After upgrading, quit ZENO from the tray and start it again. The island plays
-a silent 1.8-second intro on each launch. Hover to open its controls immediately.
-The dashboard plays a 1.6-second intro on its first opening in that session.
+a silent 1.8-second intro on each launch, then shows the current media session
+if one is available. Hover to open its controls immediately. On first setup,
+the dashboard opens after the island intro. Its 1.6-second intro starts when
+the dashboard first becomes visible in that session.
 Click or press a key to skip it. Restoring a window does not replay either intro.
 
 To skip both from launch, turn off **Animation effects** in Windows accessibility

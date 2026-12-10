@@ -35,6 +35,19 @@ def test_launch_settles_into_real_controls_and_tray_restore_skips_intro(island):
     assert island.intro is None
 
 
+def test_media_updates_settle_into_latest_playback_after_intro(island):
+    island.show_at_launch()
+    island.set_playback(('First', 'Artist', True, 1, 120))
+    island.set_playback(None)
+    latest = ('Latest', 'Artist', True, 2, 180)
+    island.set_playback(latest)
+    island.intro_clock.setCurrentTime(850)
+    assert island.intro is not None and island.header.isHidden()
+    island.intro_clock.setCurrentTime(island.intro_clock.duration())
+    assert island.player.isVisible() and island.player.playback == latest
+    assert island.size().toTuple() == island.music_size
+
+
 def test_windows_reduced_motion_skips_both(monkeypatch, island):
     pytest.importorskip("PySide6.QtWebEngineWidgets")
     from desktop import dashboard
