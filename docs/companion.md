@@ -14,6 +14,11 @@ provider data handling is governed by that provider's policies, not this stateme
 
 ## Controls
 
+- Ask “Could you suggest how to organize my class notes?” and then “What should
+  I do next?” to discuss a plan using the recent conversation. To act on it,
+  give a concrete command such as “I'd like you to create a folder called
+  Class Notes on my desktop.” Say “Suggest a command” to see examples based
+  on the current app access settings.
 - **Just talk** is conversation only. Mentioning an app, command or file cannot
   execute it in this mode. Switch to **Agent task**, **Single command** or native
   **Coding task** when you actually want computer actions. Native chat voice

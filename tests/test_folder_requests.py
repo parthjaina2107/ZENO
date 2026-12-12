@@ -59,6 +59,14 @@ async def test_desktop_folder_request_runs_without_model(desktop_engine):
 
 
 @pytest.mark.asyncio
+async def test_conversational_command_preserves_the_requested_name(desktop_engine):
+    engine, desktop = desktop_engine
+    await engine.command("Hey Zeno, I'd like you to create a folder called Class Notes on my desktop",
+                         RunControl(), AsyncMock(), MagicMock())
+    assert (desktop / 'Class Notes').is_dir()
+
+
+@pytest.mark.asyncio
 async def test_missing_folder_name_is_clarified_locally(desktop_engine):
     engine, desktop = desktop_engine
     reply = await engine.command('create a folder on desktop', RunControl(), AsyncMock(), MagicMock())

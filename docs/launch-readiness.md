@@ -32,9 +32,8 @@ lock during control and the native approval dialog still need manual verificatio
   quota behavior and any billing/refund/cancellation terms.
 - [ ] Publish an accurate feature/support matrix. Distinguish notification access
   from full messaging access, and implemented tools from general computer control.
-- [ ] Define whether background announcements are in the first release. The
-  current desktop collects configured awareness sources but delivers briefings on
-  request; it does not automatically speak background digests.
+- [ ] Verify opt-in desktop tray and island alerts, focus mode and quiet hours
+  in a packaged Windows session before including proactive updates in a release.
 
 ## Distribution, dependencies and updates
 

@@ -36,7 +36,7 @@ class ConversationSession:
         self.pending_until = 0
         address = rf'(?:(?:hey|hi|hello|okay|ok)\s+)?{re.escape(name)}'
         if name.lower() == 'zeno':
-            address += r'|(?:hey|hi|hello|okay|ok)\s+xeno'
+            address += r'|(?:hey|hi|hello|okay|ok)\s+xeno|haze{1,2}no'
         self.wake = re.compile(rf'^(?:{address})\b[, :]*', re.I)
 
     def extend(self):

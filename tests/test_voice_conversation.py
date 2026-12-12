@@ -19,6 +19,14 @@ def test_wake_required_and_not_a_substring():
     assert (turn.kind, turn.text) == ('command', 'open Notepad')
 
 
+@pytest.mark.parametrize('address', ['Hazeno', 'Hazeeno'])
+def test_merged_wake_transcription_requires_a_leading_whole_word(address):
+    session = ConversationSession(True, clock=lambda: 100)
+    assert session.accept(f'they said {address}, open Notepad').kind == 'ignore'
+    assert session.accept(f'{address}ville open Notepad').kind == 'ignore'
+    assert session.accept(f'{address}, open Notepad').text == 'open Notepad'
+
+
 def test_wake_alone_followups_expiry_and_sleep():
     now = [100]
     session = ConversationSession(True, clock=lambda: now[0])

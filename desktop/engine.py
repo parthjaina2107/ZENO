@@ -10,7 +10,7 @@ from config import config
 
 
 class DesktopEngine:
-    def __init__(self):
+    def __init__(self, awareness=None):
         from brain import ZenoBrain
         from executor.task_executor import TaskExecutor
         from executor.permissions import PermissionManager
@@ -22,7 +22,7 @@ class DesktopEngine:
         self.speaker = VoiceSpeaker()
         # No ambient calibration or microphone access at startup.
         self.listener = VoiceListener(config.WHISPER_MODEL, initialize_microphone=False)
-        self.awareness = AwarenessService() if config.AWARENESS_ENABLED else None
+        self.awareness = awareness or (AwarenessService() if config.AWARENESS_ENABLED else None)
         self.brain.awareness = self.awareness
         if self.awareness:
             self.awareness.start()
@@ -33,12 +33,12 @@ class DesktopEngine:
         from executor.coding_workspace import CodingRunner
         if not hasattr(self, 'coding_intent'):
             self.coding_intent = CodingIntent()
-        from brain.companion import conversation_text, social_opening, CLEAR_REQUESTS
+        from brain.companion import conversation_text, social_opening, request_body, CLEAR_REQUESTS, CAPABILITY_REQUESTS
         from awareness.gmail import mail_request
         from brain.folder_intent import folder_request
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
-        routing_text = getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text)
+        routing_text = request_body(getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text))
         from .workflows import model_check, workflow_actions
         from brain.zeno_brain import BrainResponse
         if routing_text.strip().lower() == "check local model setup":
@@ -60,11 +60,11 @@ class DesktopEngine:
                 or (getattr(self.brain, 'gmail_mailbox', None) and self.brain.gmail_mailbox.composing)
                 or routing_text.strip().lower().rstrip('.!?') in CLEAR_REQUESTS
                 or routing_text.lower().startswith(('conversation style ', 'assistant profile '))
-                or routing_text.lower().rstrip('.!?') in {'what can you do', 'show capabilities', 'help'}):
+                or routing_text.lower().rstrip('.!?') in CAPABILITY_REQUESTS):
             self.coding_intent.pending_goal = ''
             coding = None
         else:
-            coding = self.coding_intent.route(text)
+            coding = self.coding_intent.route(routing_text)
         if coding:
             if coding.question:
                 return coding.question

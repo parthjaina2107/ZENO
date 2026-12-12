@@ -7,7 +7,7 @@ The installer places the [MIT License](../LICENSE) for ZENO’s original code in
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/75801001243423176979aacb1f10c977ba9381d7/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/6a13d328d77b1d4e74bee2f00352c8045d7aa67b/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).
@@ -170,6 +170,11 @@ when finished. Models normally live in `%USERPROFILE%\.ollama\models`; set
 Ollama's own `OLLAMA_MODELS` only if you deliberately choose another location.
 An already-running server is not reconfigured; cloud-backed model aliases are
 rejected by the request adapter. No Windows login-startup entry is added by ZENO.
+
+If conversation reports that the service is unavailable, check **App access →
+Local Ollama** in the active ZENO profile. For a portable install, keep
+`ollama.exe` and its accompanying `lib` directory together in the location
+above. Restart ZENO and enter `check local model setup`.
 
 Set these values in your existing `.env`, preserving credentials:
 
@@ -364,9 +369,13 @@ callback is not a standalone web service. Never paste OAuth tokens into issues.
 .\.venv\Scripts\python.exe main.py --briefing
 ```
 
-In desktop mode, connected sources collect while the engine runs and briefings are
-available on request. The desktop currently does not announce background digests
-automatically. Messaging coverage is limited to notifications Windows exposes.
+For proactive desktop updates, set `AWARENESS_ENABLED=true` and
+`PROACTIVE_DESKTOP=true` in your local .env and restart ZENO. The source
+launcher starts collection when the desktop opens. Enable **Project and process
+monitoring** or **Scheduled research** under App access for the sources you want.
+Say `research battery recycling every 24 hours` to create a Crossref publication
+watch. The island and system tray show updates between interactions. Focus mode
+and quiet hours defer delivery. See the [monitoring and research commands](awareness.md).
 
 ## 7. Other operating modes
 

@@ -6,6 +6,30 @@ are grouped into brief updates every 15 minutes. Reminders and low-battery alert
 be delivered sooner. Speech waits until the microphone capture and current command finish.
 Initial notification history is available in a briefing but is not announced as new.
 
+## Scheduled research and desktop suggestions
+
+With proactive desktop updates enabled in [setup](setup.md), ZENO checks your
+configured sources from desktop startup until you quit. Use `watch project`
+followed by a Git folder path, or `watch process` followed by a PID. A change
+in Git status prompts a review. A process ending prompts you to inspect its
+output. The desktop displays one pending alert at a time at the briefing
+interval. Priority reminders and battery alerts use a one-minute interval.
+Use `focus mode` and `resume updates` to control interruptions.
+
+- `Research battery recycling every 24 hours` sends that topic to Crossref
+  and checks up to five relevant publication records from the past 30 days.
+  Choose a whole number of hours from 1 to 168. The first check is due at the
+  next poll. Repeating a topic updates its interval.
+- `List research watches` shows the schedules and their last check status.
+- `Show research results` lists recent titles and DOI links so you can inspect
+  the source. Previously seen publications are deduplicated per topic.
+- `Stop researching battery recycling` removes that schedule. Disabling
+  Scheduled research in App access suspends all lookups.
+
+Schedules persist in the profile's awareness.sqlite3 database. After a restart,
+overdue watches resume one at a time. Research uses public bibliographic
+metadata. It does not read or evaluate the full papers.
+
 ## Voice
 
 ### Local listening and setup checks

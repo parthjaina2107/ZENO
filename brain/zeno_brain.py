@@ -9,6 +9,7 @@ The unified intelligence core of ZENO:
 - General Conversational Reasoning & Q&A
 """
 
+import json
 import logging
 import re
 from dataclasses import dataclass, field
@@ -79,11 +80,19 @@ class ZenoBrain:
                 response = await call_gemini_with_fallback(
                     client=self.client,
                     contents=context(self.memory, user_text),
-                    generation_config={'system_instruction': instructions(self.memory, chat_only=True)},
+                    generation_config={
+                        'system_instruction': instructions(self.memory, chat_only=True) +
+                            '\nReturn the final user-facing answer in the reply field.',
+                        'response_mime_type': 'application/json',
+                        'response_schema': {'type': 'OBJECT', 'properties': {'reply': {'type': 'STRING'}},
+                                            'required': ['reply']},
+                    },
                     max_retries=1,
                 )
                 if response and isinstance(response.text, str) and response.text.strip():
-                    return response.text.strip()
+                    reply = json.loads(response.text)['reply']
+                    if isinstance(reply, str) and reply.strip():
+                        return reply.strip()
             except Exception:
                 logger.warning('Companion generation unavailable')
         self.conversation_unavailable = True
@@ -105,8 +114,8 @@ class ZenoBrain:
                 message="I didn't hear anything. Please speak or type your command."
             )
 
-        clean_text = self.strip_wake_prefix(raw_text)
-        clean_text = re.sub(r"^(?:(?:can|could|would) you |please )+", "", clean_text, flags=re.I)
+        from .companion import request_body, CAPABILITY_REQUESTS, capability_reply
+        clean_text = request_body(self.strip_wake_prefix(raw_text))
         # Spoken corrections commonly precede a replacement while collecting details.
         if (clean_text.lower().startswith(('actually', 'instead', 'no,'))
                 and (self.pending_folder_location or (self.gmail_mailbox and self.gmail_mailbox.composing))):
@@ -123,26 +132,25 @@ class ZenoBrain:
             self.memory.clear_short_term()
             self.awaiting_clarification = False
             return BrainResponse(kind='chat', message='Cleared the conversation context for this session. Saved facts and copies in the interface or provider are unchanged.')
-        style_match = re.fullmatch(r'conversation style\s+(\w+)', lowered)
+        style_match = re.fullmatch(r'conversation[ -]+style[ -]+(\w+)', lowered)
         if style_match and chat_text is None:
             style = style_match.group(1)
             if style not in STYLES:
                 return BrainResponse(kind='chat', message='Choose balanced, gentle, playful or direct.')
             self.memory.remember_fact('conversation_style', style, category='user_preferences')
             return BrainResponse(kind='memory', message=f'Conversation style set to {style}.')
-        profile_match = re.fullmatch(r'assistant profile\s+(\w+)', lowered)
+        profile_match = re.fullmatch(r'assistant[ -]+profile[ -]+(\w+)', lowered)
         if profile_match and chat_text is None:
             profile = profile_match.group(1)
             if profile not in PROFILES:
                 return BrainResponse(kind='chat', message='Choose balanced, focused or warm.')
             self.memory.remember_fact('assistant_profile', profile, category='user_preferences')
             return BrainResponse(kind='memory', message=f'Assistant profile set to {profile}.')
-        if chat_text is None and lowered in {'what can you do', 'show capabilities', 'help'}:
-            return BrainResponse(kind='chat', message=(
-                'We can talk, explore ideas, or work through a problem. I can also run supported '
-                'computer tasks, such as opening apps, checking system status and working with permitted files. '
-                'The native desktop has a coding-workspace mode when its external Codex service is enabled, installed and signed in. '
-                'Choose Just talk for conversation only, or ask for an Agent task. Sensitive steps need your approval.'))
+        if lowered in CAPABILITY_REQUESTS:
+            reply = capability_reply(self.awareness is not None)
+            self.memory.add_turn('user', clean_text)
+            self.memory.add_turn('zeno', reply)
+            return BrainResponse(kind='chat', message=reply)
         if chat_text is None and social_opening(clean_text):
             chat_text = clean_text
         if chat_text is not None:

@@ -317,6 +317,15 @@ class DesktopApplication(QObject):
         if self.closing:
             self.finish_quit()
 
+    def show_proactive_update(self):
+        if self.closing or self.controller.busy or self.capturing_shortcut:
+            return
+        message = self.proactive.next_announcement(desktop=True)
+        if message:
+            self.on_event('reply', message)
+            if self.tray.isVisible():
+                self.tray.showMessage('ZENO update', message)
+
     def request_quit(self):
         if self.closing:
             return
@@ -331,6 +340,8 @@ class DesktopApplication(QObject):
         self.overlay.close()
         if self.controller.engine:
             self.controller.engine.close()
+        elif getattr(self, 'proactive', None):
+            self.proactive.stop()
         self.tray.hide()
         if self.dashboard:
             self.dashboard.shutdown(self.application.quit)
@@ -356,6 +367,15 @@ def run_desktop():
         return 1
     settings_path = config.DATA_DIR / 'desktop.json'
     desktop = DesktopApplication(application, DesktopSettings.load(settings_path), settings_path)
+    if config.AWARENESS_ENABLED and config.PROACTIVE_DESKTOP:
+        from awareness.service import AwarenessService
+        from .engine import DesktopEngine
+        desktop.proactive = AwarenessService()
+        desktop.controller.engine_factory = lambda: DesktopEngine(awareness=desktop.proactive)
+        desktop.proactive.start()
+        updates = QTimer(desktop)
+        updates.timeout.connect(desktop.show_proactive_update)
+        updates.start(15000)
     from .live_media import MediaMonitor
     media = MediaMonitor(desktop)
     media.changed.connect(desktop.overlay.set_playback)
