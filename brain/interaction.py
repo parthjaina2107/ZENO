@@ -115,6 +115,10 @@ async def outcome_reply(brain, request, records, status=None, detail=''):
         reply = 'No actions were completed.'
     elif all(r['action'] in {'system_info', 'folder_create', 'run_command'} for r in records):
         reply = ' '.join(r['message'] for r in records)[:500]
+    elif all(r['action'] in {'folder_create', 'file_create', 'file_copy'} for r in records):
+        reply = ' '.join(r['message'] for r in records)[:600]
+    elif any(r['action'] == 'system_info' for r in records):
+        reply = ' '.join(r['message'] for r in records)[:500]
     elif any(r['action'] == 'type_text' for r in records):
         reply = 'The text is in Notepad.'
     elif len(records) == 1 and records[0]['action'] == 'open_app':

@@ -2,6 +2,43 @@
 
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
+## Everyday requests
+
+These additions are in 0.3.0-preview. Quit ZENO before updating, then run
+the new installer or restart the updated source. Existing settings apply.
+**Restore previous preview** now targets 0.2.1. It does not undo changes
+made by commands or remove documents created with the new version.
+
+Speak or type “What is 18 percent of 850?”, “Split 750 between 3 people”,
+“Convert 5 km to miles” or “What date will it be in 14 days?” These use
+local calculations and the PC calendar. Use digits and English unit names
+for best results. No model download is needed for these typed questions.
+
+With **Files and folders** enabled, try “Set up a project called Atlas in
+Documents”. This adds Notes, Resources and Deliverables. Or choose your own
+layout with “Create a folder called Atlas on my desktop with subfolders Photos
+and Plans”. Notes and checklists default to Documents. Say “Create a checklist
+called Trip with tickets, passport and charger”. Use double quotes around a
+note before adding another command, for example
+`Save a note called Ideas saying "Plan a walk" then copy it to Desktop`.
+New files never replace an existing one. Each step needs its tool enabled.
+If a step fails, earlier changes remain. Use normal input without a task prefix.
+For a project and a first document together, type
+`Set up a project called Fieldwork in Documents then save a note called Goals there saying "Photograph plants" then copy it to my Desktop`.
+This creates the three project subfolders, a note in Fieldwork and a separate
+copy of the note on Desktop. “There” and “it” refer to this request only.
+
+Try “Open Notepad and Calculator” or “Give me a system report” with the
+corresponding app and system permissions. For timers and local clock reminders
+keep ZENO running with awareness enabled. See [reminder examples](awareness.md#commands).
+
+For longer writing, install Ollama and the local model, then enable **Local
+Ollama** and **Files and folders**. Try “Write a three-day revision plan for
+algebra and save it as Revision.txt in Documents”. The model gets the writing
+prompt only. ZENO chooses the path from your request and saves new text or
+Markdown files only. Review the result for accuracy. This shortcut has no
+cloud fallback and does not send messages.
+
 ## Windows installer
 
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet

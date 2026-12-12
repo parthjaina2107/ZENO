@@ -7,6 +7,11 @@ configuration before using private content.
 
 ## Data flows
 
+The “write … and save it as …” shortcut sends only the writing prompt to
+local Ollama. The normal file tool receives the generated draft and the
+requested destination. As with other file commands, text and paths may
+appear in local history. Review generated content before using it.
+
 | Feature | Data handled and destination |
 | --- | --- |
 | Desktop recording | Opens only after activation; PCM audio is held for transcription, and recording closes before reasoning/execution/speech |

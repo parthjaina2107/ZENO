@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## 0.3.0-preview
+
+- Update by quitting ZENO and running the newer unsigned Windows preview.
+  Restore previous preview now downloads the verified 0.2.1 installer.
+  No new dependencies, environment variables or profile migration.
+  See [evaluation results and limits](docs/everyday-evaluation.md).
+
+- Ask local Ollama to draft a document and save it as a new text or Markdown
+  file in one request. Existing Local Ollama and Files and folders permissions
+  are required. The model cannot choose a different path or issue actions here.
+
+- Combine supported apps, system checks and project setup in one ordinary
+  request. Create named notes, checklists and subfolders without AI. Existing
+  access settings apply. Earlier steps can remain if a later step fails.
+
+- Added minute/hour timers and clock reminders using the existing reminder store.
+  No migration is needed. Delivery depends on ZENO running.
+
+- Answer arithmetic, percentages, bill splits, unit conversions and calendar
+  questions locally without a reasoning provider. No new dependency or account.
+
+- Added a standalone ZENO website with everyday command examples, an interactive
+  cleanup walkthrough and a roadmap. Reviewed `docs/setup.md`. The website links
+  to the existing preview and changes no installation steps or desktop settings.
+
 ## 0.2.1-preview
 
 - Chat and commands now share the island's microphone, shortcut and text field.

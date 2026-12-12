@@ -75,6 +75,12 @@ be unavailable. ZENO then falls back to the installed Windows Zira voice. Set
 
 ## Commands
 
+Try “Start a 20 minute timer for tea”, “Remind me to stretch in ten minutes”
+or “Remind me tomorrow at 9 AM to check the report”. Clock times use the
+PC's local time. Specify AM/PM or use 24-hour HH:MM. A time without a date
+means its next occurrence. Timers use the reminder queue and are approximate.
+Keep ZENO running and allow for polling, quiet hours and focus mode.
+
 | Say or type | Result |
 | --- | --- |
 | `Brief me` / `What's new` / `What did I miss` | Counts and useful changes from accessible sources |
