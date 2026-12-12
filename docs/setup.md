@@ -2,6 +2,33 @@
 
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
+## Live answers from source
+
+Run the updated source and open **App access → Live updates** in the desktop
+dashboard. **Weather** and **Sports scores** are separate switches, both
+off by default on new and upgraded profiles. Enable only the sources you
+want. A one-time lookup requires internet access. No new model, API key,
+account or database migration is required. The 0.3.0 preview installer
+predates these additions.
+
+- Try “Weather in Delhi” or “Forecast for Toronto, Canada tomorrow in
+  Fahrenheit”. Use a city and optionally a country or region after a comma.
+  Check the returned location before relying on it. ZENO does not locate your PC.
+- Try “India cricket score”, “Latest Premier League results” or “NBA scores
+  for the Warriors”. A fixture can appear without a score.
+- For automatic desktop alerts, set `AWARENESS_ENABLED=true` and
+  `PROACTIVE_DESKTOP=true` in your active `.env`, review your other enabled
+  sources and restart ZENO. Ask “watch weather in Pune” or “watch NBA scores”.
+  Use “stop live updates” to cancel both. [Watch limits and timing](awareness.md#live-weather-and-scores)
+  and [what leaves your PC](privacy.md#data-flows) explain how this works.
+
+“Write a two-sentence email requesting Friday off. Just show me the text.”
+and “Suggest a five-minute workout” illustrate short drafts and movement
+breaks. Use digits for the duration, such as “Suggest a 5-minute workout”,
+to use the built-in routine. For recipes like “How do I bake a cake?”,
+configure an existing chat provider as described below. A text-only draft
+does not need Gmail access. Review generated content before using it.
+
 ## Everyday requests
 
 These additions are in 0.3.0-preview. Quit ZENO before updating, then run

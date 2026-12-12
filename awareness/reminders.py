@@ -8,7 +8,7 @@ for base, name in enumerate(("twenty", "thirty", "forty", "fifty", "sixty"), 2):
     NUMBERS[name] = base * 10
     NUMBERS.update({name + " " + ONES[n]: base * 10 + n for n in range(1, 10)})
 NUMBERS.update({"a": 1, "an": 1})
-DURATION = r"(?P<number>\d{1,5}|" + "|".join(NUMBERS) + r")[ -]?(?P<unit>minutes?|mins?|hours?|hrs?)"
+DURATION = r"(?P<number>\d{1,5}|" + "|".join(NUMBERS) + r")[ -]?(?P<unit>seconds?|secs?|minutes?|mins?|hours?|hrs?)"
 CLOCK = r"(?:(?P<day>today|tomorrow) )?at (?P<hour>\d{1,2})(?::(?P<minute>\d{2}))? *(?P<period>am|pm)?"
 LABEL = r"(?P<label>.+?)"
 
@@ -29,8 +29,8 @@ def parse(text, now):
             token = m["number"].lower()
             count = int(token) if token.isdecimal() else NUMBERS[token]
             if not 1 <= count <= 1440:
-                raise ValueError("Choose a reminder between 1 and 1440 minutes or hours.")
-            seconds = 3600 if m["unit"].lower().startswith("h") else 60
+                raise ValueError("Choose a reminder between 1 and 1440 seconds, minutes or hours.")
+            seconds = {"s": 1, "m": 60, "h": 3600}[m["unit"][0].lower()]
             return now + seconds * count, m["label"] or "Timer"
 
     text = re.sub(r" at (\d{1,2}(?::\d{2})? *(?:am|pm)?) (tomorrow|today)(?= to |$)",

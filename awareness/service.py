@@ -18,6 +18,7 @@ from .mail import MailSource
 from .commands import normalize, message_sources
 from .research import poll_research, research_command
 from .reminders import parse as parse_reminder
+from .live_updates import LiveUpdates
 
 logger = logging.getLogger('VoiceAgent.Awareness')
 
@@ -60,6 +61,7 @@ class AwarenessService:
         self.last_spoken = time.monotonic()
         self.last_briefing = []
         self.last_briefing_at = 0.0
+        self.live_updates = LiveUpdates()
 
     def start(self):
         if self.worker and self.worker.is_alive():
@@ -137,6 +139,7 @@ class AwarenessService:
                 self.status[source.name] = str(exc) if isinstance(exc, RuntimeError) else 'Unavailable (' + type(exc).__name__ + ')'
         if not self.stop_event.is_set():
             poll_research(self.store)
+            self.live_updates.poll(self.stop_event)
         self.store.prune()
 
     def next_announcement(self, desktop=False):
@@ -146,6 +149,11 @@ class AwarenessService:
         if desktop:
             events = [item for item in events if item['feature'] in {'research', 'monitor'}
                       or (item['feature'] is None and item['source'] == 'Reminders')]
+        if (not any(e['priority'] for e in events) and time.monotonic() - self.last_spoken >= 60):
+            update = self.live_updates.take()
+            if update:
+                self.last_spoken = time.monotonic()
+                return update
         if not events:
             return None
         interval = 60 if any(e['priority'] for e in events) else config.BRIEFING_INTERVAL_SECONDS
@@ -231,6 +239,9 @@ class AwarenessService:
         return 'The AI summary is unavailable right now. ' + digest(events)
 
     def handle_command(self, text):
+        live = self.live_updates.command(text)
+        if live is not None:
+            return live
         reply = research_command(self.store, text)
         if reply is not None:
             return reply
@@ -287,6 +298,9 @@ class AwarenessService:
                 reminders = self.store.get('reminders', [])
                 reminders.append({'id': uuid.uuid4().hex, 'due': due, 'text': label})
                 self.store.set('reminders', reminders)
+            if re.search(r"\bsec(?:ond)?s?\b", text, re.I):
+                return (f'Reminder set for {datetime.fromtimestamp(due):%d %b %H:%M:%S}. '
+                        'Keep ZENO running. Alerts can be delayed by polling and quiet hours.')
             return f'Reminder set for {datetime.fromtimestamp(due):%d %b %H:%M}. Keep ZENO running for alerts.'
         project = re.fullmatch(r'watch project\s+(.+)', text, re.I)
         if project:

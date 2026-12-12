@@ -6,6 +6,35 @@ are grouped into brief updates every 15 minutes. Reminders and low-battery alert
 be delivered sooner. Speech waits until the microphone capture and current command finish.
 Initial notification history is available in a briefing but is not announced as new.
 
+## Live weather and scores
+
+After [setup](setup.md#live-answers-from-source), ask “watch weather in
+Hyderabad” or “watch NBA scores”. A new watch replaces the previous watch
+of that type. “List live updates” shows your choices. “Stop sports updates”,
+“stop weather updates” and “stop live updates” cancel one or both. Watches
+end when ZENO quits. The next poll checks the source, then checks again
+about every 15 minutes for weather and 3 minutes for sports. These intervals
+depend on your awareness polling interval and network availability.
+
+ZENO queues the first result and subsequent changes. A new check time alone
+does not trigger an update. Alerts respect focus mode and quiet hours, wait
+at least a minute between announcements and give priority to urgent reminders.
+Pausing announcements leaves polling active. Use a stop command to end polling.
+
+- Weather uses [Open-Meteo](https://open-meteo.com/) for [city search](https://open-meteo.com/en/docs/geocoding-api)
+  and [current conditions and forecasts](https://open-meteo.com/en/docs).
+  Forecast dates use the city's local time. Umbrella advice uses a 40%
+  daily maximum precipitation probability threshold. This is a suggestion.
+  Review [Open-Meteo's terms](https://open-meteo.com/en/terms) before deployment.
+  The free endpoint is for noncommercial use.
+- Sports use the [ESPNcricinfo match feed](https://static.cricinfo.com/rss/livescores.xml)
+  or [ESPN scoreboards](https://www.espn.com/). Ask for cricket, NBA, WNBA,
+  NFL, NHL, MLB, Premier League, La Liga, Champions League, Bundesliga,
+  Serie A or MLS. Ask for one league at a time. A summary shows up to four
+  fixtures. The ESPN scoreboard filters out start times more than 48 hours
+  away in either direction. No listing means only that this feed had no
+  match for the request. Feeds can be delayed, unavailable or incomplete.
+
 ## Scheduled research and desktop suggestions
 
 With proactive desktop updates enabled in [setup](setup.md), ZENO checks your
@@ -91,7 +120,7 @@ Keep ZENO running and allow for polling, quiet hours and focus mode.
 | `What's running` | Five largest running processes by memory |
 | `Watch project C:\path\to\repo` | Watch that Git project's status changes |
 | `Watch process 1234` | Report when that PID stops; an exit is not assumed successful |
-| `Remind me in 10 minutes to submit my work` | Save a reminder; minutes and hours are supported |
+| `Remind me in 10 minutes to submit my work` | Save a reminder in seconds, minutes or hours. Delivery depends on polling and quiet hours. |
 | `Focus mode` / `Pause updates` | Collect changes without proactive speech |
 | `Resume updates` | Resume grouped spoken updates |
 | `Could you check my emails please?` | Fresh Gmail results or a connection status message |

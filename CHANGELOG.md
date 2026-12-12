@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Added opt-in weather and sports lookups and session-only watches. Existing
+  profiles start with both new permissions off. See [setup](docs/setup.md#live-answers-from-source)
+  for desktop alert settings. No migration or new dependency is needed.
+- Added local short request drafts and timed movement suggestions. Improved
+  sentence constraints, recipe answers and routing for text-only requests.
+  Timers accept seconds, with delivery still subject to awareness polling.
+- Recorded [first attempts on 120 new requests](docs/live-evaluation.md)
+  separately from earlier prompt replays and automated tests.
+
 ## 0.3.0-preview
 
 - Update by quitting ZENO and running the newer unsigned Windows preview.

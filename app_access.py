@@ -9,6 +9,8 @@ from config import config
 
 # id, group, label, operations controlled by the switch
 FEATURES = (
+    ("weather", "Live updates", "Weather", "Send a city and its coordinates to Open-Meteo when you ask for weather."),
+    ("sports", "Live updates", "Sports scores", "Request scoreboards from ESPN or ESPNcricinfo when you ask."),
     ("research", "AI services", "Scheduled research", "Search Crossref for topics you explicitly schedule."),
     ("gmail_read", "Accounts", "Gmail inbox", "Search and read mail, including background inbox updates."),
     ("gmail_send", "Accounts", "Gmail drafts and sending", "Write Gmail drafts and send with a reviewed draft code."),
