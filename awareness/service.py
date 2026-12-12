@@ -17,6 +17,7 @@ from .sources import WorkAndSystem, WindowsNotifications, event
 from .mail import MailSource
 from .commands import normalize, message_sources
 from .research import poll_research, research_command
+from .reminders import parse as parse_reminder
 
 logger = logging.getLogger('VoiceAgent.Awareness')
 
@@ -276,20 +277,17 @@ class AwarenessService:
                     continue
             names = list(dict.fromkeys(name for _, name in sorted(apps, reverse=True) if name))[:5]
             return 'The largest running processes by memory are ' + ', '.join(names) + '.'
-        # Normalize only the command prefix; preserve the user's reminder text/case.
-        reminder_text = re.sub(r'^(?:(?:can|could|would) you |please )', '', text.strip(), flags=re.I)
-        numbers = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'ten': 10, 'fifteen': 15, 'twenty': 20, 'thirty': 30, 'sixty': 60}
-        reminder = re.fullmatch(r'remind me in (\d+|' + '|'.join(numbers) + r') (minutes?|hours?) to (.+)', reminder_text, re.I)
+        try:
+            reminder = parse_reminder(text, time.time())
+        except ValueError as exc:
+            return str(exc)
         if reminder:
-            count = numbers.get(reminder[1].lower()) or int(reminder[1])
-            if not 1 <= count <= 1440:
-                return 'Choose a reminder between 1 and 1440 minutes or hours.'
-            due = time.time() + count * (3600 if reminder[2].lower().startswith('hour') else 60)
+            due, label = reminder
             with self.lock:
                 reminders = self.store.get('reminders', [])
-                reminders.append({'id': uuid.uuid4().hex, 'due': due, 'text': reminder[3]})
+                reminders.append({'id': uuid.uuid4().hex, 'due': due, 'text': label})
                 self.store.set('reminders', reminders)
-            return 'Reminder set. ZENO needs to be running to announce it.'
+            return f'Reminder set for {datetime.fromtimestamp(due):%d %b %H:%M}. Keep ZENO running for alerts.'
         project = re.fullmatch(r'watch project\s+(.+)', text, re.I)
         if project:
             path = Path(project[1].strip('"')).expanduser().resolve()

@@ -19,6 +19,8 @@ def folder_request(text):
     if not match:
         return None
     tail = match[1].strip().rstrip('.!?').strip()
+    if re.search(r'\bwith (?:the )?(?:subfolders|folders)\b', tail, re.I):
+        return None  # The complete layout must be validated by the workflow parser.
     if re.search(r'\b(?:then|and\s+(?:open|launch|close|create|make|delete|move|write|copy|run|set|check|take|type|pause|play|stop|restart|search))\b', tail, re.I):
         return None  # Never execute only a prefix of a compound request.
     location = 'Desktop'

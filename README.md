@@ -2,10 +2,31 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
+## New in 0.3.0 preview
+
+Give one request using **Talk** or **Type a request**. Try these examples.
+
+| Ask ZENO | What happens |
+| --- | --- |
+| “Open Calculator and Notepad then check my battery” | Plans the two launches and a battery check in order. |
+| “Set up a project called Fieldwork in Documents then save a note called Goals there saying \"Photograph plants\" then copy it to my Desktop” | Creates the project, three subfolders, a note and a second copy. Existing files are preserved. |
+| “Create a checklist called Trip with tickets, passport and charger” | Saves a text checklist in Documents. |
+| “What is 18 percent of 850?” or “Convert 5 miles to kilometers” | Calculates locally. Dates and unit conversions work without an AI service. |
+| “Remind me tomorrow at 9 AM to check my notes” | Schedules a local reminder. Keep ZENO running for alerts. |
+| “Write a three-day study plan and save it as Revision.txt” | Uses local Ollama to draft a document. Review the output before using it. |
+
+Choose the required tools in **App access**. If a step fails, earlier changes
+can remain. For setup and limits see [everyday requests](docs/setup.md#everyday-requests).
+
+The offline benchmark passed **82/82 answer or saved-result cases** and
+**26/26 action-plan checks** on a fresh random seed. These are targeted
+templates. Windows actions in the planning checks were not executed.
+See [test details, speech replay and open-ended misses](docs/everyday-evaluation.md).
+
 The island now opens with a brief glow. The first time you open the dashboard,
 the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
 
-[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/raw/ffb2ac8fe0cf8ceebdfc8500659819c83558fa34/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/raw/f75dd6df2e26cc038c2ce1a4ad7295b071e13185/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
 
 ![ZENO’s island expanding to show a sample Desktop file move and its approval controls](docs/desktop-organizer-demo.gif)
 
@@ -13,7 +34,7 @@ the ZENO logo settles into the sidebar. [Opening animations and reduced motion](
 
 ## Install ZENO Desktop for Windows
 
-**[Download ZENO Setup for Windows x64](https://github.com/parthjaina2107/ZENO/raw/ffb2ac8fe0cf8ceebdfc8500659819c83558fa34/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
+**[Download ZENO Setup for Windows x64](https://github.com/parthjaina2107/ZENO/raw/f75dd6df2e26cc038c2ce1a4ad7295b071e13185/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
 
 Run the unsigned preview installer on Windows 10 or 11 with an internet
 connection. It installs Python and the desktop dependencies for your Windows

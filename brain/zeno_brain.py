@@ -177,6 +177,18 @@ class ZenoBrain:
         from awareness.gmail import mail_request
         from .folder_intent import folder_request
         from .nlu import excludes_execution, split_commands
+        from .drafts import DRAFT, prepare
+        if draft := DRAFT.fullmatch(clean_text):
+            self.pending_folder_location = None
+            self.awaiting_clarification = False
+            message, plan = await prepare(draft, self.planner.executor)
+            if plan:
+                checked = self.nlu._sanitize_command(plan)
+                if checked.get("understood"):
+                    return BrainResponse(kind="action", message=message,
+                                         actions=self.planner.plan(checked), data=checked)
+                message = checked["confirmation_message"]
+            return BrainResponse(kind="chat", message=message)
         if any(excludes_execution(part) for part in split_commands(tool_text)) and re.match(
                 r"^(?:open|launch|create|make|close|set|run|restart|shutdown)\b", tool_text, re.I):
             return BrainResponse(kind='chat', message='No actions were run. Please give the intended command without the conflicting condition.')
@@ -206,6 +218,14 @@ class ZenoBrain:
             return BrainResponse(kind="chat", message=reply, data={"mail_read_only": request[0] in {"read", "search"},
                                 "review_send": request[0] == "review_send" and bool(self.gmail_mailbox.pending)})
 
+        from .everyday import answer
+        if not self.pending_folder_location and not self.awaiting_clarification:
+            local_answer = answer(clean_text)
+            if local_answer:
+                self.memory.add_turn('user', clean_text)
+                self.memory.add_turn('zeno', local_answer)
+                return BrainResponse(kind='chat', message=local_answer)
+
         if self.awareness is not None:
             import asyncio
             from awareness.commands import normalize, SUMMARY_REQUESTS
@@ -229,6 +249,20 @@ class ZenoBrain:
         task_match = re.match(r"^(?:agent(?:\s+task)?|task)(?:\s*:\s*|\s+)(.+)$|^(?:do this task|complete this task)\s*[:,]?\s+(.+)$", clean_text, re.I | re.S)
         from .folder_intent import folder_name
         folder_text = next((part for part in task_match.groups() if part), clean_text) if task_match else clean_text
+        from .workflows import compile_request
+        if not (self.awaiting_clarification or task_match or agent_mode):
+            local_plan = compile_request(clean_text)
+            if local_plan:
+                self.pending_folder_location = None
+                checked = self.nlu._sanitize_command(local_plan)
+                if not checked.get("understood"):
+                    return BrainResponse(kind="chat", message=checked["confirmation_message"])
+                actions = self.planner.plan(checked)
+                invalid = next((a for a in actions if a.action_type == "unhandled"), None)
+                if invalid:
+                    return BrainResponse(kind="chat", message=invalid.confirmation_message)
+                self.memory.add_turn("user", clean_text)
+                return BrainResponse(kind="action", message="Planned your request.", actions=actions, data=checked)
         folder = folder_request(folder_text)
         folder_agent = bool(agent_mode or task_match)
         if folder is None and self.pending_folder_location:
@@ -324,6 +358,9 @@ class ZenoBrain:
         if nlu_result.get("understood", False) and action_type not in ("unknown", "unhandled", "none"):
             # Legitimate OS Action
             actions = self.planner.plan(nlu_result)
+            invalid = next((action for action in actions if action.action_type == "unhandled"), None)
+            if invalid:
+                return BrainResponse(kind="chat", message=invalid.confirmation_message)
             confirm_msg = nlu_result.get("confirmation_message") or f"Planning action: {nlu_result.get('description', '')}"
             self.memory.add_turn("user", clean_text)
             return BrainResponse(

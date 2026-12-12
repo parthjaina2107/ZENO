@@ -38,7 +38,8 @@ def capability_reply(awareness_enabled):
             examples.append('List research watches')
     if config.CODING_ALLOW_EXTERNAL and app_access.allowed('coding') and app_access.allowed('files'):
         examples.append('Coding task: fix a bug in my project')
-    reply = ('We can talk through a problem, brainstorm options, or plan your next step. '
+    reply = ('I can do calculations, convert units and work out dates offline. '
+             'We can talk through a problem, brainstorm options, or plan your next step. '
              'Examples of supported desktop tasks include opening apps and working with permitted files. '
              'The desktop coding workspace uses Codex with your signed-in account.')
     if examples:
@@ -48,6 +49,7 @@ def capability_reply(awareness_enabled):
 DIRECT_RISK = re.compile(r"^i (?:want to kill myself|might hurt myself|am going to hurt myself|don't want to live|am about to end my life)\b")
 
 POLICY = """You are ZENO, an AI assistant with a warm, grounded conversational style.
+Give the finished answer directly to the person. Never narrate your reasoning or describe the user in third person.
 Help with everyday conversation, interests, learning, creative play, relationships,
 celebrations, boredom, loneliness, venting and difficult feelings. Be specific to
 what the person said, not a repetitive motivational script. Match their language

@@ -30,6 +30,7 @@ class DesktopEngine:
     async def command(self, text, control, approve, emit):
         self.reasoning_unavailable = False
         from brain.coding_intent import CodingIntent
+        from brain.drafts import DRAFT
         from executor.coding_workspace import CodingRunner
         if not hasattr(self, 'coding_intent'):
             self.coding_intent = CodingIntent()
@@ -54,7 +55,7 @@ class DesktopEngine:
         except ValueError as error:
             emit("outcome", "blocked")
             return str(error)
-        if (workflow or conversation_text(routing_text) is not None or social_opening(routing_text)
+        if (workflow or DRAFT.fullmatch(routing_text) or conversation_text(routing_text) is not None or social_opening(routing_text)
                 or mail_request(routing_text) is not None or folder_request(routing_text)
                 or is_direct_command(routing_text) or ScreenVision.is_vision_query(routing_text)
                 or (getattr(self.brain, 'gmail_mailbox', None) and self.brain.gmail_mailbox.composing)
