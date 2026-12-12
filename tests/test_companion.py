@@ -36,6 +36,9 @@ def brain(tmp_path):
     'I feel lonely tonight',
     'I am feeling sad; open VS Code and write my homework',
     'Can we talk?',
+    'Can we talk about why I should close Chrome?',
+    'I just want to chat about my project',
+    'Let’s talk about how to fix my Python script',
     'Could you suggest how to organize my files?',
     'Help me decide whether to open VS Code and rewrite my script.',
     'What should I do next?',
@@ -156,9 +159,15 @@ async def test_native_chat_voice_wraps_transcript_before_command(monkeypatch):
     monkeypatch.setattr('desktop.audio.capture', lambda *args, **kwargs: object())
     control = RunControl()
     control.chat_only = True
-    await engine.run(None, control, AsyncMock(), lambda *args: None,
+    emit = MagicMock()
+    await engine.run(None, control, AsyncMock(), emit,
                      DesktopSettings(spoken_replies=False))
     assert engine.command.call_args.args[0] == 'Chat: open VS Code and write a script'
+    emit.assert_any_call('transcript', 'Chat: open VS Code and write a script')
+    engine.listener.last_uncertain = True
+    await engine.run(None, control, AsyncMock(), emit, DesktopSettings(spoken_replies=False))
+    emit.assert_any_call('draft', 'Chat: open VS Code and write a script')
+    engine.command.assert_awaited_once()
 
 
 @pytest.mark.asyncio

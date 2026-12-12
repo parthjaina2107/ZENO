@@ -2,8 +2,9 @@
 
 Choose **Just talk** in the dashboard to chat about your day, interests, learning,
 creative ideas, good news or difficult feelings. The same mode works for typed
-messages and the native dashboard's on-demand voice button. On the island or CLI,
-prefix a message with `Chat:` or say `Can we talk?`. Ordinary emotional openings
+messages and the native dashboard's on-demand voice button. On the island, use
+the same input for chat and commands. To keep a specific request conversational,
+prefix it with `Chat:` or say `Can we talk about…`. Ordinary emotional openings
 such as `I feel lonely` also take the conversational path. Use the downloaded local Ollama model or explicitly enabled free-tier Gemini;
 see [model setup](setup.md#3-configure-your-api-key-and-preferences).
 

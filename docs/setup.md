@@ -645,9 +645,10 @@ migration is required; general conversation still needs a working provider.
 
 Restart desktop mode and refresh browser pages. Dashboard Preferences now offers
 Assistant personality: choose Focused, Warm or Balanced and Apply profile. The
-choice persists in the existing memory file; Balanced is the default. The island's
-Assistant/Just talk toggle controls its own text, Talk button and activation
-shortcut for this session. Dashboard modes remain independent. Escape works while
+choice persists in the existing memory file; Balanced is the default. In 0.2.1,
+the island's text field, Talk button and activation shortcut handle both conversation
+and tasks automatically. The mode button is gone. Use `Chat:` for a conversation-only
+turn or choose **Just talk** in the dashboard. Escape works while
 the island has focus, stopping a request or collapsing idle UI. No new packages,
 accounts, environment variables or voice models are needed. Existing speech and
 approval settings are retained. See [assistant controls and preview](assistant-experience.md).

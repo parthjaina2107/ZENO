@@ -154,7 +154,8 @@ class DesktopEngine:
 
     async def run(self, text, control, approve, emit, settings):
         microphone_test = isinstance(text, str) and text.casefold() == "test my microphone"
-        if text is None or microphone_test:
+        from_microphone = text is None or microphone_test
+        if from_microphone:
             import app_access
             if not app_access.allowed("microphone"):
                 return app_access.denial("microphone")
@@ -188,14 +189,13 @@ class DesktopEngine:
                 return self.listener.transcription_error or "I couldn't understand the audio. Try again or type your request."
             if microphone_test:
                 return f'Microphone test heard “{text}”.'
-            emit("transcript", text)
-            if self.listener.last_uncertain:
-                emit("draft", text)
-                return "I'm not confident I heard that correctly. Review the text below and send it, or try again."
-        else:
-            emit("transcript", text)
+        # Keep the dashboard's explicit conversation boundary on drafts and retries.
         if getattr(control, 'chat_only', False):
             text = 'Chat: ' + text
+        emit("transcript", text)
+        if from_microphone and self.listener.last_uncertain:
+            emit("draft", text)
+            return "I'm not confident I heard that correctly. Review the text below and send it, or try again."
         reply = await self.command(text, control, approve, emit)
         control.check()
         emit("reply", reply)

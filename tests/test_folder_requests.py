@@ -59,6 +59,25 @@ async def test_desktop_folder_request_runs_without_model(desktop_engine):
 
 
 @pytest.mark.asyncio
+async def test_desktop_switches_between_conversation_and_actions_per_turn(desktop_engine, monkeypatch):
+    engine, desktop = desktop_engine
+    generate = AsyncMock(return_value='We can plan that together.')
+    monkeypatch.setattr(engine.brain, '_generate_conversational_reply', generate)
+    engine.brain.conversation_unavailable = False
+
+    async def send(text):
+        return await engine.command(text, RunControl(), AsyncMock(), MagicMock())
+
+    await send('Can we talk about creating a folder called Notes?')
+    assert not list(desktop.iterdir())
+    await send('Make a folder called Notes on my desktop')
+    assert (desktop / 'Notes').is_dir()
+    await send('Chat: Make a folder called Drafts on my desktop')
+    assert not (desktop / 'Drafts').exists()
+    assert generate.await_count == 2
+
+
+@pytest.mark.asyncio
 async def test_conversational_command_preserves_the_requested_name(desktop_engine):
     engine, desktop = desktop_engine
     await engine.command("Hey Zeno, I'd like you to create a folder called Class Notes on my desktop",

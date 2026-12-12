@@ -34,12 +34,12 @@ Existing saved cloud keys do not enable cloud calls by themselves.
 
 ## Agent task mode
 
-ZENO now includes a compact state-reactive orb, an island **Assistant / Just talk**
-switch, Focused/Warm/Balanced response profiles and a capability guide. See
+Use **Talk** or **Type a request** on the island for both conversations and tasks.
+Try “Can we talk about my day?” followed by “Open Notepad.” See
 [the assistant experience](docs/assistant-experience.md) for controls and previews.
 
-Choose **Just talk** for conversation, venting, ideas or lighthearted chat. On the
-island/CLI use `Chat: ...` or `Can we talk?`. Conversation-only requests cannot run
+Choose **Just talk** in the dashboard or prefix an island or CLI message with
+`Chat:` to keep that turn conversation-only. Conversation-only requests cannot run
 computer actions. This configures the existing model, with no private-chat training
 collection. See [companion controls, privacy and limits](docs/companion.md).
 

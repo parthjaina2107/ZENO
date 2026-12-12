@@ -111,7 +111,8 @@ def conversation_text(text):
                 r"what (?:would you (?:suggest|recommend)|should i (?:try|do) next)\b|"
                 r"help me (?:decide|choose|think through)\b)", text.strip(), re.I):
         return text.strip()
-    if text.strip().lower().rstrip('.!?') in {"let's talk", 'lets talk', 'talk to me', 'can we talk', 'i need someone to talk to'}:
+    if re.match(r"^(?:(?:let['’]?s|can we|i (?:just )?want to) (?:just )?(?:talk|chat)\b|"
+                r"just talk\b|talk to me\b|i need someone to talk to\b)", text.strip(), re.I):
         return text.strip()
     return None
 

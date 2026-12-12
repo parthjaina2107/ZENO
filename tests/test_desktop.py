@@ -657,27 +657,33 @@ def test_island_composer_and_approval_controls_fit_adaptive_panel():
         island.close()
 
 
-def test_island_conversation_toggle_and_escape_route_safely():
+def test_island_unifies_chat_commands_and_voice_and_preserves_escape():
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QKeyEvent
     from PySide6.QtWidgets import QApplication
     from desktop.overlay import ActivityOverlay
     app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
-    chats, texts, stops = [], [], []
-    island.conversation_requested.connect(lambda: chats.append(True))
+    starts, texts, stops = [], [], []
+    island.start_requested.connect(lambda: starts.append(True))
     island.text_requested.connect(texts.append)
     island.stop_requested.connect(lambda: stops.append(True))
     try:
-        island.mode_button.click()
-        assert island.chat_only and island.mode_button.isChecked()
+        assert not hasattr(island, 'mode_button')
+        island.quick_mic.click()
+        island.start.click()
+        assert starts == [True, True]
+        messages = ['Can we talk about my day?', 'Open Chrome', 'Chat: open Chrome']
+        for message in messages:
+            island.entry.setText(message)
+            island.submit()
+        assert texts == messages
+        island.handle_event('transcript', messages[-1])
+        island.handle_event('service_error', 'unavailable')
+        island.handle_event('state', 'Ready')
         island.activate()
-        assert chats == [True]
-        island.entry.setText('open Chrome and write code')
-        island.submit()
-        assert texts == ['Chat: open Chrome and write code']
+        assert texts[-1] == 'Chat: open Chrome' and len(texts) == 4
         island.handle_event('state', 'Thinking')
-        assert not island.mode_button.isEnabled()
         island.keyPressEvent(QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier))
         assert stops == [True]
         island.handle_event('microphone', 'on')
@@ -685,8 +691,7 @@ def test_island_conversation_toggle_and_escape_route_safely():
         island.handle_event('microphone', 'off')
         assert not island.bars.capture_active and island.bars.level == 0
         island.handle_event('state', 'Ready')
-        island.mode_button.click()
-        assert not island.chat_only
+        assert island.eyebrow.text() == 'ASK ZENO'
     finally:
         island.lights.close()
         island.close()
