@@ -317,6 +317,19 @@ def propose(goal, staging, directory, control, on_progress=None):
     if getattr(config, 'CODING_MODEL', ''):
         args += ['--model', config.CODING_MODEL]
     args += ['-']
+    # Supply small files directly when shell reads are unavailable. The staging
+    # directory contains only the approved snapshot and extracted tutorial text.
+    files = sorted((p for p in staging.rglob('*') if p.is_file()),
+                   key=lambda p: (p.name.casefold() not in goal.casefold(), p.as_posix()))
+    context = {}
+    remaining = 32_000
+    for path in files:
+        size = path.stat().st_size
+        relative = path.relative_to(staging).as_posix()
+        cost = size + len(relative.encode('utf-8')) + 16
+        if cost <= remaining:
+            context[relative] = path.read_text(encoding='utf-8-sig')
+            remaining -= cost
     prompt = (
         'You are ZENO\'s coding specialist. Solve the user\'s whole coding/tutorial request. '
         'This is a read-only snapshot of the selected workspace. Inspect the tutorial and existing '
@@ -330,7 +343,9 @@ def propose(goal, staging, directory, control, on_progress=None):
         'Never claim runtime tests passed. suggested_checks are future checks, not executed results. '
         'Use an empty files list for clarify/blocked, and an empty question for ready. '
         'Do not include credentials or edit .env/.git. Output ready only with actual proposed files.\n'
-        + json.dumps({'user_goal': goal}, ensure_ascii=False)
+        + 'The workspace_files field contains complete file text from the approved snapshot. '
+        'Use it directly for those files. Other staged files may exist.\n'
+        + json.dumps({'user_goal': goal, 'workspace_files': context}, ensure_ascii=False)
     )
     flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0
     with (directory / 'agent-events.jsonl').open('wb') as events:

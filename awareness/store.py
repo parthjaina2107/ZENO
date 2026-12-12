@@ -16,6 +16,10 @@ class EventStore:
             if 'feature' not in {row['name'] for row in db.execute('PRAGMA table_info(events)')}:
                 db.execute('ALTER TABLE events ADD COLUMN feature TEXT')
             db.execute('CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT)')
+            db.execute("""CREATE TABLE IF NOT EXISTS research (
+                topic TEXT PRIMARY KEY COLLATE NOCASE, hours INTEGER NOT NULL,
+                due REAL NOT NULL, claim TEXT, seen TEXT NOT NULL DEFAULT '[]',
+                status TEXT NOT NULL DEFAULT 'Awaiting first check')""")
 
     @contextmanager
     def connect(self):

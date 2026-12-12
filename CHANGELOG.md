@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- The source desktop can monitor configured sources from startup and suggest a
+  next step when idle. Scheduled Crossref watches persist across restarts and
+  include publication links. Enable proactive desktop delivery in .env and
+  select sources in App access. Existing profiles gain a research schedule
+  table automatically.
+
+- ZENO handles advice and brainstorming in conversation and can suggest example
+  commands using the current app access settings. Conversational openings such
+  as “I'd like you to” also work for desktop commands. Reviewed setup: existing
+  model, permissions and launch steps apply with no migration.
+- Wake mode recognizes two merged transcriptions of “Hey ZENO”, and voice
+  preference commands accept speech-recognizer hyphens. Coding proposals
+  include a bounded selection of approved snapshot text so the provider can
+  edit existing files when shell reads are unavailable. No migration required.
+
 - The island now finishes its startup animation when music is playing. On
   first setup, the dashboard follows the island and starts its wordmark intro
   when visible. These timing fixes require no settings change or migration.

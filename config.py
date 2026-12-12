@@ -110,6 +110,7 @@ class Config:
     # Auto-Approve Policy (safe read-only actions skip confirmation)
     # Local awareness state is separate from the repository and its Git history.
     AWARENESS_ENABLED: bool = os.getenv("AWARENESS_ENABLED", "true").lower() == "true"
+    PROACTIVE_DESKTOP: bool = os.getenv("PROACTIVE_DESKTOP", "false").lower() == "true"
     AWARENESS_POLL_SECONDS: int = max(15, int(os.getenv("AWARENESS_POLL_SECONDS", "60")))
     BRIEFING_INTERVAL_SECONDS: int = max(60, int(os.getenv("BRIEFING_INTERVAL_SECONDS", "900")))
     QUIET_HOURS: str = os.getenv("QUIET_HOURS", "")

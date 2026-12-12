@@ -194,6 +194,7 @@ def test_propose_uses_read_only_schema_and_parses_fake_cli(tmp_path, monkeypatch
     import threading
     staging = tmp_path / 'snapshot'
     staging.mkdir()
+    (staging / 'existing.py').write_text('answer = 1\n', encoding='utf-8')
     directory = tmp_path / 'run'
     directory.mkdir()
     actual_popen = subprocess.Popen
@@ -204,7 +205,10 @@ def test_propose_uses_read_only_schema_and_parses_fake_cli(tmp_path, monkeypatch
         assert 'ACCESS_TOKEN' not in kwargs['env']
         recorded.extend(args)
         output = args[args.index('--output-last-message') + 1]
-        script = 'import sys,pathlib; sys.stdin.read(); pathlib.Path(sys.argv[1]).write_text(sys.argv[2],encoding="utf-8")'
+        script = ('import sys,pathlib,json; prompt=sys.stdin.buffer.read().decode("utf-8"); '
+                  'context=json.loads(prompt.splitlines()[-1])["workspace_files"]; '
+                  'assert context["existing.py"] == "answer = 1\\n"; '
+                  'pathlib.Path(sys.argv[1]).write_text(sys.argv[2],encoding="utf-8")')
         return actual_popen([sys.executable, '-c', script, output, payload], **kwargs)
     monkeypatch.setattr(cw, 'coding_executable', lambda: 'fake-codex')
     monkeypatch.setattr(cw.subprocess, 'Popen', spawn)

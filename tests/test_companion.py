@@ -36,12 +36,15 @@ def brain(tmp_path):
     'I feel lonely tonight',
     'I am feeling sad; open VS Code and write my homework',
     'Can we talk?',
+    'Could you suggest how to organize my files?',
+    'Help me decide whether to open VS Code and rewrite my script.',
+    'What should I do next?',
     'Mujhe akela lag raha hai',
     'I am going to hurt myself',
 ])
 @pytest.mark.asyncio
 async def test_conversation_has_no_actions_or_automatic_memory(brain, monkeypatch, message):
-    generate = AsyncMock(return_value=SimpleNamespace(text='We can talk about that.'))
+    generate = AsyncMock(return_value=SimpleNamespace(text='{"reply":"We can talk about that."}'))
     monkeypatch.setattr('brain.zeno_brain.call_gemini_with_fallback', generate)
     response = await brain.think(message, agent_mode=True)
     assert response.kind == 'chat' and not response.actions
@@ -57,8 +60,8 @@ async def test_conversation_has_no_actions_or_automatic_memory(brain, monkeypatc
 @pytest.mark.asyncio
 async def test_context_no_training_or_implicit_persistence(brain, monkeypatch):
     before = brain.memory.storage_path.read_bytes()
-    generate = AsyncMock(side_effect=[SimpleNamespace(text='That sounds disappointing.'),
-                                      SimpleNamespace(text='It was the cancelled plan that hurt.')])
+    generate = AsyncMock(side_effect=[SimpleNamespace(text='{"reply":"That sounds disappointing."}'),
+                                      SimpleNamespace(text='{"reply":"It was the cancelled plan that hurt."}')])
     monkeypatch.setattr('brain.zeno_brain.call_gemini_with_fallback', generate)
     await brain.think('Chat: My friend cancelled again. Just listen, no advice.')
     await brain.think('Chat: What upset me?')
@@ -129,13 +132,17 @@ def test_safety_policy_is_contextual_not_exclusive(brain):
 
 
 @pytest.mark.asyncio
-async def test_pending_coding_request_cannot_override_chat(monkeypatch):
+@pytest.mark.parametrize('request_text', [
+    'Chat: open VS Code and write code',
+    'Could you suggest improvements to the code in "C:/project"?',
+])
+async def test_pending_coding_request_cannot_override_chat(monkeypatch, request_text):
     from brain.coding_intent import CodingIntent
     engine = DesktopEngine.__new__(DesktopEngine)
     engine.coding_intent = CodingIntent()
     engine.coding_intent.pending_goal = 'Coding task in "C:/project": fix code'
     engine.brain = SimpleNamespace(think=AsyncMock(return_value=SimpleNamespace(kind='chat', message='Hello', data={})))
-    result = await engine.command('Chat: open VS Code and write code', RunControl(), AsyncMock(), lambda *args: None)
+    result = await engine.command(request_text, RunControl(), AsyncMock(), lambda *args: None)
     assert result == 'Hello'
     assert not engine.coding_intent.pending_goal
 
@@ -171,9 +178,24 @@ async def test_focused_profile_and_capabilities_work_without_provider(brain):
 
 
 @pytest.mark.asyncio
+async def test_command_examples_follow_current_access_without_running_actions(brain, monkeypatch):
+    enabled = {'system'}
+    monkeypatch.setattr('app_access.allowed', enabled.__contains__)
+    brain.awareness = None
+    first = await brain.think('Could you suggest a command?')
+    assert 'Check my battery level' in first.message
+    assert 'Create a folder called Notes' not in first.message
+    enabled.add('files')
+    second = await brain.think('What commands can I use?')
+    assert 'Create a folder called Notes' in second.message
+    assert not first.actions and not second.actions
+    assert brain.memory.get_recent_history(1)[0]['text'] == second.message
+
+
+@pytest.mark.asyncio
 async def test_chat_profile_request_does_not_silently_persist(brain, monkeypatch):
     monkeypatch.setattr('brain.zeno_brain.call_gemini_with_fallback',
-                        AsyncMock(return_value=SimpleNamespace(text='I can keep things concise.')))
+                        AsyncMock(return_value=SimpleNamespace(text='{"reply":"I can keep things concise."}')))
     await brain.think('Chat: assistant profile focused')
     assert 'assistant_profile' not in brain.memory.long_term_data['user_preferences']
 

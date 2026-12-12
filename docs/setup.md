@@ -171,6 +171,11 @@ Ollama's own `OLLAMA_MODELS` only if you deliberately choose another location.
 An already-running server is not reconfigured; cloud-backed model aliases are
 rejected by the request adapter. No Windows login-startup entry is added by ZENO.
 
+If conversation reports that the service is unavailable, check **App access →
+Local Ollama** in the active ZENO profile. For a portable install, keep
+`ollama.exe` and its accompanying `lib` directory together in the location
+above. Restart ZENO and enter `check local model setup`.
+
 Set these values in your existing `.env`, preserving credentials:
 
 ```dotenv
@@ -364,9 +369,13 @@ callback is not a standalone web service. Never paste OAuth tokens into issues.
 .\.venv\Scripts\python.exe main.py --briefing
 ```
 
-In desktop mode, connected sources collect while the engine runs and briefings are
-available on request. The desktop currently does not announce background digests
-automatically. Messaging coverage is limited to notifications Windows exposes.
+For proactive desktop updates, set `AWARENESS_ENABLED=true` and
+`PROACTIVE_DESKTOP=true` in your local .env and restart ZENO. The source
+launcher starts collection when the desktop opens. Enable **Project and process
+monitoring** or **Scheduled research** under App access for the sources you want.
+Say `research battery recycling every 24 hours` to create a Crossref publication
+watch. The island and system tray show updates between interactions. Focus mode
+and quiet hours defer delivery. See the [monitoring and research commands](awareness.md).
 
 ## 7. Other operating modes
 

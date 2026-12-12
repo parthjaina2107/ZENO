@@ -60,6 +60,8 @@ This does not permit an entire home folder or drive root.
    access, JWT, ngrok and Google AI credentials from its inherited environment. PDF/DOCX text is added as context. These filters are
    not a secret scanner: source can still contain private data.
 3. Codex uses its read-only sandbox, high reasoning effort and JSON output schema.
+   ZENO includes complete text from small staged files in the proposal prompt,
+   prioritizing filenames mentioned in the request within a 32 KB budget.
    The prompt prohibits network use, outside-folder reads, installs and project
    execution. Prompts are not OS isolation; the CLI's sandbox controls apply.
    This is not a hardened runner for hostile projects.

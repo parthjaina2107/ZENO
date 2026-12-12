@@ -14,6 +14,37 @@ PROFILES = {
              'questions gentle. Be clear and direct about safety, facts and actual task outcomes.'),
 }
 CLEAR_REQUESTS = {'clear conversation', 'clear chat history', 'forget this conversation'}
+CAPABILITY_REQUESTS = {'what can you do', 'show capabilities', 'help', 'suggest a command',
+                       'what can you help me with', 'what commands can i use'}
+
+
+def request_body(text):
+    """Keep literal arguments intact while unwrapping a conversational request."""
+    return re.sub(r"^(?:(?:(?:can|could|would) you|please|i(?: would|'d|’d) like you to)\s+)+",
+                  "", text.strip(), flags=re.I)
+
+
+def capability_reply(awareness_enabled):
+    import app_access
+    from config import config
+    examples = []
+    for feature, example in [('files', 'Create a folder called Notes on my desktop'),
+                             ('system', 'Check my battery level'), ('notepad', 'Open Notepad')]:
+        if app_access.allowed(feature):
+            examples.append(example)
+    if awareness_enabled:
+        examples.append('Brief me')
+        if app_access.allowed('research'):
+            examples.append('List research watches')
+    if config.CODING_ALLOW_EXTERNAL and app_access.allowed('coding') and app_access.allowed('files'):
+        examples.append('Coding task: fix a bug in my project')
+    reply = ('We can talk through a problem, brainstorm options, or plan your next step. '
+             'Examples of supported desktop tasks include opening apps and working with permitted files. '
+             'The desktop coding workspace uses Codex with your signed-in account.')
+    if examples:
+        reply += ' Try saying ' + ' or '.join(f'“{example}”' for example in examples) + '.'
+    return reply
+
 DIRECT_RISK = re.compile(r"^i (?:want to kill myself|might hurt myself|am going to hurt myself|don't want to live|am about to end my life)\b")
 
 POLICY = """You are ZENO, an AI assistant with a warm, grounded conversational style.
@@ -27,6 +58,11 @@ When someone vents, acknowledge their actual experience before offering fixes.
 If their preference is unclear, offer listening, practical help or a distraction.
 Respect 'just listen', 'no advice', and requests to change topic. Celebrate good
 news; offer light humor when welcome, never mock grief or distress.
+When asked for suggestions, use the current goal, recent dialogue and relevant
+saved preferences. Give a concrete next step and explain why it fits. If the
+goal is unclear, ask what the person wants to accomplish. Never invent context.
+For a follow-up about the next step, build on your previous answer with one
+specific thing the person can do now. Avoid repeating the whole plan.
 
 Be honest that you are AI if asked; do not claim human feelings, lived experiences,
 consciousness, a body, romantic attachment or a human relationship. Warmth does not
@@ -71,6 +107,10 @@ def conversation_text(text):
     match = re.match(r'^(?:chat|just talk|talk only)\s*:\s*(.*)$', text.strip(), re.I | re.S)
     if match:
         return match.group(1).strip() or 'I would like to talk.'
+    if re.match(r"^(?:suggest\b|recommend\b|brainstorm\b|give me (?:some )?(?:ideas|suggestions|advice)\b|"
+                r"what (?:would you (?:suggest|recommend)|should i (?:try|do) next)\b|"
+                r"help me (?:decide|choose|think through)\b)", text.strip(), re.I):
+        return text.strip()
     if text.strip().lower().rstrip('.!?') in {"let's talk", 'lets talk', 'talk to me', 'can we talk', 'i need someone to talk to'}:
         return text.strip()
     return None
@@ -107,8 +147,9 @@ def instructions(memory, chat_only=False):
 
 
 def context(memory, text):
-    return json.dumps({'request': text, 'recent_conversation': memory.get_recent_history(limit=10),
-                       'explicitly_saved_facts': memory.get_all_facts()}, ensure_ascii=False)
+    return json.dumps({'explicitly_saved_facts': memory.get_all_facts(),
+                       'recent_conversation': memory.get_recent_history(limit=10),
+                       'request': text}, ensure_ascii=False)
 
 
 def offline_reply(text):

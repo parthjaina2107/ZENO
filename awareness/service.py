@@ -16,6 +16,7 @@ from .store import EventStore
 from .sources import WorkAndSystem, WindowsNotifications, event
 from .mail import MailSource
 from .commands import normalize, message_sources
+from .research import poll_research, research_command
 
 logger = logging.getLogger('VoiceAgent.Awareness')
 
@@ -133,12 +134,17 @@ class AwarenessService:
                 if self.status.get(source.name) == 'Connected':
                     self.store.add(event('Connections', uuid.uuid4().hex, source.name + ' updates are unavailable. Check connection status.'))
                 self.status[source.name] = str(exc) if isinstance(exc, RuntimeError) else 'Unavailable (' + type(exc).__name__ + ')'
+        if not self.stop_event.is_set():
+            poll_research(self.store)
         self.store.prune()
 
-    def next_announcement(self):
+    def next_announcement(self, desktop=False):
         if self.store.get('paused', False) or in_quiet_hours(config.QUIET_HOURS):
             return None
-        events = self._events(pending=True)
+        events = self._events(pending=True, limit=1000 if desktop else 100)
+        if desktop:
+            events = [item for item in events if item['feature'] in {'research', 'monitor'}
+                      or (item['feature'] is None and item['source'] == 'Reminders')]
         if not events:
             return None
         interval = 60 if any(e['priority'] for e in events) else config.BRIEFING_INTERVAL_SECONDS
@@ -146,8 +152,19 @@ class AwarenessService:
             return None
         self.last_spoken = time.monotonic()
         # Only consume the events actually included in the spoken batch.
-        selected = events[:5]
+        selected = events[:1] if desktop else events[:5]
+        self._remember_briefing(selected)
         self.store.acknowledge(e['id'] for e in selected)
+        if desktop:
+            item = selected[0]
+            if item['feature'] == 'research':
+                return f'{item["title"]}. Say “show research results” to review the publication links.'
+            hint = {'Projects': 'Review the changes before your next commit.',
+                    'Processes': 'Check its output to see how it finished.',
+                    'System': 'Ask “what is running” to check resource usage.'}.get(item['source'], '')
+            if item['source'] == 'System' and 'charger' in item['title']:
+                hint = ''
+            return (digest(selected) + ' ' + hint).strip()
         return 'A quick update. ' + digest(selected)
 
     def briefing(self, details=False):
@@ -166,7 +183,7 @@ class AwarenessService:
         self.last_briefing_at = time.monotonic()
 
     def message_briefing(self, sources, details=False):
-        excluded = {'System', 'Projects', 'Processes', 'Reminders', 'ZENO tasks', 'Connections'}
+        excluded = {'System', 'Projects', 'Processes', 'Reminders', 'ZENO tasks', 'Connections', 'Research'}
         events = [e for e in self._events(limit=1000) if
                   (e['source'] in sources if sources else e['source'] not in excluded)][:5]
         self._remember_briefing(events)
@@ -213,6 +230,9 @@ class AwarenessService:
         return 'The AI summary is unavailable right now. ' + digest(events)
 
     def handle_command(self, text):
+        reply = research_command(self.store, text)
+        if reply is not None:
+            return reply
         lowered = normalize(text)
         sources = message_sources(lowered)
         if sources is not None:

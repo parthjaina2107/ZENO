@@ -9,6 +9,7 @@ from config import config
 
 # id, group, label, operations controlled by the switch
 FEATURES = (
+    ("research", "AI services", "Scheduled research", "Search Crossref for topics you explicitly schedule."),
     ("gmail_read", "Accounts", "Gmail inbox", "Search and read mail, including background inbox updates."),
     ("gmail_send", "Accounts", "Gmail drafts and sending", "Write Gmail drafts and send with a reviewed draft code."),
     ("outlook", "Accounts", "Microsoft Outlook", "Collect read-only inbox updates from a connected account."),
