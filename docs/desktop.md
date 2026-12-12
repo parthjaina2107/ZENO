@@ -215,8 +215,8 @@ See [companion styles, context clearing and limits](companion.md).
 ## Orb, modes and response profiles
 
 The native orb labels the actual request phase; only stream-open callbacks enable
-live capture indicators. The island Assistant/Just talk switch applies to its text,
-Talk button and shortcut for the current session. Escape while focused stops busy
+live capture indicators. The island routes conversation and commands automatically
+from its text field, Talk button and shortcut. Escape while focused stops busy
 work or collapses idle UI. Dashboard Preferences offers persistent assistant
 profiles; its mode selector is independent of the island. See
 [assistant experience](assistant-experience.md) for the full interaction notes.

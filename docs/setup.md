@@ -7,7 +7,7 @@ The installer places the [MIT License](../LICENSE) for ZENO’s original code in
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/6a13d328d77b1d4e74bee2f00352c8045d7aa67b/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/ffb2ac8fe0cf8ceebdfc8500659819c83558fa34/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).
@@ -645,9 +645,10 @@ migration is required; general conversation still needs a working provider.
 
 Restart desktop mode and refresh browser pages. Dashboard Preferences now offers
 Assistant personality: choose Focused, Warm or Balanced and Apply profile. The
-choice persists in the existing memory file; Balanced is the default. The island's
-Assistant/Just talk toggle controls its own text, Talk button and activation
-shortcut for this session. Dashboard modes remain independent. Escape works while
+choice persists in the existing memory file; Balanced is the default. In 0.2.1,
+the island's text field, Talk button and activation shortcut handle both conversation
+and tasks automatically. The mode button is gone. Use `Chat:` for a conversation-only
+turn or choose **Just talk** in the dashboard. Escape works while
 the island has focus, stopping a request or collapsing idle UI. No new packages,
 accounts, environment variables or voice models are needed. Existing speech and
 approval settings are retained. See [assistant controls and preview](assistant-experience.md).

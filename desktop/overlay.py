@@ -15,7 +15,6 @@ class ActivityOverlay(QWidget):
     idle_size = (204, 40)
     music_size = (256, 52)
     start_requested = Signal()
-    conversation_requested = Signal()
     stop_requested = Signal()
     text_requested = Signal(str)
     settings_requested = Signal()
@@ -57,7 +56,6 @@ class ActivityOverlay(QWidget):
         self.last_request = ''
         self.mail_code = ''
         self.microphone_active = False
-        self.chat_only = False
         self.lights = MicrophoneLights()
         self.setMouseTracking(True)
         self.motion = QVariantAnimation(self)
@@ -86,6 +84,8 @@ class ActivityOverlay(QWidget):
         self.mark = BrandMark()
         self.title = QLabel("zeno")
         self.title.setStyleSheet("font-weight: 600; font-size: 16px; letter-spacing: -0.6px;")
+        # Center the lowercase wordmark's ink beside the smaller status text.
+        self.title.setContentsMargins(0, 0, 0, 4)
         self.status = QLabel("Ready")
         self.status.setStyleSheet("color: #a1a1aa; font-size: 11px;")
         self.status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -155,10 +155,10 @@ class ActivityOverlay(QWidget):
         body.setSpacing(12)
         self.bars = ActivityBars(self)
         body.addWidget(self.bars)
-        self.eyebrow = QLabel('AT YOUR COMMAND')
+        self.eyebrow = QLabel('ASK ZENO')
         self.eyebrow.setStyleSheet('color: #a1a1aa; font-size: 9px; letter-spacing: 1.8px; padding-top: 4px;')
         body.addWidget(self.eyebrow)
-        self.caption = QLabel('A little space.\nFor your next big idea.')
+        self.caption = QLabel('What’s on your mind?')
         self.caption.setStyleSheet('font-size: 19px; font-weight: 500; color: #efeff2; padding: 0px 1px;')
         self.caption.setTextFormat(Qt.TextFormat.PlainText)
         self.caption.setWordWrap(True)
@@ -174,8 +174,8 @@ class ActivityOverlay(QWidget):
         self.send_draft.clicked.connect(self.submit_reviewed_draft)
         body.addWidget(self.send_draft)
         self.entry = QLineEdit()
-        self.entry.setPlaceholderText('Give ZENO a direction…')
-        self.entry.setAccessibleName('Island command')
+        self.entry.setPlaceholderText('Chat or ask ZENO to do something…')
+        self.entry.setAccessibleName('Message or command')
         self.entry.returnPressed.connect(self.submit)
         self.entry.hide()
         body.addWidget(self.entry)
@@ -204,16 +204,11 @@ class ActivityOverlay(QWidget):
         footer.setSpacing(10)
         self.settings_button = GlassButton('Preferences', 'sliders-horizontal', quiet=True)
         self.settings_button.clicked.connect(self.settings_requested.emit)
-        self.mode_button = GlassButton('Assistant', quiet=True)
-        self.mode_button.setCheckable(True)
-        self.mode_button.setAccessibleName('Conversation only mode')
-        self.mode_button.clicked.connect(self.toggle_conversation)
         self.collapse_button = GlassButton('Minimize', 'chevron-up', quiet=True)
         self.collapse_button.clicked.connect(self.collapse)
         self.privacy = QLabel('Mic off')
         self.privacy.setStyleSheet('color: #a1a1aa; font-size: 10px;')
         footer.addWidget(self.settings_button)
-        footer.addWidget(self.mode_button)
         footer.addStretch()
         footer.addWidget(self.privacy)
         footer.addWidget(self.collapse_button)
@@ -354,7 +349,9 @@ class ActivityOverlay(QWidget):
         self.quick_mic.setVisible(compact)
         self.start.setVisible(not compact)
         self.quit_button.setVisible(self.expanded and not music)
-        self.quick_mic.setGeometry(self.width()-44, (self.height()-28)//2, 28, 28)
+        # The transparent drop shadow below the shell is outside the header row.
+        row_center = round(self._shell_surface().intersected(QRectF(self.rect())).center().y())
+        self.quick_mic.setGeometry(self.width() - 44, row_center - 14, 28, 28)
         self.quick_mic.setText('\ue71a' if self.busy else '\ue720')
         self.quick_mic.setAccessibleName('Stop' if self.busy else 'Talk')
         self.quick_mic.setToolTip(self.quick_mic.accessibleName())
@@ -377,7 +374,7 @@ class ActivityOverlay(QWidget):
             label.setVisible(not task and not (reminder and label is self.status))
         self.header.setVisible(not self.microphone_active or self.expanded)
         if compact:
-            self.header.setGeometry(12, (self.height()-36)//2, self.width()-57, 36)
+            self.header.setGeometry(12, row_center - 18, self.width() - 57, 36)
         else:
             self.header.setGeometry(24, 16, self.width() - 110, 36)
         self.quit_button.setGeometry(self.width() - 78, 17, 54, 34)
@@ -460,7 +457,8 @@ class ActivityOverlay(QWidget):
         self.bars.reduced_motion = self.reduced_motion
         if self.expanded and not self.reduced_motion:
             self.bars.phase += .018
-        for button in (self.start, self.quit_button, self.type_button, self.dashboard_button, self.settings_button, self.mode_button, self.collapse_button, self.allow, self.deny):
+        for button in (self.start, self.quit_button, self.type_button, self.dashboard_button,
+                       self.settings_button, self.collapse_button, self.allow, self.deny):
             button.reduced_motion = self.reduced_motion
             button.pointer = QPointF(button.mapFrom(self, self._pointer.toPoint()))
             button.presence = self._glow if not self.reduced_motion else 0
@@ -486,27 +484,9 @@ class ActivityOverlay(QWidget):
         if self.busy:
             self.stop_requested.emit()
         elif self.service_error and self.last_request:
-            from brain.companion import conversation_text
-            text = self.last_request
-            if self.chat_only and conversation_text(text) is None:
-                text = 'Chat: ' + text
-            self.text_requested.emit(text)
-        elif self.chat_only:
-            self.conversation_requested.emit()
+            self.text_requested.emit(self.last_request)
         else:
             self.start_requested.emit()
-
-    def toggle_conversation(self):
-        if self.busy or self.request_id:
-            self.mode_button.setChecked(self.chat_only)
-            return
-        self.chat_only = not self.chat_only
-        self.mode_button.setChecked(self.chat_only)
-        self.mode_button.setText('Just talk' if self.chat_only else 'Assistant')
-        self.eyebrow.setText('JUST TALK' if self.chat_only else 'AT YOUR COMMAND')
-        self.entry.setPlaceholderText("What's on your mind?" if self.chat_only else 'Give ZENO a direction…')
-        self.caption.setText('Conversation only. No computer actions. What is on your mind?'
-                             if self.chat_only else 'Ready for a request. Ask what I can do, or give me a task.')
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:
@@ -538,7 +518,7 @@ class ActivityOverlay(QWidget):
             self.typing = False
             self.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus, True)
             self.show()
-            self.text_requested.emit('Chat: ' + text if self.chat_only else text)
+            self.text_requested.emit(text)
 
     def submit_reviewed_draft(self):
         if self.mail_code and not self.busy:
@@ -663,7 +643,6 @@ class ActivityOverlay(QWidget):
             self.start.glyph = "square" if self.busy else "mic"
             self.start.setEnabled(value != "Stopping")
             self.type_button.setEnabled(not self.busy or value == 'Speaking')
-            self.mode_button.setEnabled(not self.busy)
             if value == "Preparing":
                 self.caption.setText("Getting ready. Use Stop or your shortcut to cancel.")
                 self.expand()
@@ -685,7 +664,7 @@ class ActivityOverlay(QWidget):
             if not self.microphone_active:
                 self.bars.level = 0
             self.bars.update()
-            self.eyebrow.setText('LIVE CAPTURE' if self.microphone_active else 'JUST TALK' if self.chat_only else 'AT YOUR COMMAND')
+            self.eyebrow.setText('LIVE CAPTURE' if self.microphone_active else 'ASK ZENO')
             self.privacy.setText('● Mic on' if self.microphone_active else 'Mic off')
             self.privacy.setStyleSheet('color: #75e5b2; font-size: 10px;' if self.microphone_active else 'color: #a1a1aa; font-size: 10px;')
             self.lights.set_active(False)

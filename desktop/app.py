@@ -97,7 +97,6 @@ class DesktopApplication(QObject):
         self.overlay.quit_requested.connect(self.request_quit)
         self.overlay.settings_requested.connect(self.reveal)
         self.overlay.start_requested.connect(self.toggle)
-        self.overlay.conversation_requested.connect(self.listen_conversation)
         self.overlay.stop_requested.connect(self.controller.stop)
         self.overlay.text_requested.connect(self.send_island_text)
         self.overlay.approval_decided.connect(self.decide_island)
@@ -136,7 +135,7 @@ class DesktopApplication(QObject):
 
     def toggle(self):
         if not self.closing and not (self.capturing_shortcut and not self.controller.busy):
-            self.controller.activate(chat_only=self.overlay.chat_only)
+            self.controller.activate()
 
     def send_island_text(self, text):
         if text.strip() and not self.controller.busy and not self.closing:

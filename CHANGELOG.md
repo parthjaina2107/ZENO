@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.2.1-preview
+
+- Chat and commands now share the island's microphone, shortcut and text field.
+  The Assistant / Just talk switch has been removed. Use `Chat:` for an explicitly
+  conversational turn or choose **Just talk** in the dashboard. Restart the source
+  app or install the updated Windows preview. No settings migration is needed.
+
+- Centered the compact island's wordmark and status with the orb and microphone.
+  Setup review found no changes to the controls, settings or installation steps.
+
+## 0.2.0-preview
+
 - The source desktop can monitor configured sources from startup and suggest a
   next step when idle. Scheduled Crossref watches persist across restarts and
   include publication links. Enable proactive desktop delivery in .env and
