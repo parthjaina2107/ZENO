@@ -238,12 +238,15 @@ function microphoneVisual(active) {
   document.body.classList.toggle('mic-active', active);
   $("voiceState").textContent = active ? "MICROPHONE ON" : "MICROPHONE OFF";
   $("voiceTitle").textContent = active ? "Go ahead. I'm listening." : "Ready when you are.";
-  $("voiceDescription").textContent = active ? "Speak naturally. Your workspace is listening." : "Type a request or start voice input below.";
+  $("voiceDescription").textContent = active ? "Speak now. Pause when you're finished." : voiceHint();
   if (!active) document.body.style.setProperty('--mic-level', '0');
+}
+function voiceHint() {
+  return desktopMode ? "Choose Talk to ZENO, wait for Listening, then speak." : "Use your voice or type a request below.";
 }
 function assistantPhase(state) {
   const phases = {
-    Ready: ["Ready when you are.", "Voice, text, or a moment to talk."],
+    Ready: ["Ready when you are.", voiceHint()],
     Preparing: ["Getting ready.", "Preparing your request."],
     "Opening microphone": ["Opening microphone.", "Waiting for your audio device."],
     "Processing audio": ["Processing audio.", "Recording finished. The microphone is off."],
@@ -349,8 +352,12 @@ function handle(data) {
       renderActivity();
       break;
     case "desktop_draft":
-      $("command").value = data.text;
-      $("inputHint").textContent = "Review this uncertain transcript, then choose Run.";
+      // The island keeps a standalone request. The dashboard reapplies the mode on Run.
+      const prefix = $("mode").value === "coding"
+        ? `Coding task in "${$("codingWorkspace").value.trim()}": `
+        : $("mode").value === "chat" ? "Chat: " : "";
+      $("command").value = data.text.startsWith(prefix) ? data.text.slice(prefix.length) : data.text;
+      $("inputHint").textContent = "Choose Talk to repeat, or review this transcript before running it.";
       break;
     case "desktop_clear_approval":
       dismissApproval();
@@ -876,8 +883,14 @@ if (SpeechRecognition && !desktopMode) {
       : "Enter to run · Shift + Enter for a new line";
   };
 } else if (desktopMode) {
+  // Put the native microphone ahead of the text editor in both visual and tab order.
+  $("voiceDescription").after($("mic"));
+  $("mic").classList.add("primary");
+  $("run").classList.replace("primary", "secondary");
+  $("voiceDescription").textContent = voiceHint();
   $("micLabel").textContent = "Talk to ZENO";
-  $("inputHint").textContent = "Talk runs a native voice request · type and press Enter to run";
+  $("mic").setAttribute("aria-label", "Talk to ZENO");
+  $("inputHint").textContent = "Prefer typing? Enter to run · Shift + Enter for a new line";
 } else {
   $("micLabel").textContent = "Voice unavailable";
   $("inputHint").textContent =
@@ -885,7 +898,14 @@ if (SpeechRecognition && !desktopMode) {
 }
 $("mic").addEventListener("click", () => {
   if (desktopMode) {
-    send({type: "listen", mode: $("mode").value});
+    const mode = $("mode").value;
+    const workspace = mode === "coding" ? $("codingWorkspace").value.trim() : undefined;
+    if (mode === "coding" && !/^[A-Za-z]:[\\/][^"\r\n]+$/.test(workspace)) {
+      notify("Enter the full project folder before speaking.");
+      $("codingWorkspace").focus();
+      return;
+    }
+    send({type: "listen", mode, workspace});
     return;
   }
   if (!recognition) return;
@@ -993,7 +1013,8 @@ if (desktopMode) {
     if (event.ctrlKey) parts.push("Ctrl");
     if (event.altKey) parts.push("Alt");
     if (event.shiftKey) parts.push("Shift");
-    parts.push(event.key.length === 1 ? event.key.toUpperCase() : event.key);
+    parts.push(event.key === " " || event.code === "Space" ? "Space" :
+      event.key.length === 1 ? event.key.toUpperCase() : event.key);
     $("desktopShortcut").value = parts.join("+");
   });
   $("clearShortcut").addEventListener("click", () => { $("desktopShortcut").value = ""; });
@@ -1138,7 +1159,7 @@ function renderWorkflows(data) {
     chooseRoutine();
   }
   $("setupDone").hidden = data.setup_seen;
-  $("setupStatus").textContent = Object.entries({system:"System diagnostics", microphone:"Microphone", local_ai:"Local Ollama"})
+  $("setupStatus").textContent = Object.entries({microphone:"Microphone", system:"System diagnostics", local_ai:"Local Ollama"})
     .map(([key, label]) => label + (data.access[key] ? " allowed" : " off")).join(" · ");
   const cleanup = $("cleanupSessions");
   cleanup.replaceChildren();

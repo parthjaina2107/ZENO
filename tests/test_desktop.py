@@ -310,7 +310,8 @@ def test_shortcut_validation_and_conflict_preserves_old():
     from desktop.hotkey import GlobalHotkey, parse_shortcut
     assert parse_shortcut("Ctrl+Alt+Z") == (0x4003, ord("Z"))
     assert parse_shortcut("F8") == (0x4000, 0x77)
-    for text in ("Z", "Shift+X", "F12", "Win+Z", "Ctrl+C", "Alt+F4", "Ctrl+Ctrl+Q", ""):
+    assert parse_shortcut("Ctrl+Space") == (0x4002, 0x20)
+    for text in ("Space", "Shift+Space", "Alt+Space", "Z", "Shift+X", "F12", "Win+Z", "Ctrl+C", "Alt+F4", "Ctrl+Ctrl+Q", ""):
         with pytest.raises(ValueError):
             parse_shortcut(text)
     application, api = MagicMock(), MagicMock()
@@ -681,8 +682,18 @@ def test_island_unifies_chat_commands_and_voice_and_preserves_escape():
         island.handle_event('transcript', messages[-1])
         island.handle_event('service_error', 'unavailable')
         island.handle_event('state', 'Ready')
-        island.activate()
-        assert texts[-1] == 'Chat: open Chrome' and len(texts) == 4
+        assert island.start.text() == "Talk"
+        island.quick_mic.click()
+        island.start.click()
+        assert starts == [True] * 4
+        assert texts == messages  # Neither microphone control resends the previous request.
+        island.handle_event("state", "Preparing")
+        island.handle_event("state", "Opening microphone")
+        island.handle_event("microphone", "on")
+        island.handle_event("microphone", "off")
+        island.handle_event("reply", "I didn't hear a command.")
+        island.handle_event("state", "Ready")
+        assert island.expanded and "didn't hear" in island.caption.text()
         island.handle_event('state', 'Thinking')
         island.keyPressEvent(QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier))
         assert stops == [True]
@@ -744,3 +755,67 @@ def test_constant_background_noise_does_not_start_phrase(monkeypatch):
     monkeypatch.setattr(sr, "Microphone", lambda **kw: mic)
     monkeypatch.setattr(audio.time, "monotonic", lambda: next(clock))
     assert audio.capture(RunControl(), wait_seconds=3) is None
+
+
+def test_quiet_voice_after_silence_and_native_rate_fallback(monkeypatch):
+    import struct
+    import speech_recognition as sr
+    from desktop import audio
+
+    clock = iter(i * 0.032 for i in range(150))
+    monkeypatch.setattr(audio, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    failed = MagicMock()
+    failed.__enter__.return_value.stream = None
+    source = MagicMock(SAMPLE_RATE=48000, SAMPLE_WIDTH=2)
+    source.__enter__.return_value = source
+    levels = [10] * 18 + [130, 185, 75, 95, 170, 150] + [10] * 80
+    source.stream.read.side_effect = lambda n: struct.pack("<h", levels.pop(0)) * n
+    microphone = MagicMock(side_effect=[failed, source])
+    monkeypatch.setattr(sr, "Microphone", microphone)
+    opened, closed = MagicMock(), MagicMock()
+    result = audio.capture(RunControl(), device=4, on_open=opened, on_close=closed)
+    assert result.sample_rate == 48000
+    assert struct.pack("<h", 185) * 1536 in result.frame_data
+    assert [call.kwargs["device_index"] for call in microphone.call_args_list] == [4, 4]
+    assert [call.kwargs["sample_rate"] for call in microphone.call_args_list] == [16000, None]
+    opened.assert_called_once()
+    closed.assert_called_once()
+    source.__exit__.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_missing_stream_never_claims_listening(monkeypatch):
+    import speech_recognition as sr
+    mic = MagicMock()
+    mic.__enter__.return_value.stream = None
+    monkeypatch.setattr(sr, "Microphone", MagicMock(return_value=mic))
+    engine = fake_engine()
+    events = []
+    result = await engine.run(None, RunControl(), AsyncMock(), lambda *e: events.append(e), DesktopSettings())
+    assert "Test microphone" in result
+    assert ("state", "Listening") not in events
+    assert ("microphone", "off") in events
+    engine.listener._transcribe_audio.assert_not_called()
+    engine.brain.think.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode,expected", [
+    ("agent", "open calculator"),
+    ("chat", "Chat: open calculator"),
+    ("coding", 'Coding task in "C:/Example": open calculator'),
+])
+async def test_voice_respects_selected_mode_without_running_tools(monkeypatch, mode, expected):
+    from desktop import audio
+    monkeypatch.setattr(audio, 'capture', MagicMock(return_value=object()))
+    engine = fake_engine()
+    engine.listener._transcribe_audio.return_value = "open calculator"
+    engine.listener.last_uncertain = False
+    engine.command = AsyncMock(return_value="received")
+    control = RunControl()
+    control.chat_only = mode == 'chat'
+    control.coding_workspace = 'C:/Example' if mode == 'coding' else ''
+    emit, approve = MagicMock(), AsyncMock()
+    await engine.run(None, control, approve, emit, DesktopSettings(spoken_replies=False))
+    engine.command.assert_awaited_once_with(expected, control, approve, emit)
+    emit.assert_any_call('transcript', expected)

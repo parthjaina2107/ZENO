@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Restored the island intro for fresh desktop launches through Ctrl+Space
+  and `--desktop --listen`. Voice starts after the animation. Windows reduced
+  motion and shortcuts while ZENO is already open skip the animation.
+
+- Added Ctrl+Space support and an optional Windows sign-in helper for source
+  installations. The helper waits with the microphone off. The new
+  `--desktop --listen` launch option starts one voice request on a new desktop
+  instance. [Setup and removal](docs/setup.md#start-zeno-by-voice-shortcut)
+  require no new dependencies. Existing shortcuts are preserved.
+
+- Made Talk the primary desktop workspace control and put the microphone
+  test first among setup checks. Fixed the island mic replaying a previous
+  request after an AI error. Voice requests respect the selected chat or
+  coding mode. Improved detection of quiet speech and added a fallback to
+  the selected input’s native sample rate. See [voice setup](docs/setup.md#5-start-the-desktop-and-choose-your-shortcut).
+  Existing permissions and shortcuts are preserved. No migration or new
+  dependencies are required. Microphone capture still requires activation.
+
 - Improved tool-free answers, structured lists and code-only replies.
   Added local language helpers, topic guidance and handling for local Qwen3
   templates that leave reasoning open when producing JSON. See [answer

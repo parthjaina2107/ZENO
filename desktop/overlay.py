@@ -53,7 +53,7 @@ class ActivityOverlay(QWidget):
         self.intro_clock.valueChanged.connect(self._intro_frame)
         self.intro_clock.finished.connect(self.finish_intro)
         self.service_error = False
-        self.last_request = ''
+        self.voice_turn = False
         self.mail_code = ''
         self.microphone_active = False
         self.lights = MicrophoneLights()
@@ -91,7 +91,7 @@ class ActivityOverlay(QWidget):
         self.status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.start = GlassButton('Talk', 'mic', primary=True)
         self.start.setFixedWidth(78)
-        self.start.setAccessibleName('Start listening, retry, or stop current task')
+        self.start.setAccessibleName('Talk')
         self.start.clicked.connect(self.activate)
         header.addWidget(self.mark)
         header.addWidget(self.title)
@@ -158,7 +158,7 @@ class ActivityOverlay(QWidget):
         self.eyebrow = QLabel('ASK ZENO')
         self.eyebrow.setStyleSheet('color: #a1a1aa; font-size: 9px; letter-spacing: 1.8px; padding-top: 4px;')
         body.addWidget(self.eyebrow)
-        self.caption = QLabel('What’s on your mind?')
+        self.caption = QLabel('Tap Talk, wait for Listening, then say what you need.')
         self.caption.setStyleSheet('font-size: 19px; font-weight: 500; color: #efeff2; padding: 0px 1px;')
         self.caption.setTextFormat(Qt.TextFormat.PlainText)
         self.caption.setWordWrap(True)
@@ -193,7 +193,7 @@ class ActivityOverlay(QWidget):
         self.approval_row.hide()
         actions = QHBoxLayout()
         actions.setSpacing(10)
-        self.type_button = GlassButton('Type a request', 'keyboard', 'Put a thought in motion')
+        self.type_button = GlassButton('Type a request', 'keyboard', 'Use the keyboard instead')
         self.type_button.clicked.connect(self.enable_typing)
         self.dashboard_button = GlassButton('Open workspace', 'layout-dashboard', 'The bigger picture')
         self.dashboard_button.clicked.connect(self.dashboard_requested.emit)
@@ -483,8 +483,6 @@ class ActivityOverlay(QWidget):
     def activate(self):
         if self.busy:
             self.stop_requested.emit()
-        elif self.service_error and self.last_request:
-            self.text_requested.emit(self.last_request)
         else:
             self.start_requested.emit()
 
@@ -633,13 +631,17 @@ class ActivityOverlay(QWidget):
             self.bars.level = 0
             if value == 'Preparing':
                 self.service_error = False
+                self.voice_turn = False
+            if value == 'Opening microphone':
+                self.voice_turn = True
             if value in {'Preparing', 'Stopping'}:
                 self.mail_code = ''
                 self.send_draft.hide()
             self.send_draft.setEnabled(not self.busy)
             self.status.setText('AI unavailable' if value == 'Ready' and self.service_error else value)
             self.set_playback(self.playback)
-            self.start.setText("Stop" if self.busy else "Retry" if self.service_error and self.last_request else "Talk")
+            self.start.setText("Stop" if self.busy else "Talk")
+            self.start.setAccessibleName(self.start.text())
             self.start.glyph = "square" if self.busy else "mic"
             self.start.setEnabled(value != "Stopping")
             self.type_button.setEnabled(not self.busy or value == 'Speaking')
@@ -685,10 +687,10 @@ class ActivityOverlay(QWidget):
             self.bars.level = max(0.0, min(1.0, float(value)))
             self.lights.level = self.bars.level
         elif kind in {"transcript", "reply", "detail"}:
-            if kind == 'transcript':
-                self.last_request = value
             if not self.request_id:
                 self.caption.setText(value)
+                if kind == 'reply' and self.voice_turn and not self.microphone_active:
+                    self.open_assistant()
                 self._layout_contents()
         elif kind == "mail_review":
             self.mail_code = value
@@ -697,7 +699,7 @@ class ActivityOverlay(QWidget):
             self.expand()
         elif kind == "draft":
             self.entry.setText(value)
-            self.caption.setText("Recognition was uncertain. Choose Type a request to review and send this draft.")
+            self.caption.setText("Tap Talk to say that again, or review the draft under Type a request.")
 
     def enterEvent(self, event):
         if not self.microphone_active:

@@ -37,7 +37,6 @@ from logging.handlers import RotatingFileHandler
 from executor.permissions import PermissionManager
 from executor.agent_runner import TaskRun, coordinator
 from desktop.control import RunControl
-from brain.planner import describe_action
 from voice.listener import parse_confirmation
 from awareness.service import AwarenessService
 from tunnel.tunnel_manager import TunnelManager
@@ -47,9 +46,6 @@ def setup_logging(log_file: Optional[str] = None, max_bytes: int = 5 * 1024 * 10
     target_file = log_file or config.LOG_FILE
     Path(target_file).parent.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
-
-    stream_handler = logging.StreamHandler(sys.stdout)
-    stream_handler.setFormatter(formatter)
 
     file_handler = RotatingFileHandler(
         target_file,
@@ -62,10 +58,14 @@ def setup_logging(log_file: Optional[str] = None, max_bytes: int = 5 * 1024 * 10
     root_logger = logging.getLogger()
     root_logger.setLevel(logging.INFO)
     root_logger.handlers.clear()
-    root_logger.addHandler(stream_handler)
+    # Windows shortcut launches through pythonw have no console streams.
+    if sys.stdout is not None:
+        stream_handler = logging.StreamHandler(sys.stdout)
+        stream_handler.setFormatter(formatter)
+        root_logger.addHandler(stream_handler)
     root_logger.addHandler(file_handler)
 
-    return [stream_handler, file_handler]
+    return list(root_logger.handlers)
 
 setup_logging()
 logger = logging.getLogger("VoiceAgent.Main")
@@ -496,11 +496,14 @@ def main():
     parser.add_argument('--setup-speech', action='store_true', help='Download and validate the local faster-whisper model')
     parser.add_argument('--wake-word', action='store_true', help='Require Hey ZENO before opening a short voice conversation')
     parser.add_argument('--desktop', action='store_true', help='Open the native Windows press-to-talk app (no remote server)')
+    parser.add_argument('--listen', action='store_true', help='With --desktop, start one voice request on launch')
     # start_zeno.bat handles window visibility and forwards the original argv.
     parser.add_argument("--background", "-b", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--tunnel", action="store_true", help="Expose this browser session using an HTTPS ngrok tunnel")
     parser.add_argument("--remote-control", action="store_true", help="Allow PC-approved commands beyond media playback")
     args = parser.parse_args()
+    if args.listen and not args.desktop:
+        parser.error("--listen requires --desktop")
     if (args.tunnel or args.remote_control) and (args.mode == "local" or args.desktop):
         parser.error("--tunnel and --remote-control require --mode server or --mode all")
 
@@ -554,7 +557,7 @@ def main():
         except ImportError as exc:
             print('Desktop components are unavailable. Install requirements-desktop.txt, then retry. (' + type(exc).__name__ + ')')
             return 1
-        return run_desktop()
+        return run_desktop(listen=args.listen)
     if args.wake_word:
         config.WAKE_WORD_ENABLED = True
     agent = VoiceAgentApp(mode=args.mode, port=args.port)

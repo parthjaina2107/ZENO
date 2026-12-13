@@ -2,6 +2,14 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
+**Try voice first in the development build.** Enable **Microphone** in App access,
+then choose **Talk** on the island or **Talk to ZENO** at the top of the workspace.
+Wait for **Listening**, say “What time is it?” and pause. Typing is optional.
+With the optional [Windows shortcut helper](docs/setup.md#start-zeno-by-voice-shortcut),
+press **Ctrl+Space** to launch ZENO and start one voice request even when the
+desktop app is closed. Press again while busy to stop.
+See [voice setup and troubleshooting](docs/setup.md#5-start-the-desktop-and-choose-your-shortcut).
+
 ## Live answers and everyday questions
 
 Turn on **Weather** or **Sports scores** under **App access → Live updates**.

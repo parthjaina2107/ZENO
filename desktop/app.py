@@ -128,10 +128,21 @@ class DesktopApplication(QObject):
             self.tray.show()
         self.settings_message = ''
         if settings.shortcut:
-            try:
-                self.hotkey.register(settings.shortcut)
-            except ValueError as exc:
-                self.settings_message = str(exc)
+            self.register_shortcut()
+
+    def register_shortcut(self, retry=True):
+        if self.closing or self.hotkey.binding or not self.settings.shortcut:
+            return
+        try:
+            self.hotkey.register(self.settings.shortcut)
+        except ValueError as exc:
+            # On a manual launch the sign-in helper may still be releasing the key.
+            if retry and (self.settings_path.parent / 'shortcut.lock').exists():
+                QTimer.singleShot(1200, lambda: self.register_shortcut(False))
+                return
+            self.settings_message = str(exc)
+            if self.tray.isVisible():
+                self.tray.showMessage('ZENO shortcut', self.settings_message)
 
     def toggle(self):
         if not self.closing and not (self.capturing_shortcut and not self.controller.busy):
@@ -144,6 +155,10 @@ class DesktopApplication(QObject):
     def listen_conversation(self):
         if not self.closing and not self.controller.busy:
             self.controller.activate(chat_only=True)
+
+    def listen_coding(self, workspace):
+        if not self.closing and not self.controller.busy:
+            self.controller.activate(coding_workspace=workspace)
 
     def decide_island(self, request_id, approved):
         if request_id == self.approval_id:
@@ -182,6 +197,7 @@ class DesktopApplication(QObject):
                 from .dashboard import DashboardWindow
                 dashboard = DashboardWindow(self.overlay)
                 dashboard.bridge.conversation_requested.connect(self.listen_conversation)
+                dashboard.bridge.coding_voice_requested.connect(self.listen_coding)
                 dashboard.bridge.selected_approval.connect(self.controller.answer_approval)
                 dashboard.bridge.settings_request.connect(self.handle_settings)
                 dashboard.bridge.quit_requested.connect(self.request_quit)
@@ -285,8 +301,7 @@ class DesktopApplication(QObject):
                 if shortcut:
                     self.hotkey.register(shortcut)
                 else:
-                    self.hotkey.close()
-                    self.hotkey = GlobalHotkey(self.application, self.toggle)
+                    self.hotkey.unregister()
             except ValueError as exc:
                 self.publish_settings(str(exc))
                 return
@@ -348,7 +363,7 @@ class DesktopApplication(QObject):
             self.application.quit()
 
 
-def run_desktop():
+def run_desktop(*, listen=False):
     if sys.platform != 'win32':
         print('ZENO desktop currently supports Windows only.')
         return 1
@@ -384,15 +399,21 @@ def run_desktop():
     from executor.desktop_data import setting
     first_run = not setting('setup_seen', False)
     desktop.overlay.show_at_launch()
-    if first_run:
-        def open_setup():
-            if desktop.dashboard is None:
+    if listen or first_run:
+        def after_intro():
+            # A second shortcut press can already have started a request.
+            # Toggling again would cancel it.
+            if desktop.closing or desktop.controller.busy:
+                return
+            if listen:
+                desktop.toggle()
+            elif desktop.dashboard is None:
                 desktop.open_dashboard()
 
         if desktop.overlay.intro is None:
-            QTimer.singleShot(0, open_setup)
+            QTimer.singleShot(0, after_intro)
         else:
-            desktop.overlay.intro_finished.connect(open_setup, Qt.ConnectionType.QueuedConnection)
+            desktop.overlay.intro_finished.connect(after_intro, Qt.ConnectionType.QueuedConnection)
     try:
         return application.exec()
     finally:

@@ -17,7 +17,11 @@ def parse_shortcut(text):
             raise ValueError("Use Ctrl, Alt or Shift with a letter, number or function key.")
         mods |= modifiers[part]
     key = parts[-1]
-    if len(key) == 1 and key.isascii() and key.isalnum():
+    if key == "SPACE":
+        if not mods & 2:
+            raise ValueError("Use Ctrl with Space to keep normal typing and Alt+Space available.")
+        vk = 0x20
+    elif len(key) == 1 and key.isascii() and key.isalnum():
         if not mods & 3:
             raise ValueError("Letters and numbers need Ctrl or Alt so normal typing stays unaffected.")
         vk = ord(key)
@@ -26,7 +30,7 @@ def parse_shortcut(text):
             raise ValueError("Windows reserves F12. Choose another key.")
         vk = 0x70 + int(key[1:]) - 1
     else:
-        raise ValueError("Use a letter, number or F1–F24 (except Windows-reserved F12).")
+        raise ValueError("Use Ctrl+Space, a letter, number or F1–F24 (except F12).")
     if (mods, key) in {(1, "F4"), (2, "W"), (2, "C"), (2, "V"), (2, "X"), (2, "Z")}:
         raise ValueError("That is a common editing or window shortcut. Add Alt or choose another key.")
     return mods | 0x4000, vk  # MOD_NOREPEAT ignores held-key repeats.
@@ -68,9 +72,12 @@ class GlobalHotkey(QAbstractNativeEventFilter):
                 return True, 0
         return False, 0
 
-    def close(self):
+    def unregister(self):
         if self.active_id is not None:
             self.api.UnregisterHotKey(None, self.active_id)
             self.active_id = None
             self.binding = ""
+
+    def close(self):
+        self.unregister()
         self.application.removeNativeEventFilter(self)
