@@ -48,6 +48,7 @@ accounts/
 desktop.json
 app-access.json
 desktop.lock
+shortcut.lock
 task_reports/
 *.token
 credentials.json

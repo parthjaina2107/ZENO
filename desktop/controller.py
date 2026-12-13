@@ -33,13 +33,14 @@ class DesktopController(QObject):
         self.answer_lock = threading.Lock()
         self.finished.connect(self._finished)
 
-    def activate(self, text=None, *, chat_only=False):
+    def activate(self, text=None, *, chat_only=False, coding_workspace=''):
         if self.busy:
             self.stop()
             return
         self.busy = True
         self.control = RunControl()
         self.control.chat_only = bool(chat_only)
+        self.control.coding_workspace = coding_workspace
         settings = replace(self.settings)
         self.event.emit("state", "Preparing")
         threading.Thread(target=self._work, args=(text, self.control, settings),

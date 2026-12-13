@@ -73,26 +73,47 @@ class ZenoBrain:
 
     async def _generate_conversational_reply(self, user_text: str) -> str:
         """Tool-free companion generation with bounded provider calls."""
-        from .companion import context, instructions, offline_reply
+        from .companion import (answer_format, context, format_reply, instructions,
+                                offline_reply, quick_routine, short_request_email)
+        from .answers import constraints, guidance, direct_question, local_answer
         self.conversation_unavailable = False
+        if draft := short_request_email(user_text) or quick_routine(user_text) or local_answer(user_text):
+            return draft
         if reasoning_available(self.client):
             try:
+                rule, fields, schema = answer_format(user_text)
+                options = {"system_instruction": instructions(self.memory, chat_only=True)}
+                prompt = context(self.memory, user_text)
+                if rule or direct_question(user_text) or re.match(
+                        r"^(?:suggest|recommend|brainstorm|help me (?:decide|think through|choose)|remind me how)\b",
+                        user_text, re.I):
+                    options.update(answer_only=True, temperature=0)
+                    options["system_instruction"] = instructions(self.memory, chat_only=True, examples=False)
+                    options["system_instruction"] += "\n" + guidance(user_text)
+                    if not self.memory.get_recent_history(limit=1) and not self.memory.get_all_facts():
+                        prompt = re.sub(r"^remind me how to ", "How do I ", user_text, flags=re.I)
+                    if requirements := constraints(user_text):
+                        prompt += "\n" + requirements
+                    if rule:
+                        options["system_instruction"] += "\n" + rule
+                if fields == ["reply"] and not options.get("answer_only"):
+                    options["system_instruction"] += (
+                        "\nReturn the final user-facing answer in the reply field. "
+                        "Do not repeat the request. For suggestions, provide concrete options now. "
+                        "When asked how to do something, give the actual steps.")
+                options.update(response_mime_type="application/json", response_schema=schema)
                 response = await call_gemini_with_fallback(
                     client=self.client,
-                    contents=context(self.memory, user_text),
-                    generation_config={
-                        'system_instruction': instructions(self.memory, chat_only=True) +
-                            '\nReturn the final user-facing answer in the reply field.',
-                        'response_mime_type': 'application/json',
-                        'response_schema': {'type': 'OBJECT', 'properties': {'reply': {'type': 'STRING'}},
-                                            'required': ['reply']},
-                    },
+                    contents=prompt,
+                    generation_config=options,
                     max_retries=1,
                 )
                 if response and isinstance(response.text, str) and response.text.strip():
-                    reply = json.loads(response.text)['reply']
-                    if isinstance(reply, str) and reply.strip():
-                        return reply.strip()
+                    reply = format_reply(json.loads(response.text), fields)
+                    if "/no_think" in reply or (reply.casefold().rstrip(".!?") == user_text.casefold().rstrip(".!?")
+                            and re.match(r"^(?:suggest|recommend|brainstorm|help me|give me)\b", user_text, re.I)):
+                        raise ValueError("Prompt echo")
+                    return reply
             except Exception:
                 logger.warning('Companion generation unavailable')
         self.conversation_unavailable = True
@@ -164,6 +185,19 @@ class ZenoBrain:
             return BrainResponse(kind='chat', message=reply,
                                  data={'conversation_only': True, 'service_error': 'unavailable'}
                                  if self.conversation_unavailable else {'conversation_only': True})
+
+        from .live import lookup, request as live_request
+        if self.awareness is None and (
+                lowered in {"list live updates", "show live watches", "stop live updates",
+                            "stop weather updates", "stop sports updates"}
+                or (lowered.startswith(("watch ", "follow ")) and live_request(lowered.split(" ", 1)[1]))):
+            return BrainResponse(kind="chat", message="Enable awareness for live watches. For desktop alerts, "
+                                 "also enable proactive desktop updates and restart ZENO.")
+        live_reply = await lookup(clean_text)
+        if live_reply is not None:
+            self.pending_folder_location = None
+            self.awaiting_clarification = False
+            return BrainResponse(kind="chat", message=live_reply)
 
         tool_text = re.sub(r"^(?:task|agent(?: task)?)\s*:\s*", "", clean_text, flags=re.I)
         from executor.desktop_organizer import REQUEST, plan_desktop
@@ -331,6 +365,18 @@ class ZenoBrain:
         # ----------------------------------------------------------------------
         from .nlu import split_commands
         direct = all(is_direct_command(part) for part in split_commands(clean_text))
+        if not self.awaiting_clarification and not direct:
+            from .answers import direct_question, local_answer
+            reply = local_answer(clean_text)
+            if reply or direct_question(clean_text):
+                info = {"conversation_only": True}
+                if not reply:
+                    reply = await self._generate_conversational_reply(clean_text)
+                    if self.conversation_unavailable:
+                        info["service_error"] = "unavailable"
+                self.memory.add_turn("user", clean_text)
+                self.memory.add_turn("zeno", reply)
+                return BrainResponse(kind="chat", message=reply, data=info)
         if reasoning_available(self.client) and (self.awaiting_clarification or not direct):
             try:
                 decision = await route_request(self, clean_text)

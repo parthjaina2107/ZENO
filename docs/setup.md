@@ -2,11 +2,54 @@
 
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
+## Live answers from source
+
+Run the updated source and open **App access → Live updates** in the desktop
+dashboard. **Weather** and **Sports scores** are separate switches, both
+off by default on new and upgraded profiles. Enable only the sources you
+want. A one-time lookup requires internet access. No new model, API key,
+account or database migration is required. These steps also apply to the
+0.3.1 preview installer.
+
+- Try “Weather in Delhi” or “Forecast for Toronto, Canada tomorrow in
+  Fahrenheit”. Use a city and optionally a country or region after a comma.
+  Check the returned location before relying on it. ZENO does not locate your PC.
+- Try “India cricket score”, “Latest Premier League results” or “NBA scores
+  for the Warriors”. A fixture can appear without a score.
+- For automatic desktop alerts, set `AWARENESS_ENABLED=true` and
+  `PROACTIVE_DESKTOP=true` in your active `.env`, review your other enabled
+  sources and restart ZENO. Ask “watch weather in Pune” or “watch NBA scores”.
+  Use “stop live updates” to cancel both. [Watch limits and timing](awareness.md#live-weather-and-scores)
+  and [what leaves your PC](privacy.md#data-flows) explain how this works.
+
+“Write a two-sentence email requesting Friday off. Just show me the text.”
+and “Suggest a 5-minute workout” illustrate short drafts and movement
+breaks. Use digits for the duration, such as “Suggest a 5-minute workout”,
+to use the built-in routine. For recipes like “How do I bake a cake?”,
+configure an existing chat provider as described below. A text-only draft
+does not need Gmail access. Review generated content before using it.
+
+## Answer formats and in-app alarms
+
+Update the source or install this branch's rebuilt preview and restart ZENO.
+Keep your existing model and permissions. General answers need a configured
+chat provider. The tested local model is `qwen3:4b`. No new downloads,
+settings or data migration are required for this update. Some simple English
+requests use [built-in answers](answer-quality.md) without model access.
+
+To receive desktop alarms, set `AWARENESS_ENABLED=true` and
+`PROACTIVE_DESKTOP=true` in your active `.env`, review the other enabled
+sources, then restart. Say “Set an alarm for seven tomorrow morning” or
+“Wake me up at 8:15 AM tomorrow”. Check the local time in the reply or
+say “List reminders”. Keep the PC awake and ZENO running. Polling, focus
+mode and quiet hours can delay delivery. This is a ZENO notification and
+does not create a Windows Clock alarm.
+
 ## Everyday requests
 
 These additions are in 0.3.0-preview. Quit ZENO before updating, then run
 the new installer or restart the updated source. Existing settings apply.
-**Restore previous preview** now targets 0.2.1. It does not undo changes
+**Restore previous preview** now targets 0.3.0. It does not undo changes
 made by commands or remove documents created with the new version.
 
 Speak or type “What is 18 percent of 850?”, “Split 750 between 3 people”,
@@ -44,7 +87,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/f75dd6df2e26cc038c2ce1a4ad7295b071e13185/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/releases/download/v0.3.1-preview/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).
@@ -354,8 +397,16 @@ live connection. Optional voice preview:
 After installation you can also double-click `Start-ZENO.cmd` to open the app
 without a terminal.
 
-1. Open **Keyboard shortcut**, click the shortcut field, press your combination
-   and click **Save shortcut**. There is no preassigned shortcut.
+**Start with voice.** In the source build, enable **Microphone** under **App access**.
+Choose **Preferences → Getting started → Test microphone**, wait for **Listening**
+and say a short phrase. This test displays the transcript without executing it.
+For a real request, click the island mic or **Talk to ZENO** at the top of the
+workspace. Say “What time is it?” and pause. If you need system information,
+enable that tool in App access too. The keyboard shortcut below is optional.
+The desktop microphone stays off until you explicitly start voice input.
+
+1. Open **Preferences**, click the shortcut field, press your combination
+   and click **Save settings**. Fresh installs have no preassigned shortcut.
 2. Use a combination such as Ctrl+Shift+Y or a supported function key. Avoid
    keys used by other apps; NVIDIA may intercept Alt+Z combinations. Fn behavior
    depends on your laptop. Windows-key combinations and reserved F12 are rejected.
@@ -373,7 +424,11 @@ without a terminal.
    A two-minute silence is not required; the selected short pause sends the request.
 5. Press the **same shortcut while busy** to stop. During recording this discards
    the recording; it does not submit it. Remaining actions and spoken output stop.
-6. If recognition is uncertain, review the editable draft and Send it, or retry.
+6. If recognition is uncertain, choose **Talk** and repeat the request or
+   review the editable draft before sending it. If the input fails to open,
+   check Windows desktop microphone access, choose a working microphone in
+   Preferences and run **Test microphone** again. The source build tries the
+   selected device’s native rate if 16 kHz fails.
 
 You can also type a command. Try `open notepad` only after the time query works.
 Deletion and shutdown/restart still need approval. Stopping does not undo
@@ -383,6 +438,35 @@ completed actions, and an already-started OS call may finish. See the
 Closing the window keeps it in the tray while the tray is available. **Quit ZENO**
 releases the shortcut and exits. Run one desktop instance at a time. Automatic
 Windows startup is not enabled by these steps.
+
+### Start ZENO by voice shortcut
+
+In the Windows desktop app, save **Ctrl+Space** in Preferences. This global
+binding can override editor autocomplete. Choose another combination if needed.
+Keep **Microphone** enabled under **App access** to use voice.
+For the installer, use `%LOCALAPPDATA%\Programs\ZENO Desktop` as the project
+root below. Exit the helper from its tray icon before updating or uninstalling.
+Remove its Startup shortcut before uninstalling or rolling back to 0.3.0.
+
+To listen for the shortcut while the desktop is closed, run
+`.\.venv\Scripts\pythonw.exe -m desktop.standby` from the project root.
+The helper registers the saved shortcut and leaves the microphone off.
+Press once, wait for **Listening**, speak and pause. Press again while
+busy to stop. After **Quit ZENO**, the helper reclaims the shortcut.
+
+For automatic startup, press **Win+R**, enter `shell:startup` and create
+a shortcut named **ZENO Voice Shortcut**. Set its target to
+`"<project>\.venv\Scripts\pythonw.exe" -m desktop.standby` and **Start in**
+to the project root. Replace `<project>` with the full path. Update both paths
+if the project moves. Delete this Startup shortcut to undo automatic startup.
+When ZENO is closed, right-click the helper tray icon and choose **Exit shortcut
+helper** to stop it for this session. To release the key in both programs,
+choose **Disable shortcut** and **Save settings** in Preferences.
+
+The helper shares `desktop.json` and uses `shortcut.lock` in `%LOCALAPPDATA%\ZENO`
+or the configured `ZENO_DATA_DIR`. For a direct launch, `python main.py --desktop --listen`
+starts one voice request on a new instance. Keep that command out of Startup
+because it requests microphone access automatically after the intro.
 
 ## 6. Optional email and work updates
 
@@ -493,7 +577,7 @@ changes require `--setup-speech` again. There is no automatic updater yet.
 | No speech recognized | Check input, Windows permissions, cached model and noise; try typed input |
 | Local speech model couldn't load | Run `.\.venv\Scripts\python.exe main.py --setup-speech` from the ZENO folder, then restart ZENO. If setup fails, check internet access and the data directory. |
 | Gemini authentication/quota/model error | Check key, accessible model and provider quota; retry a basic command |
-| AI unavailable / Gemini 503 | Google is overloaded or unreachable. Wait and use Retry; changing the key does not fix a 503. Direct local commands such as `check battery` remain available. A connected dashboard indicates local connectivity, not provider availability. |
+| AI unavailable / Gemini 503 | Wait for the service to recover and ask again. Talk always starts a fresh voice request in the source build. Local commands such as `check battery` remain available with permission. |
 | Unexpected voice/data transmission | Check `TTS_BACKEND`, `STT_BACKEND` and online fallback before your next request |
 | Mail unavailable | Check account setup/status and reconnect; a saved token may have expired |
 | Long Stopping state | An in-flight worker is still draining; another task will not start concurrently |
@@ -562,7 +646,10 @@ the application log records the error for diagnosis; the button can retry.
 
 After upgrading, quit ZENO from the tray and start it again. The island plays
 a silent 1.8-second intro on each launch, then shows the current media session
-if one is available. Hover to open its controls immediately. On first setup,
+if one is available. A fresh **Ctrl+Space** or `--desktop --listen` launch
+plays the same intro, then starts one voice request automatically. Wait for
+**Listening** before speaking. If ZENO is already running in the tray, the
+shortcut activates voice directly. Hover to open controls immediately. On first setup,
 the dashboard opens after the island intro. Its 1.6-second intro starts when
 the dashboard first becomes visible in that session.
 Click or press a key to skip it. Restoring a window does not replay either intro.
@@ -658,6 +745,8 @@ ribbon and button animation. See [island details](desktop.md#originkit-inspired-
 Install/sign in to a current Codex CLI; VS Code is detected separately. For PDF
 instructions install `requirements-coding.txt` in the project environment. Restart
 desktop mode, select **Coding task · Codex** and supply a full project folder.
+In the source build, enter the folder before pressing **Talk to ZENO**.
+The spoken goal uses the selected project and the usual code review process.
 Optional settings: CODING_CODEX_PATH, CODING_VSCODE_PATH, CODING_MODEL and
 CODING_TIMEOUT_SECONDS (default 900). Existing OneDrive Desktop/Documents roots
 are now permitted alongside local file roots; existing shortcut aliases remain

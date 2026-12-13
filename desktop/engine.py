@@ -171,32 +171,42 @@ class DesktopEngine:
                     emit('state', 'Processing audio')
             # Load only the configured recognizer while the user speaks. Both
             # workers drain on cancellation; the microphone still opens on demand.
-            audio, _ = await asyncio.gather(
-                control.call(capture, control, settings.microphone,
-                             pause_seconds=settings.pause_seconds,
-                             on_open=microphone_opened,
-                             on_close=microphone_closed,
-                             on_level=lambda level: emit("level", str(level))),
-                control.call(self.listener._get_whisper_model),
-            )
+            try:
+                audio, _ = await asyncio.gather(
+                    control.call(capture, control, settings.microphone,
+                                 pause_seconds=settings.pause_seconds,
+                                 on_open=microphone_opened,
+                                 on_close=microphone_closed,
+                                 on_level=lambda level: emit("level", str(level))),
+                    control.call(self.listener._get_whisper_model),
+                )
+            except PermissionError:
+                if not app_access.allowed("microphone"):
+                    return app_access.denial("microphone")
+                return "Windows blocked the microphone. Allow desktop apps to use it in Windows Settings, then tap Talk."
+            except (OSError, ImportError, AttributeError):
+                return ("I couldn't use that microphone. Check Windows microphone access and select an input "
+                        "in Preferences, then choose Test microphone.")
             control.check()
             if audio is None:
-                return "I didn't hear a command. Press your shortcut to try again."
+                return "I didn't hear a command. Check your mic in Preferences, then tap Talk and wait for Listening."
             emit("state", "Transcribing")
             # Keep this serial: a cancelled recognizer must finish before it is reused.
             text = await control.call(self.listener._transcribe_audio, audio)
             control.check()
             if not text:
-                return self.listener.transcription_error or "I couldn't understand the audio. Try again or type your request."
+                return self.listener.transcription_error or "I couldn't make that out. Tap Talk and say it again."
             if microphone_test:
                 return f'Microphone test heard “{text}”.'
-        # Keep the dashboard's explicit conversation boundary on drafts and retries.
+        # Bind the mode selected at microphone activation, including on uncertain drafts.
         if getattr(control, 'chat_only', False):
             text = 'Chat: ' + text
+        elif from_microphone and getattr(control, 'coding_workspace', ''):
+            text = f'Coding task in "{control.coding_workspace}": {text}'
         emit("transcript", text)
         if from_microphone and self.listener.last_uncertain:
             emit("draft", text)
-            return "I'm not confident I heard that correctly. Review the text below and send it, or try again."
+            return "I'm not confident I heard that correctly. Tap Talk to repeat it, or review the draft before sending."
         reply = await self.command(text, control, approve, emit)
         control.check()
         emit("reply", reply)

@@ -8,13 +8,34 @@ for base, name in enumerate(("twenty", "thirty", "forty", "fifty", "sixty"), 2):
     NUMBERS[name] = base * 10
     NUMBERS.update({name + " " + ONES[n]: base * 10 + n for n in range(1, 10)})
 NUMBERS.update({"a": 1, "an": 1})
-DURATION = r"(?P<number>\d{1,5}|" + "|".join(NUMBERS) + r")[ -]?(?P<unit>minutes?|mins?|hours?|hrs?)"
+DURATION = r"(?P<number>\d{1,5}|" + "|".join(NUMBERS) + r")[ -]?(?P<unit>seconds?|secs?|minutes?|mins?|hours?|hrs?)"
 CLOCK = r"(?:(?P<day>today|tomorrow) )?at (?P<hour>\d{1,2})(?::(?P<minute>\d{2}))? *(?P<period>am|pm)?"
 LABEL = r"(?P<label>.+?)"
 
 
+def alarm_time(text):
+    """Translate an explicit alarm request into the existing local clock grammar."""
+    prefix = re.match(r"^(?:set (?:an? |the )?alarm (?:for |at )?|wake me (?:up )?at )", text, re.I)
+    if not prefix:
+        return None
+    value = text[prefix.end():].lower().strip()
+    value = re.sub(r"^(today|tomorrow)(?: (morning|afternoon|evening))? at (.+)$",
+                   lambda m: f"{m[3]} {m[1]} {m[2] or ''}".strip(), value)
+    m = re.fullmatch(r"([a-z]+|\d{1,2})(:\d{2})? *(am|pm)?(?: (today|tomorrow))?"
+                     r"(?: (?:in the )?(morning|afternoon|evening))?", value)
+    if not m:
+        raise ValueError("Try 'set an alarm for 7 AM tomorrow'.")
+    hour = int(m[1]) if m[1].isdecimal() else NUMBERS.get(m[1], -1)
+    period = {"morning": "am", "afternoon": "pm", "evening": "pm"}.get(m[5], "")
+    if hour < 0 or m[1] in {"a", "an"} or (period and m[3] and m[3] != period):
+        raise ValueError("Give one clear alarm time, like 7 AM tomorrow.")
+    day = (" " + m[4]) if m[4] else ""
+    return f"remind me{day} at {hour}{m[2] or ''}{m[3] or period} to Alarm"
+
+
 def parse(text, now):
     text = re.sub(r'^(?:(?:can|could|would) you |please )+', '', text.strip(), flags=re.I)
+    text = alarm_time(text.rstrip("?! .")) or text
     if not re.match(r'^(?:remind me |set |start |timer )', text, re.I):
         return None
     text = text.rstrip("?! .")
@@ -29,8 +50,8 @@ def parse(text, now):
             token = m["number"].lower()
             count = int(token) if token.isdecimal() else NUMBERS[token]
             if not 1 <= count <= 1440:
-                raise ValueError("Choose a reminder between 1 and 1440 minutes or hours.")
-            seconds = 3600 if m["unit"].lower().startswith("h") else 60
+                raise ValueError("Choose a reminder between 1 and 1440 seconds, minutes or hours.")
+            seconds = {"s": 1, "m": 60, "h": 3600}[m["unit"][0].lower()]
             return now + seconds * count, m["label"] or "Timer"
 
     text = re.sub(r" at (\d{1,2}(?::\d{2})? *(?:am|pm)?) (tomorrow|today)(?= to |$)",

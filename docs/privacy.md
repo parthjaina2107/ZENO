@@ -7,6 +7,21 @@ configuration before using private content.
 
 ## Data flows
 
+Weather and Sports scores each require App access. For a recognized weather
+lookup, ZENO sends the parsed place name to Open-Meteo geocoding and the
+selected city's coordinates and requested units to Open-Meteo forecast.
+Use a public city name only. ZENO does not need GPS. For sports, it requests
+a league scoreboard from ESPN or the match feed from ESPNcricinfo. Team
+filtering runs locally. Hosts receive normal connection information such as
+your IP address. A live watch repeats those requests while ZENO runs.
+
+Recognized lookups bypass the conversation model. Unrecognized wording may
+use your configured assistant provider. The live watch list and pending
+updates are held in memory. Ordinary activity displays and logs can still
+include requests and replies. Say “stop live updates” or quit to stop both
+watches. Disabling a source prevents new checks and suppresses pending alerts.
+It cannot recall an already transmitted request.
+
 The “write … and save it as …” shortcut sends only the writing prompt to
 local Ollama. The normal file tool receives the generated draft and the
 requested destination. As with other file commands, text and paths may

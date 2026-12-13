@@ -75,6 +75,7 @@ class DashboardBridge(QObject):
     quit_requested = Signal()
     capture_changed = Signal(bool)
     conversation_requested = Signal()
+    coding_voice_requested = Signal(str)
     selected_approval = Signal(str, bool, list)
 
     def __init__(self, island):
@@ -109,7 +110,8 @@ class DashboardBridge(QObject):
         if kind == 'hello':
             self.connected = True
             self.publish({'type': 'auth_ok'})
-            self.publish({'type': 'desktop_state', 'state': island.status.text()})
+            # An idle AI error is display text, not an active desktop task.
+            self.publish({'type': 'desktop_state', 'state': island.status.text() if island.busy else 'Ready'})
             self.publish({'type': 'desktop_microphone', 'text': 'on' if island.microphone_active else 'off'})
             if island.mail_code:
                 self.publish({'type': 'desktop_reply', 'text': island.caption.text()})
@@ -149,7 +151,13 @@ class DashboardBridge(QObject):
         elif kind == 'listen' and not island.busy:
             if data.get('mode') == 'chat':
                 self.conversation_requested.emit()
-            else:
+            elif data.get('mode') == 'coding':
+                folder = data.get('workspace')
+                if isinstance(folder, str) and re.fullmatch(r'[A-Za-z]:[\\/][^"\r\n]+', folder.strip()):
+                    self.coding_voice_requested.emit(folder.strip())
+                else:
+                    self.publish({'type': 'workflow_error', 'text': 'Choose a full project folder before speaking.'})
+            elif data.get('mode') in (None, 'agent'):
                 island.start_requested.emit()
         elif kind == 'abort':
             island.stop_requested.emit()

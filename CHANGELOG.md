@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+## 0.3.1-preview
+
+- Updated the Windows installer and download links. Restore previous preview
+  returns to 0.3.0. Exit the optional shortcut helper before upgrading.
+
+- Restored the island intro for fresh desktop launches through Ctrl+Space
+  and `--desktop --listen`. Voice starts after the animation. Windows reduced
+  motion and shortcuts while ZENO is already open skip the animation.
+
+- Added Ctrl+Space support and an optional Windows sign-in helper for Windows
+  installations. The helper waits with the microphone off. The new
+  `--desktop --listen` launch option starts one voice request on a new desktop
+  instance. [Setup and removal](docs/setup.md#start-zeno-by-voice-shortcut)
+  require no new dependencies. Existing shortcuts are preserved.
+
+- Made Talk the primary desktop workspace control and put the microphone
+  test first among setup checks. Fixed the island mic replaying a previous
+  request after an AI error. Voice requests respect the selected chat or
+  coding mode. Improved detection of quiet speech and added a fallback to
+  the selected input’s native sample rate. See [voice setup](docs/setup.md#5-start-the-desktop-and-choose-your-shortcut).
+  Existing permissions and shortcuts are preserved. No migration or new
+  dependencies are required. Microphone capture still requires activation.
+
+- Improved tool-free answers, structured lists and code-only replies.
+  Added local language helpers, topic guidance and handling for local Qwen3
+  templates that leave reasoning open when producing JSON. See [answer
+  quality](docs/answer-quality.md) for limits and references.
+- Added spoken clock times for ZENO alarms. The existing reminder queue,
+  awareness permissions, quiet hours and polling apply. No new configuration
+  or migration is needed. [Setup and delivery](docs/setup.md#answer-formats-and-in-app-alarms)
+
+- Added opt-in weather and sports lookups and session-only watches. Existing
+  profiles start with both new permissions off. See [setup](docs/setup.md#live-answers-from-source)
+  for desktop alert settings. No migration or new dependency is needed.
+- Added local short request drafts and timed movement suggestions. Improved
+  sentence constraints, recipe answers and routing for text-only requests.
+  Timers accept seconds, with delivery still subject to awareness polling.
+- Recorded [first attempts on 120 new requests](docs/live-evaluation.md)
+  separately from earlier prompt replays and automated tests.
+
 ## 0.3.0-preview
 
 - Update by quitting ZENO and running the newer unsigned Windows preview.

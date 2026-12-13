@@ -58,3 +58,14 @@ body.desktop-island { background-attachment: scroll; }
 #accessGroups input:checked { background: #27544c; border-color: #87cbba; }
 #accessGroups input:checked::before { left: 19px; }
 #accessGroups input:focus-visible { outline: 2px solid #99dccc; outline-offset: 3px; }
+.desktop-island .voice-hero #mic {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  margin-top:16px;
+  min-height:44px;
+  font-size:15px;
+  font-weight:600;
+}
+.desktop-island .voice-hero #mic svg { width:20px; height:20px; }
+.desktop-island .composer-bottom #run { margin-left:auto; }

@@ -22,6 +22,12 @@ The island animates once at launch. On the first dashboard opening, the ZENO
 wordmark moves into the sidebar. Restoring the dashboard is immediate.
 See [opening animations](setup.md#desktop-opening-animations) to skip them.
 
+In the source build, choose **Talk to ZENO** above the text editor or click
+the island mic. Wait for **Listening**, then say your command and pause.
+Use **Preferences → Getting started → Test microphone** to check recognition
+without running the command. Enable **Microphone** in **App access** first.
+For an optional keyboard shortcut, follow these steps.
+
 1. Hover over the island, choose **Preferences** to open **Preferences** in the black dashboard.
 2. Click the shortcut field, press your preferred combination, then **Save settings**.
 3. Press that shortcut from any app to begin one voice request. Speak, then pause
@@ -30,7 +36,13 @@ See [opening animations](setup.md#desktop-opening-animations) to skip them.
    remaining actions or spoken output. The on-screen Stop button also works;
    Escape stops a request while ZENO has focus.
 
-There is deliberately no preassigned shortcut. Try a combination such as
+To launch from a closed desktop, configure the [optional Windows shortcut
+helper](setup.md#start-zeno-by-voice-shortcut). With Ctrl+Space saved,
+press once and wait for the island intro to finish and **Listening** to appear
+before speaking. The intro plays once per desktop launch. The helper takes
+over the shortcut again after **Quit ZENO**.
+
+Fresh installs have no preassigned shortcut. Try a combination such as
 Ctrl+Shift+Y, but check for conflicts with your own apps. NVIDIA's overlay can
 react to Alt+Z combinations even when Windows does not report a registration
 conflict. Windows-key combinations, F12, plain letters and common editing
@@ -139,13 +151,13 @@ no fixed cloud response time is guaranteed. Cancellation still drains workers.
   as CLI. Start Ollama and ensure its model is downloaded. Cloud calls require
   explicit free-tier confirmation; provider quotas still apply.
   `AI unavailable` means the reasoning request failed even if the dashboard is
-  connected to the local controller. On an outage, the island offers **Retry**
-  for the same request after it becomes idle. The failed request does not execute
-  actions. A 503 indicates provider overload; retry later. Authentication, quota
+  connected to the local controller. Talk starts a fresh voice request after
+  an outage. To retry, repeat your question when the service recovers.
+  A 503 indicates provider overload. Authentication, quota
   and unavailable-model failures have distinct messages. Direct local commands
   remain available; retries are explicit rather than a background monitor.
   Provider errors are displayed without speaking a long fallback message, so the
-  island returns to Retry promptly.
+  island returns to Talk promptly.
 - **Launch fails without a terminal:** run the Python command above to see errors.
   Dependencies must be installed in the project's `.venv`.
 

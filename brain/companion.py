@@ -36,6 +36,10 @@ def capability_reply(awareness_enabled):
         examples.append('Brief me')
         if app_access.allowed('research'):
             examples.append('List research watches')
+    if app_access.allowed("weather"):
+        examples.append("Weather in Delhi")
+    if app_access.allowed("sports"):
+        examples.append("Show me cricket scores")
     if config.CODING_ALLOW_EXTERNAL and app_access.allowed('coding') and app_access.allowed('files'):
         examples.append('Coding task: fix a bug in my project')
     reply = ('I can do calculations, convert units and work out dates offline. '
@@ -109,6 +113,18 @@ def conversation_text(text):
     match = re.match(r'^(?:chat|just talk|talk only)\s*:\s*(.*)$', text.strip(), re.I | re.S)
     if match:
         return match.group(1).strip() or 'I would like to talk.'
+    if short_request_email(text) or quick_routine(text):
+        return text.strip()
+    if re.match(r"^remind me (?:how|why|what|where|which|who)\b", text, re.I):
+        return text.strip()
+    if re.match(r"^(?:write|draft|compose|rewrite|prepare|create)\b", text, re.I) and re.search(
+            r"\b(?:(?:just |only )?(?:show|give) me (?:only )?the (?:text|draft|code)|"
+            r"(?:text|draft|code) only|(?:don['’]t|do not|without) (?:send|sending|saving))\b", text, re.I):
+        return text.strip()
+    if (not re.search(r"\b(?:save|send|type|open|launch|schedule|remind me in)\b", text, re.I)
+            and re.match(r"^(?:give me|show me|what is|what's|how (?:do|can) i|plan|design|write|make)\b", text, re.I)
+            and re.search(r"\b(?:recipes?|workouts?|exercise routine|bake|cook|meal plan)\b", text, re.I)):
+        return text.strip()
     if re.match(r"^(?:suggest\b|recommend\b|brainstorm\b|give me (?:some )?(?:ideas|suggestions|advice)\b|"
                 r"what (?:would you (?:suggest|recommend)|should i (?:try|do) next)\b|"
                 r"help me (?:decide|choose|think through)\b)", text.strip(), re.I):
@@ -117,6 +133,110 @@ def conversation_text(text):
                 r"just talk\b|talk to me\b|i need someone to talk to\b)", text.strip(), re.I):
         return text.strip()
     return None
+
+
+def short_request_email(text):
+    """Two-sentence requests can preserve the user's exact object without a model."""
+    match = re.fullmatch(
+        r"(?:write|draft|compose|prepare) (?:me )?a (?:polite |formal |short )?"
+        r"(?:two|2)[- ]sentence (?:polite |formal )?(?:e-?mail|message) "
+        r"(?:asking for|requesting|to request) ([^.!?\n]{1,110})"
+        r"(?:[.!?,]?\s*(?:just show me the (?:text|draft)|text only|don't send it))?[.!?]?",
+        text.strip(), re.I)
+    if not match:
+        return None
+    topic = match[1].strip(" ,")
+    if re.search(r"\b(?:send|save|also|and|because|explain|say|include|mention|just|without|only)\b", topic, re.I):
+        return None
+    return f"Could I please request {topic}? Thank you for considering my request."
+
+
+def quick_routine(text):
+    """A timed, low-impact option for simple, unconstrained movement breaks."""
+    m = re.fullmatch(
+        r"(?:suggest|recommend|plan|give me|show me|design|create) (?:a |an )?"
+        r"(?:(?:short|simple|quick|gentle|easy|beginner|indoor|at[- ]home|no[- ]equipment|"
+        r"equipment[- ]free|(?P<minutes>[1-9]|1[0-5])[- ]minute) )*"
+        r"(?:workout|exercise routine|movement break)"
+        r"(?: (?:at home|indoors|without (?:any )?equipment|with no equipment))*[.!?]?",
+        text.strip(), re.I)
+    if not m:
+        return None
+    minutes = int(m["minutes"] or 5)
+    moves = ["march slowly in place", "roll your shoulders", "step side to side",
+             "raise and lower your heels", "walk in place at an easy pace"]
+    sequence = ", then ".join(moves[:minutes])
+    repeat = " Repeat from the beginning until the timer ends." if minutes > len(moves) else ""
+    return (f"Try a {minutes}-minute indoor break with no equipment. Set a timer for {minutes} "
+            f"{'minute' if minutes == 1 else 'minutes'}. For each minute, move for 40 seconds and rest for 20. "
+            f"Start by doing these moves in order. First, {sequence}.{repeat} Keep it comfortable and stop if anything hurts.")
+
+
+def answer_format(text):
+    """Separate content constraints from the user's text. One generation, no tool calls."""
+    from .answers import structure
+    words = ("one", "two", "three", "four", "five", "six")
+    count = re.search(r"\b(" + "|".join(words) + r"|[1-6])[- ]sentences?\b", text.lower())
+    limit = (int(count[1]) if count[1].isdigit() else words.index(count[1]) + 1) if count else 0
+    fields = [f"sentence_{i+1}" for i in range(limit)] or ["reply"]
+    rule = ("Give a complete, usable answer now. Respect requested format, language and constraints. "
+            "No preface, analysis, sales pitch or follow-up question. Give practical defaults when appropriate. ")
+    if limit:
+        rule += (f"Write exactly {limit} sentences in order, one complete sentence in each field. "
+                 "Return the body only. No headers, greeting line, signature or commentary. "
+                 "For email, put the actual request or main point in the first sentence, "
+                 "then add a courteous detail. Omit salutations and placeholders. ")
+    if re.search(r"\b(?:bake|cook|recipe)\b", text, re.I):
+        if not limit and re.search(r"\b(?:recipe|how (?:to|do i|can i) (?:bake|cook))\b", text, re.I):
+            fields = ["ingredients", "directions"]
+        rule += ("For recipes include ingredient quantities and preparation, temperature, time and doneness "
+                 "where applicable. Choose a basic version if unspecified. Keep to 150 words.")
+    if re.search(r"\b(?:exercise|workout|stretching)\b", text, re.I):
+        rule += ("For an exercise request give a short practical routine with durations or reps and rest. "
+                 "Follow the equipment limit. Keep it gentle and under 100 words. ")
+    if not limit and not re.search(r"\b(?:exercise|workout|stretching|bake|cook|recipe)\b", text, re.I):
+        rule = ""
+    requested = structure(text)
+    if requested and not limit:
+        fields, rule = requested
+    schema = {"type": "OBJECT", "properties": {key: {"type": "STRING"} for key in fields}, "required": fields}
+    return rule, fields, schema
+
+
+def format_reply(data, fields):
+    """Check the requested shape. Never show a model planning preamble as an answer."""
+    parts = []
+    for key in fields:
+        value = data[key]
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Empty answer")
+        value = value.strip()
+        if re.match(r"^(?:okay[, ]+|ok[, ]+|alright[, ]+)?(?:the user (?:is|wants|asks)|"
+                    r"i need to (?:answer|respond|provide)|let me (?:think|analyze))\b", value, re.I):
+            raise ValueError("Incomplete answer")
+        if key.startswith("sentence_"):
+            value = re.sub(r"^(?:hi|hello|dear)\s+[^,\n]{1,45},\s*", "", value, flags=re.I)
+            if not value or value.endswith(","):
+                raise ValueError("Missing sentence")
+            value = re.split(r"(?<=[.!?])\s+(?=[A-Z])", " ".join(value.split()), maxsplit=1)[0]
+            if value[-1] not in ".!?":
+                value += "."
+        if key in {"ingredients", "directions"}:
+            value = key.title() + "\n" + value
+        parts.append(value)
+    if fields == ["code"]:
+        fenced = re.search(r"```[^\n]*\n(.+?)```", parts[0], re.S)
+        return fenced[1].strip() if fenced else parts[0]
+    if fields[0].startswith("item_"):
+        items = [re.sub(r"^(?:[-*•]|\d+[.)])\s+", "", part).strip() for part in parts]
+        if len({item.casefold() for item in items}) != len(items) or not all(items):
+            raise ValueError("Missing or duplicate list entry")
+        return "\n".join("- " + item for item in items)
+    if fields[0] == "riddle":
+        return "\n".join(parts)
+    if "directions" in fields:
+        return "\n\n".join(parts)
+    return " ".join(parts)
 
 
 def social_opening(text):
@@ -133,7 +253,7 @@ def social_opening(text):
         r"(?:आज|मुझे|मैं).*(?:अकेला|उदास))", value))
 
 
-def instructions(memory, chat_only=False):
+def instructions(memory, chat_only=False, examples=True):
     prefs = getattr(memory, 'long_term_data', {}).get('user_preferences', {})
     style = prefs.get('conversation_style', 'balanced') if isinstance(prefs, dict) else 'balanced'
     if not isinstance(style, str) or style not in STYLES:
@@ -141,12 +261,19 @@ def instructions(memory, chat_only=False):
     profile = prefs.get('assistant_profile', 'balanced') if isinstance(prefs, dict) else 'balanced'
     if not isinstance(profile, str) or profile not in PROFILES:
         profile = 'balanced'
-    return (POLICY + '\nConversation style: ' + style +
+    # Short factual and drafting turns need the safety rules without the
+    # conversational examples and coaching that encourage extra questions.
+    policy = POLICY
+    if not examples:
+        policy = ("You are ZENO. Give only the completed response to the request. "
+                  "Do not think aloud or start a dialogue.\n" +
+                  POLICY[POLICY.index("Be honest that you are AI"):])
+    return (policy + '\nConversation style: ' + style +
             ' (adapt to distress and the current request before applying this style).' +
             '\nAssistant profile: ' + profile + '. ' + PROFILES[profile] +
             ('\nCONVERSATION-ONLY: respond as chat; tools and memory writes are unavailable.' if chat_only else '') +
-            '\nSynthetic examples illustrate tone, not mandatory scripts:\n' +
-            json.dumps(EXAMPLES, ensure_ascii=False))
+            ('\nSynthetic examples illustrate tone, not mandatory scripts:\n' +
+             json.dumps(EXAMPLES, ensure_ascii=False) if examples else ''))
 
 
 def context(memory, text):

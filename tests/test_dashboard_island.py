@@ -140,6 +140,13 @@ def test_bridge_rejects_stale_approvals_and_busy_commands():
         bridge.send(json.dumps({'type': 'command', 'text': 'open Chrome', 'mode': 'chat'}))
         assert texts[-1] == 'Chat: open Chrome'
         bridge.send(json.dumps({'type': 'listen', 'mode': 'chat'}))
+        spoken_projects, voice_starts = [], []
+        bridge.coding_voice_requested.connect(spoken_projects.append)
+        island.start_requested.connect(lambda: voice_starts.append(True))
+        for folder in ('', 'relative', 'C:/invalid"folder', 'C:/Users/HP/Project'):
+            bridge.send(json.dumps({'type': 'listen', 'mode': 'coding', 'workspace': folder}))
+        assert spoken_projects == ['C:/Users/HP/Project']
+        assert voice_starts == []
         assert conversations == [True]
         island.set_approval('current', 'Review action')
         for key in ['old', 'current', 'current']:
@@ -219,6 +226,16 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch):
         assert texts == ['send draft 234567']
         texts.clear()
         assert js("!!document.querySelector('.voice-hero') && !!document.querySelector('.rail')")
+        assert js("!!document.querySelector('.voice-hero #mic.primary')")
+        assert js("""$('desktopShortcut').dispatchEvent(new KeyboardEvent('keydown',
+            {key:' ',code:'Space',ctrlKey:true}));$('desktopShortcut').value""") == 'Ctrl+Space'
+        assert js("!!($('mic').compareDocumentPosition($('command')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+        assert js("!!($('setupMic').compareDocumentPosition($('setupOffline')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+        requests = []
+        island.start_requested.connect(lambda: requests.append('voice'))
+        js("$('mic').click();true")
+        wait_for(lambda: requests == ['voice'])
+        assert not texts
         assert js("getComputedStyle(document.getElementById('mode')).pointerEvents") == 'auto'
         dashboard.handle_event('state', 'Thinking')
         assert js("document.getElementById('voiceTitle').textContent") == 'Thinking it through.'
@@ -258,6 +275,13 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch):
         assert js('runs[0].status') == 'failed'
         js("document.getElementById('mode').value='coding';document.getElementById('mode').dispatchEvent(new Event('change'));true")
         assert js("!document.getElementById('codingWorkspace').parentElement.hidden")
+        coding_requests = []
+        dashboard.bridge.coding_voice_requested.connect(coding_requests.append)
+        js("$('mic').click();true")
+        assert coding_requests == [] and requests == ['voice']
+        js("$('codingWorkspace').value='C:/Users/HP/Project';$('mic').click();true")
+        wait_for(lambda: coding_requests == ['C:/Users/HP/Project'])
+        js("$('codingWorkspace').value='';true")
         js("document.getElementById('command').value='Solve Tutorial 3';document.getElementById('run').click();true")
         assert len(texts) == 1  # Missing project folder never dispatches a coding task.
         js("document.getElementById('codingWorkspace').value='C:/Users/HP/Desktop/etc';document.getElementById('run').click();true")
