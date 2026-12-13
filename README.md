@@ -2,7 +2,7 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
-**Try voice first in the development build.** Enable **Microphone** in App access,
+**Try voice first in the 0.3.1 preview.** Enable **Microphone** in App access,
 then choose **Talk** on the island or **Talk to ZENO** at the top of the workspace.
 Wait for **Listening**, say “What time is it?” and pause. Typing is optional.
 With the optional [Windows shortcut helper](docs/setup.md#start-zeno-by-voice-shortcut),
@@ -20,8 +20,7 @@ fixtures without a posted result. To follow changes while running, see
 
 Simple two-sentence request emails and short indoor workout suggestions
 work locally. For recipes and general writing, enable a conversation model.
-The updated branch installer includes these changes. The original 0.3.0
-release download predates them. Try “Compare two approaches in three
+The 0.3.1 preview includes these changes. Try “Compare two approaches in three
 bullet points” with your options, or “Set an alarm for seven tomorrow
 morning”. In-app alarms require ZENO running, the PC awake and alerts
 enabled. See [answer quality and limits](docs/answer-quality.md).
@@ -52,7 +51,7 @@ See [test details, speech replay and open-ended misses](docs/everyday-evaluation
 The island now opens with a brief glow. The first time you open the dashboard,
 the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
 
-[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/raw/ff476011f96de013a7c5116847a7f3a557dd0a67/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/releases/download/v0.3.1-preview/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
 
 ![ZENO’s island expanding to show a sample Desktop file move and its approval controls](docs/desktop-organizer-demo.gif)
 
@@ -60,7 +59,7 @@ the ZENO logo settles into the sidebar. [Opening animations and reduced motion](
 
 ## Install ZENO Desktop for Windows
 
-**[Download ZENO Setup for Windows x64](https://github.com/parthjaina2107/ZENO/raw/ff476011f96de013a7c5116847a7f3a557dd0a67/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
+**[Download ZENO Setup for Windows x64](https://github.com/parthjaina2107/ZENO/releases/download/v0.3.1-preview/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
 
 Run the unsigned preview installer on Windows 10 or 11 with an internet
 connection. It installs Python and the desktop dependencies for your Windows

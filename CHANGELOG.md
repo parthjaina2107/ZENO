@@ -2,11 +2,16 @@
 
 ## Unreleased
 
+## 0.3.1-preview
+
+- Updated the Windows installer and download links. Restore previous preview
+  returns to 0.3.0. Exit the optional shortcut helper before upgrading.
+
 - Restored the island intro for fresh desktop launches through Ctrl+Space
   and `--desktop --listen`. Voice starts after the animation. Windows reduced
   motion and shortcuts while ZENO is already open skip the animation.
 
-- Added Ctrl+Space support and an optional Windows sign-in helper for source
+- Added Ctrl+Space support and an optional Windows sign-in helper for Windows
   installations. The helper waits with the microphone off. The new
   `--desktop --listen` launch option starts one voice request on a new desktop
   instance. [Setup and removal](docs/setup.md#start-zeno-by-voice-shortcut)

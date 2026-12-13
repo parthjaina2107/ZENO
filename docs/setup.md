@@ -9,7 +9,7 @@ dashboard. **Weather** and **Sports scores** are separate switches, both
 off by default on new and upgraded profiles. Enable only the sources you
 want. A one-time lookup requires internet access. No new model, API key,
 account or database migration is required. These steps also apply to the
-rebuilt installer on this branch. The original 0.3.0 release predates them.
+0.3.1 preview installer.
 
 - Try “Weather in Delhi” or “Forecast for Toronto, Canada tomorrow in
   Fahrenheit”. Use a city and optionally a country or region after a comma.
@@ -49,7 +49,7 @@ does not create a Windows Clock alarm.
 
 These additions are in 0.3.0-preview. Quit ZENO before updating, then run
 the new installer or restart the updated source. Existing settings apply.
-**Restore previous preview** now targets 0.2.1. It does not undo changes
+**Restore previous preview** now targets 0.3.0. It does not undo changes
 made by commands or remove documents created with the new version.
 
 Speak or type “What is 18 percent of 850?”, “Split 750 between 3 people”,
@@ -87,7 +87,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/ff476011f96de013a7c5116847a7f3a557dd0a67/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/releases/download/v0.3.1-preview/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).
@@ -441,9 +441,12 @@ Windows startup is not enabled by these steps.
 
 ### Start ZENO by voice shortcut
 
-In the Windows source build, save **Ctrl+Space** in Preferences. This global
+In the Windows desktop app, save **Ctrl+Space** in Preferences. This global
 binding can override editor autocomplete. Choose another combination if needed.
 Keep **Microphone** enabled under **App access** to use voice.
+For the installer, use `%LOCALAPPDATA%\Programs\ZENO Desktop` as the project
+root below. Exit the helper from its tray icon before updating or uninstalling.
+Remove its Startup shortcut before uninstalling or rolling back to 0.3.0.
 
 To listen for the shortcut while the desktop is closed, run
 `.\.venv\Scripts\pythonw.exe -m desktop.standby` from the project root.
