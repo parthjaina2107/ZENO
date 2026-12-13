@@ -8,8 +8,8 @@ Run the updated source and open **App access → Live updates** in the desktop
 dashboard. **Weather** and **Sports scores** are separate switches, both
 off by default on new and upgraded profiles. Enable only the sources you
 want. A one-time lookup requires internet access. No new model, API key,
-account or database migration is required. The 0.3.0 preview installer
-predates these additions.
+account or database migration is required. These steps also apply to the
+rebuilt installer on this branch. The original 0.3.0 release predates them.
 
 - Try “Weather in Delhi” or “Forecast for Toronto, Canada tomorrow in
   Fahrenheit”. Use a city and optionally a country or region after a comma.
@@ -23,11 +23,27 @@ predates these additions.
   and [what leaves your PC](privacy.md#data-flows) explain how this works.
 
 “Write a two-sentence email requesting Friday off. Just show me the text.”
-and “Suggest a five-minute workout” illustrate short drafts and movement
+and “Suggest a 5-minute workout” illustrate short drafts and movement
 breaks. Use digits for the duration, such as “Suggest a 5-minute workout”,
 to use the built-in routine. For recipes like “How do I bake a cake?”,
 configure an existing chat provider as described below. A text-only draft
 does not need Gmail access. Review generated content before using it.
+
+## Answer formats and in-app alarms
+
+Update the source or install this branch's rebuilt preview and restart ZENO.
+Keep your existing model and permissions. General answers need a configured
+chat provider. The tested local model is `qwen3:4b`. No new downloads,
+settings or data migration are required for this update. Some simple English
+requests use [built-in answers](answer-quality.md) without model access.
+
+To receive desktop alarms, set `AWARENESS_ENABLED=true` and
+`PROACTIVE_DESKTOP=true` in your active `.env`, review the other enabled
+sources, then restart. Say “Set an alarm for seven tomorrow morning” or
+“Wake me up at 8:15 AM tomorrow”. Check the local time in the reply or
+say “List reminders”. Keep the PC awake and ZENO running. Polling, focus
+mode and quiet hours can delay delivery. This is a ZENO notification and
+does not create a Windows Clock alarm.
 
 ## Everyday requests
 

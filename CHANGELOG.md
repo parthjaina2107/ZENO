@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Improved tool-free answers, structured lists and code-only replies.
+  Added local language helpers, topic guidance and handling for local Qwen3
+  templates that leave reasoning open when producing JSON. See [answer
+  quality](docs/answer-quality.md) for limits and references.
+- Added spoken clock times for ZENO alarms. The existing reminder queue,
+  awareness permissions, quiet hours and polling apply. No new configuration
+  or migration is needed. [Setup and delivery](docs/setup.md#answer-formats-and-in-app-alarms)
+
 - Added opt-in weather and sports lookups and session-only watches. Existing
   profiles start with both new permissions off. See [setup](docs/setup.md#live-answers-from-source)
   for desktop alert settings. No migration or new dependency is needed.

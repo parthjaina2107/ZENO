@@ -2,7 +2,7 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
-## Live answers in the current source
+## Live answers and everyday questions
 
 Turn on **Weather** or **Sports scores** under **App access → Live updates**.
 Try “Weather in Delhi”, “Will it rain tomorrow in Tokyo?”, “India cricket
@@ -12,7 +12,11 @@ fixtures without a posted result. To follow changes while running, see
 
 Simple two-sentence request emails and short indoor workout suggestions
 work locally. For recipes and general writing, enable a conversation model.
-These changes are newer than the 0.3.0 preview installer.
+The updated branch installer includes these changes. The original 0.3.0
+release download predates them. Try “Compare two approaches in three
+bullet points” with your options, or “Set an alarm for seven tomorrow
+morning”. In-app alarms require ZENO running, the PC awake and alerts
+enabled. See [answer quality and limits](docs/answer-quality.md).
 [Read the 120-request evaluation](docs/live-evaluation.md) for individual
 results and limitations.
 

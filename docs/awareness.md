@@ -37,6 +37,9 @@ Pausing announcements leaves polling active. Use a stop command to end polling.
 
 ## Scheduled research and desktop suggestions
 
+For an in-app alarm, use “Set an alarm for tomorrow at 7 AM”. Alarms
+share the reminder queue. See [delivery limits](setup.md#answer-formats-and-in-app-alarms).
+
 With proactive desktop updates enabled in [setup](setup.md), ZENO checks your
 configured sources from desktop startup until you quit. Use `watch project`
 followed by a Git folder path, or `watch process` followed by a PID. A change

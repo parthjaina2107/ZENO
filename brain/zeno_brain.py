@@ -75,25 +75,32 @@ class ZenoBrain:
         """Tool-free companion generation with bounded provider calls."""
         from .companion import (answer_format, context, format_reply, instructions,
                                 offline_reply, quick_routine, short_request_email)
+        from .answers import constraints, guidance, direct_question, local_answer
         self.conversation_unavailable = False
-        if draft := short_request_email(user_text) or quick_routine(user_text):
+        if draft := short_request_email(user_text) or quick_routine(user_text) or local_answer(user_text):
             return draft
         if reasoning_available(self.client):
             try:
                 rule, fields, schema = answer_format(user_text)
                 options = {"system_instruction": instructions(self.memory, chat_only=True)}
                 prompt = context(self.memory, user_text)
-                if fields == ["reply"]:
+                if rule or direct_question(user_text) or re.match(
+                        r"^(?:suggest|recommend|brainstorm|help me (?:decide|think through|choose)|remind me how)\b",
+                        user_text, re.I):
+                    options.update(answer_only=True, temperature=0)
+                    options["system_instruction"] = instructions(self.memory, chat_only=True, examples=False)
+                    options["system_instruction"] += "\n" + guidance(user_text)
+                    if not self.memory.get_recent_history(limit=1) and not self.memory.get_all_facts():
+                        prompt = re.sub(r"^remind me how to ", "How do I ", user_text, flags=re.I)
+                    if requirements := constraints(user_text):
+                        prompt += "\n" + requirements
+                    if rule:
+                        options["system_instruction"] += "\n" + rule
+                if fields == ["reply"] and not options.get("answer_only"):
                     options["system_instruction"] += (
                         "\nReturn the final user-facing answer in the reply field. "
                         "Do not repeat the request. For suggestions, provide concrete options now. "
                         "When asked how to do something, give the actual steps.")
-                if rule:
-                    prompt += "\nAnswer the request directly. " + rule
-                if "directions" in fields:
-                    prompt = re.sub(r"^remind me how to ", "How do I ", user_text, flags=re.I)
-                    prompt = re.sub(r",?\s+without setting (?:a |any )?reminders?[.!?]*$", "", prompt, flags=re.I)
-                    prompt += "\n" + rule
                 options.update(response_mime_type="application/json", response_schema=schema)
                 response = await call_gemini_with_fallback(
                     client=self.client,
@@ -103,8 +110,8 @@ class ZenoBrain:
                 )
                 if response and isinstance(response.text, str) and response.text.strip():
                     reply = format_reply(json.loads(response.text), fields)
-                    if reply.casefold().rstrip(".!?") == user_text.casefold().rstrip(".!?") and re.match(
-                            r"^(?:suggest|recommend|brainstorm|help me|give me)\b", user_text, re.I):
+                    if "/no_think" in reply or (reply.casefold().rstrip(".!?") == user_text.casefold().rstrip(".!?")
+                            and re.match(r"^(?:suggest|recommend|brainstorm|help me|give me)\b", user_text, re.I)):
                         raise ValueError("Prompt echo")
                     return reply
             except Exception:
@@ -358,6 +365,18 @@ class ZenoBrain:
         # ----------------------------------------------------------------------
         from .nlu import split_commands
         direct = all(is_direct_command(part) for part in split_commands(clean_text))
+        if not self.awaiting_clarification and not direct:
+            from .answers import direct_question, local_answer
+            reply = local_answer(clean_text)
+            if reply or direct_question(clean_text):
+                info = {"conversation_only": True}
+                if not reply:
+                    reply = await self._generate_conversational_reply(clean_text)
+                    if self.conversation_unavailable:
+                        info["service_error"] = "unavailable"
+                self.memory.add_turn("user", clean_text)
+                self.memory.add_turn("zeno", reply)
+                return BrainResponse(kind="chat", message=reply, data=info)
         if reasoning_available(self.client) and (self.awaiting_clarification or not direct):
             try:
                 decision = await route_request(self, clean_text)

@@ -298,6 +298,10 @@ class AwarenessService:
                 reminders = self.store.get('reminders', [])
                 reminders.append({'id': uuid.uuid4().hex, 'due': due, 'text': label})
                 self.store.set('reminders', reminders)
+            if label == "Alarm":
+                return (f'ZENO alarm set for {datetime.fromtimestamp(due):%d %b %H:%M} local time. '
+                        'Keep ZENO running with alerts enabled and the PC awake. '
+                        'Quiet hours, focus mode and polling can delay this alert.')
             if re.search(r"\bsec(?:ond)?s?\b", text, re.I):
                 return (f'Reminder set for {datetime.fromtimestamp(due):%d %b %H:%M:%S}. '
                         'Keep ZENO running. Alerts can be delayed by polling and quiet hours.')

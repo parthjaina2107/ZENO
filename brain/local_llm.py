@@ -39,6 +39,8 @@ async def generate_local(contents, generation_config=None, *, image_bytes=None):
         'keep_alive': '5m',
         'options': {'num_ctx': 8192, 'num_predict': 1024, 'temperature': 0.2},
     }
+    if options.get('temperature') == 0:
+        payload['options']['temperature'] = 0
     if options.get('system_instruction'):
         payload['system'] = options['system_instruction']
     if options.get('response_mime_type') == 'application/json':
@@ -54,6 +56,18 @@ async def generate_local(contents, generation_config=None, *, image_bytes=None):
             metadata = info.json()
             if metadata.get('remote_host') or metadata.get('remote_model'):
                 raise ValueError('Cloud-backed Ollama models are disabled')
+            # Some local Qwen3 templates always open a thinking block, even with
+            # think=false. Close it before JSON decoding starts on tool-free turns.
+            template = metadata.get("template") or ""
+            if (options.get("answer_only") and model.startswith("qwen3:") and image_bytes is None
+                    and "<|im_start|>assistant\n<think>" in template):
+                system = payload.pop("system", "").replace("<|", "< |")
+                user = contents.replace("<|", "< |")
+                payload.pop("think")
+                payload.update(raw=True, prompt=(
+                    f"<|im_start|>system\n{system}<|im_end|>\n"
+                    f"<|im_start|>user\n{user}<|im_end|>\n"
+                    "<|im_start|>assistant\n<think>\n\n</think>\n\n"))
             if image_bytes is not None:
                 if 'vision' not in metadata.get('capabilities', []):
                     raise ValueError('The selected model cannot interpret images')

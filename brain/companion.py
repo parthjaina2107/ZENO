@@ -174,6 +174,7 @@ def quick_routine(text):
 
 def answer_format(text):
     """Separate content constraints from the user's text. One generation, no tool calls."""
+    from .answers import structure
     words = ("one", "two", "three", "four", "five", "six")
     count = re.search(r"\b(" + "|".join(words) + r"|[1-6])[- ]sentences?\b", text.lower())
     limit = (int(count[1]) if count[1].isdigit() else words.index(count[1]) + 1) if count else 0
@@ -195,6 +196,9 @@ def answer_format(text):
                  "Follow the equipment limit. Keep it gentle and under 100 words. ")
     if not limit and not re.search(r"\b(?:exercise|workout|stretching|bake|cook|recipe)\b", text, re.I):
         rule = ""
+    requested = structure(text)
+    if requested and not limit:
+        fields, rule = requested
     schema = {"type": "OBJECT", "properties": {key: {"type": "STRING"} for key in fields}, "required": fields}
     return rule, fields, schema
 
@@ -220,6 +224,16 @@ def format_reply(data, fields):
         if key in {"ingredients", "directions"}:
             value = key.title() + "\n" + value
         parts.append(value)
+    if fields == ["code"]:
+        fenced = re.search(r"```[^\n]*\n(.+?)```", parts[0], re.S)
+        return fenced[1].strip() if fenced else parts[0]
+    if fields[0].startswith("item_"):
+        items = [re.sub(r"^(?:[-*•]|\d+[.)])\s+", "", part).strip() for part in parts]
+        if len({item.casefold() for item in items}) != len(items) or not all(items):
+            raise ValueError("Missing or duplicate list entry")
+        return "\n".join("- " + item for item in items)
+    if fields[0] == "riddle":
+        return "\n".join(parts)
     if "directions" in fields:
         return "\n\n".join(parts)
     return " ".join(parts)
@@ -239,7 +253,7 @@ def social_opening(text):
         r"(?:आज|मुझे|मैं).*(?:अकेला|उदास))", value))
 
 
-def instructions(memory, chat_only=False):
+def instructions(memory, chat_only=False, examples=True):
     prefs = getattr(memory, 'long_term_data', {}).get('user_preferences', {})
     style = prefs.get('conversation_style', 'balanced') if isinstance(prefs, dict) else 'balanced'
     if not isinstance(style, str) or style not in STYLES:
@@ -247,12 +261,19 @@ def instructions(memory, chat_only=False):
     profile = prefs.get('assistant_profile', 'balanced') if isinstance(prefs, dict) else 'balanced'
     if not isinstance(profile, str) or profile not in PROFILES:
         profile = 'balanced'
-    return (POLICY + '\nConversation style: ' + style +
+    # Short factual and drafting turns need the safety rules without the
+    # conversational examples and coaching that encourage extra questions.
+    policy = POLICY
+    if not examples:
+        policy = ("You are ZENO. Give only the completed response to the request. "
+                  "Do not think aloud or start a dialogue.\n" +
+                  POLICY[POLICY.index("Be honest that you are AI"):])
+    return (policy + '\nConversation style: ' + style +
             ' (adapt to distress and the current request before applying this style).' +
             '\nAssistant profile: ' + profile + '. ' + PROFILES[profile] +
             ('\nCONVERSATION-ONLY: respond as chat; tools and memory writes are unavailable.' if chat_only else '') +
-            '\nSynthetic examples illustrate tone, not mandatory scripts:\n' +
-            json.dumps(EXAMPLES, ensure_ascii=False))
+            ('\nSynthetic examples illustrate tone, not mandatory scripts:\n' +
+             json.dumps(EXAMPLES, ensure_ascii=False) if examples else ''))
 
 
 def context(memory, text):
