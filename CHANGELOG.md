@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.0 preview candidate
+
+- Added desktop Assist folder search with date filters, paths, matching
+  excerpts and PDF page numbers. See [setup](docs/setup.md#06-desktop-assist)
+  for optional PDF support and limits. No data migration.
+
 ## 0.5.0 preview candidate
 
 - [Windows validation](docs/preview-05-verification.md#windows-installer)

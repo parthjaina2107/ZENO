@@ -292,3 +292,11 @@ body.reduce-motion .workspace-swirl { transition: none; }
 #today .task-row.overdue { border-left: 3px solid #efaf88; }
 #today .task-row.overdue p:last-child { color: #ffc39f; }
 #today .page-heading { flex-wrap: wrap; gap: 12px; }
+
+
+#assist .task-panel { display:grid; gap:14px; padding:20px; margin:16px 0; overflow-wrap:anywhere; }
+#assist .assistActions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+#assist button, #assist input, #assist textarea { padding:9px 13px; border-radius:12px; font:inherit; }
+#assist input, #assist textarea { background:#8882; color:inherit; border:1px solid #8886; min-width:0; }
+#assist article { padding:14px 0; border-top:1px solid #8884; user-select:text; }
+#assist blockquote { margin:8px 0; padding-left:12px; border-left:3px solid #9986fc; }

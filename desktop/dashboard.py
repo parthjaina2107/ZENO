@@ -40,9 +40,11 @@ def dashboard_html(*, intro=True):
     preferences += (ROOT / 'desktop/workflow-settings.html').read_text(encoding='utf-8')
     html = html.replace('<div class="settings glass">', preferences + '<div class="settings glass">', 1)
     today = (ROOT / 'desktop/today.html').read_text(encoding='utf-8')
-    html = html.replace('</main>', today + '</main>', 1)
+    assist = (ROOT / 'desktop/assist.html').read_text(encoding='utf-8')
+    html = html.replace('</main>', today + assist + '</main>', 1)
     html = html.replace('<button class="nav" data-view="activity">',
                         '<button class="nav" data-view="today"><i data-lucide="calendar-check"></i>Today</button>'
+                        '<button class="nav" data-view="assist"><i data-lucide="scan-text"></i>Assist</button>'
                         '<button class="nav" data-view="activity">', 1)
     html = html.replace('</nav>', '<button class="nav" data-view="access"><i data-lucide="shield-check"></i>App access</button></nav>', 1)
     html = html.replace('</main>', """
@@ -94,6 +96,8 @@ class DashboardBridge(QObject):
         self.today_worker.finished.connect(self.today_result)
         from .planning import Planning
         self.planning = Planning(self)
+        from .assist import Assist
+        self.assist = Assist(self)
 
     @Slot(dict)
     def today_result(self, result):
@@ -142,6 +146,8 @@ class DashboardBridge(QObject):
             self.workflow_state()
             for event in getattr(island, 'recent_events', []):
                 self.publish(event)
+        elif kind == "assist" and self.connected:
+            self.assist.request(data)
         elif kind == "day_plan" and self.connected:
             self.planning.request(data)
         elif kind == "review_memory" and self.connected:
@@ -228,6 +234,7 @@ class DashboardBridge(QObject):
                 if kind == 'set_app_access':
                     app_access.set_choice(data.get('feature'), data.get('enabled'))
                     self.planning.reset()
+                    self.assist.request({"op": "clear"})
                     if data.get('feature') == 'local_ai' and data.get('enabled'):
                         from brain.ollama_runtime import start_local_runtime
                         start_local_runtime()
@@ -324,6 +331,7 @@ class DashboardWindow(QWebEngineView):
             self.bridge.publish({'type': 'desktop_clear_approval'})
 
     def closeEvent(self, event):
+        self.bridge.assist.request({"op": "clear"})
         self.bridge.capture_changed.emit(False)
         self.hide()
         event.ignore()

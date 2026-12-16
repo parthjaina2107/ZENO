@@ -1,0 +1,17 @@
+<section class="view" id="assist" hidden>
+  <div class="page-heading"><div><h1>Assist</h1><p>Work with local files and text.</p></div>
+    <button id="assistClear">Clear session</button></div>
+  <p id="assistStatus" role="status"></p>
+  <form class="glass task-panel" id="findPassage">
+    <h2>Find a file</h2>
+    <div><button type="button" id="assistFolder">Choose folder</button>
+      <span id="folderName">No folder selected</span></div>
+    <input id="phrase" aria-label="Name or phrase" maxlength="160" placeholder="File name or phrase in TXT, Markdown, CSV or PDF">
+    <div class="assistActions">
+      <label>Modified from <input type="date" id="modifiedFrom"></label>
+      <label>Through <input type="date" id="modifiedTo"></label>
+      <button class="primary">Search</button>
+    </div>
+    <div id="fileHits"></div>
+  </form>
+</section>

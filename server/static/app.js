@@ -114,6 +114,7 @@ function renderAccess(items) {
   $("accessStatus").textContent = "";
 }
 function view(name) {
+  if (desktopMode && name !== "assist" && !$("assist").hidden) send({type:"assist", op:"clear"});
   if (desktopMode && name !== "today" && !$("today").hidden) clearPlan();
   if (desktopMode && name !== "preferences") clearMemoryPanel();
   if (desktopMode && name === "today") send({type: "today"});
@@ -287,6 +288,9 @@ function handle(data) {
       break;
     case "memory_review":
       if (desktopMode && !$("preferences").hidden) renderMemoryPanel(data);
+      break;
+    case "assist":
+      if (desktopMode) renderAssist(data);
       break;
     case "today":
       if (desktopMode) renderToday(data);
@@ -1475,4 +1479,42 @@ if (desktopMode) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && !$("today").hidden) clearPlan();
   });
+}
+
+
+function askAssist(op, values = {}) {
+  if (op !== "clear" && $("assist").hasAttribute("aria-busy")) return;
+  $("assist").setAttribute("aria-busy", "true");
+  $("assistStatus").textContent = "Working…";
+  send({type:"assist", op, ...values});
+}
+function renderAssist(data) {
+  $("assist").removeAttribute("aria-busy");
+  $("assistStatus").textContent = data.error || data.message || "";
+  if (data.clear) $("findPassage").reset();
+  if (data.clear || "folder" in data) {
+    $("folderName").textContent = data.folder || "No folder selected";
+    $("fileHits").replaceChildren();
+  }
+  if (data.rows) {
+    $("assistStatus").textContent = data.rows.length + " matches" +
+      (data.partial ? " · Limit reached. Choose a smaller folder." : "") +
+      (data.skipped ? " · Incomplete reads: " + data.skipped : "");
+    for (const row of data.rows) {
+      const hit = taskElement($("fileHits"),"article","");
+      taskElement(hit,"strong",row.path);
+      taskElement(hit,"p",row.modified + (row.page ? " · Page " + row.page : ""));
+      if (row.excerpt) taskElement(hit,"blockquote",row.excerpt);
+    }
+  }
+}
+if (desktopMode) {
+  $("assistClear").onclick = () => askAssist("clear");
+  $("assistFolder").onclick = () => askAssist("folder");
+  $("findPassage").onsubmit = e => {
+    e.preventDefault();
+    if ($("assist").hasAttribute("aria-busy")) return;
+    $("fileHits").replaceChildren();
+    askAssist("search",{query:$("phrase").value,since:$("modifiedFrom").value,until:$("modifiedTo").value});
+  };
 }

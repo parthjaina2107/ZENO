@@ -1,5 +1,18 @@
 # Windows setup guide
 
+## 0.6 desktop Assist
+
+Enable **Files and folders** under **App access**. In **Assist**, choose
+a permitted folder, enter part of a name or a phrase, or select inclusive
+local modification dates. Press **Search**. For PDF text, source users
+need `python -m pip install -r requirements-coding.txt`.
+Search checks subfolders, UTF-8 TXT, Markdown and CSV files and the first
+20 pages of text PDFs. Use trusted local documents. Scans need OCR elsewhere.
+Files over 4 MiB match by name only. Narrow the folder if a search reaches
+1,500 entries, 32 MiB of reads or 40 hits. Links and protected paths are
+excluded. Clear session, change views or revoke access to discard results.
+No search index is stored.
+
 ## 0.5 day planner accounts
 
 Use the Windows desktop. Source users need the existing `requirements-awareness.txt`
