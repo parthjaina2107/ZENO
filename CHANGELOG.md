@@ -4,6 +4,9 @@
 
 ## 0.6.0 preview candidate
 
+- Added optional region capture and a separate local transcription step.
+  Setup describes the vision model, limits and cancellation.
+
 - Added local Explain, Rewrite and Translate for pasted text, excerpts
   and Windows selections. Direct edits require a preview and matching
   selection. Setup covers Ollama, permissions and copy fallback.

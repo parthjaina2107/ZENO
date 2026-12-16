@@ -8,6 +8,11 @@ on demand. Assist writes no index, chat history or clipboard content.
 Clearing the session discards results. A request already sent to Ollama
 may still finish.
 
+Region capture hides the dashboard and grabs the chosen rectangle after
+the overlay closes. Screen pixels can contain sensitive information even
+when UI Automation would refuse a password control. The crop is previewed
+in memory. Only **Read region with local Ollama** sends it to local vision.
+
 This describes the current source preview, not a completed commercial privacy
 policy. The launch checklist includes the product policy, consent and data-control
 work still required. Defaults below are those in `.env.example`; review your own

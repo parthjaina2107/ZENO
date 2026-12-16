@@ -1,5 +1,6 @@
 """Session-only desktop tools. Discard late worker replies on reset."""
 import asyncio
+import base64
 from threading import Thread
 from pathlib import Path
 
@@ -29,6 +30,50 @@ class Assist(QObject):
         self.busy = False
         self.folder = None
         self.source = self.preview = None
+        self.image = None
+        if getattr(self, "picker", None):
+            self.picker.hide()
+            self.picker.deleteLater()
+            self.picker = None
+
+    def pick(self):
+        from .region import RegionPicker
+        window = self.bridge.parent()
+        screen = window.screen()
+        epoch = self.epoch
+        self.busy = True
+        self.image = None
+        self.picker = RegionPicker(screen)
+
+        def finish(area):
+            if epoch != self.epoch or not self.picker:
+                return
+            self.picker.hide()
+            self.picker.deleteLater()
+            self.picker = None
+            QTimer.singleShot(220, lambda: capture(area))
+
+        def capture(area):
+            if epoch != self.epoch:
+                return
+            from brain.vision import capture_region
+            self.busy = False
+            try:
+                if area.isEmpty():
+                    self.publish(message="Capture cancelled.")
+                else:
+                    self.image = capture_region(screen, area)
+                    self.publish(image=base64.b64encode(self.image).decode("ascii"))
+            except Exception:
+                self.publish(error="Capture unavailable. Try a smaller area or paste text.")
+            window.show()
+            window.raise_()
+            window.activateWindow()
+
+        self.picker.picked.connect(finish)
+        window.hide()
+        self.picker.show()
+        self.picker.activateWindow()
 
     def run(self, work):
         epoch = self.epoch
@@ -48,6 +93,9 @@ class Assist(QObject):
         if self.epoch != epoch:
             return
         self.busy = False
+        if "passage" in result and not (app_access.allowed("screen") and app_access.allowed("local_ai")):
+            self.request({"op": "clear"})
+            return
         if "source" in result:
             if not app_access.allowed("screen"):
                 self.request({"op":"clear"})
@@ -74,6 +122,17 @@ class Assist(QObject):
             self.publish(clear=True)
             return
         if self.busy:
+            return
+        if op in ("pick", "transcribe"):
+            self.source = self.preview = None
+            if not app_access.allowed("screen"):
+                self.image = None
+                self.publish(error=app_access.denial("screen"))
+            elif op == "pick":
+                self.pick()
+            else:
+                image, self.image = self.image, None
+                self.run(lambda: transcribe(image))
             return
         if op in ("read", "apply"):
             if not app_access.allowed("screen") or (op == "apply" and not app_access.allowed("input")):
@@ -121,6 +180,14 @@ class Assist(QObject):
                                     lambda: epoch == self.epoch))
         else:
             self.publish(error="Choose a folder first.")
+
+
+def transcribe(image):
+    from brain.vision import read_region
+    try:
+        return dict(passage=asyncio.run(read_region(image)))
+    except Exception:
+        return dict(error="Enable Local Ollama, check the vision model and select a small text area.")
 
 
 def read_passage():

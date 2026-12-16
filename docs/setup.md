@@ -15,6 +15,13 @@ standard Windows Edit controls enable **Keyboard and mouse** and choose
 **Replace original selection in 4s**. Switch back to the same selection.
 Clear session cancels the countdown. Check the edit in the target app.
 
+For text you cannot select, install the local vision model
+(`ollama pull qwen3-vl:2b` by default). Open the dashboard on the same
+monitor as the text. With screen access enabled, click **Capture region**
+and drag a rectangle, or press Esc to cancel. Avoid secrets. Review the
+crop before clicking **Read region with local Ollama**. Check recognized
+text before using it. Crops above 8 MiB are rejected.
+
 Enable **Files and folders** under **App access**. In **Assist**, choose
 a permitted folder, enter part of a name or a phrase, or select inclusive
 local modification dates. Press **Search**. For PDF text, source users

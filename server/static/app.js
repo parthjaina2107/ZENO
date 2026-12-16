@@ -1491,6 +1491,11 @@ function askAssist(op, values = {}) {
   send({type:"assist", op, ...values});
 }
 function renderAssist(data) {
+  if (data.clear || data.image) {
+    $("regionImage").hidden = $("transcribeRegion").hidden = !data.image;
+    if (data.image) $("regionImage").src = "data:image/png;base64," + data.image;
+    else $("regionImage").removeAttribute("src");
+  }
   $("passage").readOnly = false;
   if (data.clear) {
     $("passage").value = $("assistPreview").value = $("targetLanguage").value = "";
@@ -1532,11 +1537,15 @@ if (desktopMode) {
     $("applyPreview").hidden = true;
     $("assistPreview").value = "";
   };
-  for (const op of ["read","apply","explain","rewrite","translate"]) {
-    const id = {read:"readSelection",apply:"applyPreview"}[op] || op;
+  for (const op of ["pick","transcribe","read","apply","explain","rewrite","translate"]) {
+    const id = {pick:"pickRegion",transcribe:"transcribeRegion",read:"readSelection",apply:"applyPreview"}[op] || op;
     $(id).onclick = () => {
       if ($("assist").hasAttribute("aria-busy")) return;
       if (op !== "apply") $("passage").oninput();
+      if (op === "pick" || op === "transcribe") {
+        $("regionImage").hidden = $("transcribeRegion").hidden = true;
+        $("regionImage").removeAttribute("src");
+      }
       $("applyPreview").hidden = true;
       $("passage").readOnly = true;
       askAssist(op, {text:$("passage").value,language:$("targetLanguage").value});

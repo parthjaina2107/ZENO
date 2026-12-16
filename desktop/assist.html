@@ -4,7 +4,10 @@
   <p id="assistStatus" role="status"></p>
   <div class="glass task-panel">
     <div class="assistActions"><h2>Work with text</h2>
-      <button id="readSelection">Read selection in 4s</button></div>
+      <button id="readSelection">Read selection in 4s</button>
+      <button id="pickRegion">Capture region</button></div>
+    <img hidden id="regionImage" alt="Selected region for local text recognition" style="max-width:100%;max-height:260px">
+    <button hidden id="transcribeRegion">Read region with local Ollama</button>
     <textarea id="passage" rows="4" aria-label="Passage" maxlength="4000" placeholder="Paste text here or read a selection from another app"></textarea>
     <div class="assistActions">
       <button id="explain">Explain</button><button id="rewrite">Rewrite</button>

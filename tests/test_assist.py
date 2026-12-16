@@ -114,3 +114,44 @@ def test_local_assist(folder, monkeypatch):
     assert "error" in transform("translate", "sample", "")
     monkeypatch.setattr(app_access, "allowed", lambda key: False)
     assert "error" in transform("explain", "sample", "")
+
+
+def test_region_never_grabs_full_desktop(folder, monkeypatch):
+    from PySide6.QtCore import QRect, QSize
+    from PySide6.QtGui import QImage
+    from brain.vision import capture_region
+    calls = []
+
+    class Monitor:
+        def size(self):
+            return QSize(800, 600)
+
+        def grabWindow(self, *args):
+            calls.append(args)
+            image = QImage(50, 30, QImage.Format_RGB32)
+            image.fill(0)
+            return image
+
+    for area in (QRect(), QRect(-1, 0, 10, 20), QRect(790, 500, 50, 30)):
+        with pytest.raises(ValueError):
+            capture_region(Monitor(), area)
+    area = QRect(100, 90, 50, 30)
+    assert capture_region(Monitor(), area).startswith(b"\x89PNG")
+    monkeypatch.setattr(app_access, "allowed", lambda key: False)
+    with pytest.raises(ValueError):
+        capture_region(Monitor(), area)
+    assert calls == [(0, 100, 90, 50, 30)]
+
+
+def test_region_requires_local_vision(folder, monkeypatch):
+    from types import SimpleNamespace
+    from brain import local_llm
+    from desktop.assist import transcribe
+
+    async def fake(prompt, image_bytes):
+        assert image_bytes == b"region"
+        return SimpleNamespace(text="Receipt")
+    monkeypatch.setattr(local_llm, "generate_local", fake)
+    assert transcribe(b"region") == {"passage": "Receipt"}
+    monkeypatch.setattr(app_access, "allowed", lambda key: key == "screen")
+    assert "error" in transcribe(b"region")
