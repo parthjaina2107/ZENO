@@ -79,3 +79,38 @@ def test_discard_after_revoke(folder, monkeypatch):
     monkeypatch.setattr(app_access, "allowed", lambda key: False)
     assist.complete(assist.epoch, {"rows": ["private"]})
     assert assist.folder is None and "rows" not in bridge.messages[-1]
+
+
+@pytest.mark.parametrize("changed", ["window", "range", "text", "handle", "pid", "runtime", None])
+def test_replace_only_same_selection(folder, monkeypatch, changed):
+    import win32gui
+    from executor import ui_inspector as ui
+    source = dict(window=42, range=65536, text="a", handle=3, pid=4, runtime="control")
+    current = source.copy()
+    if changed:
+        current[changed] = 99
+    monkeypatch.setattr(ui, "selected_passage", lambda: current)
+    monkeypatch.setattr(win32gui, "GetForegroundWindow", lambda: 42)
+    monkeypatch.setattr(ui, "_edit_range", lambda *args: 65536)
+    calls = []
+    monkeypatch.setattr(ui, "_message", lambda *args: calls.append(args))
+    assert not ui.replace_passage(source, "b", lambda: False)
+    assert ui.replace_passage(source, "b") == (changed is None)
+    assert len(calls) == int(changed is None)
+
+
+def test_local_assist(folder, monkeypatch):
+    from types import SimpleNamespace
+    from brain import local_llm
+    from desktop.assist import transform
+
+    async def fake(text, options):
+        assert text == "sample"
+        return SimpleNamespace(text=options["system_instruction"])
+    monkeypatch.setattr(local_llm, "generate_local", fake)
+    for op in ("rewrite", "explain", "translate"):
+        result = transform(op, "sample", "Hindi")
+        assert op in result["preview"].lower()
+    assert "error" in transform("translate", "sample", "")
+    monkeypatch.setattr(app_access, "allowed", lambda key: False)
+    assert "error" in transform("explain", "sample", "")

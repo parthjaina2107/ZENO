@@ -228,7 +228,13 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         assert not island.isVisible()
         assert js("document.getElementById('statusText').textContent") == 'Connected'
         assert js("document.querySelectorAll('#today').length === 1 && !!$('workspaceDate').textContent")
+        js("document.querySelector('[data-view=assist]').click();true")
+        assert js("!$('assist').hidden && $('applyPreview').hidden")
+        js("""renderAssist({rows:[{path:'invoice.txt',modified:'2026-12-16',excerpt:'<b>Paid</b>'}]});
+              $('fileHits').querySelector('button').click();true""")
+        assert js("$('passage').value === '<b>Paid</b>' && !$('fileHits').querySelector('b')")
         js("document.querySelector('[data-view=today]').click();true")
+        wait_for(lambda: js("!$('passage').value && !$('fileHits').textContent"))
         wait_for(lambda: js("!$('today').hidden && $('todaySummary').textContent.includes('due')"))
         js("""$('taskNew').click(); $('todayTitle').value = 'Report <b>1</b>';
               $('taskStep').value = 'Check totals'; $('taskEditor').requestSubmit();true""")

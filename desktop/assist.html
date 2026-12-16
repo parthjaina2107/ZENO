@@ -2,6 +2,19 @@
   <div class="page-heading"><div><h1>Assist</h1><p>Work with local files and text.</p></div>
     <button id="assistClear">Clear session</button></div>
   <p id="assistStatus" role="status"></p>
+  <div class="glass task-panel">
+    <div class="assistActions"><h2>Work with text</h2>
+      <button id="readSelection">Read selection in 4s</button></div>
+    <textarea id="passage" rows="4" aria-label="Passage" maxlength="4000" placeholder="Paste text here or read a selection from another app"></textarea>
+    <div class="assistActions">
+      <button id="explain">Explain</button><button id="rewrite">Rewrite</button>
+      <input id="targetLanguage" maxlength="50" aria-label="Translate into" placeholder="Target language">
+      <button id="translate">Translate</button>
+    </div>
+    <label for="assistPreview">Local Ollama preview · Select the result and press Ctrl+C to copy</label>
+    <textarea readonly id="assistPreview" rows="4"></textarea>
+    <button hidden id="applyPreview">Replace original selection in 4s</button>
+  </div>
   <form class="glass task-panel" id="findPassage">
     <h2>Find a file</h2>
     <div><button type="button" id="assistFolder">Choose folder</button>

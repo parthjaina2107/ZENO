@@ -1,5 +1,13 @@
 # Data and privacy overview
 
+Desktop Assist reads a single requested selection via Windows UI Automation.
+It skips password controls. Pasted text, selections and excerpts are sent
+to local Ollama only when you request a transformation. Review sensitive
+content before doing so. The folder search reads permitted local files
+on demand. Assist writes no index, chat history or clipboard content.
+Clearing the session discards results. A request already sent to Ollama
+may still finish.
+
 This describes the current source preview, not a completed commercial privacy
 policy. The launch checklist includes the product policy, consent and data-control
 work still required. Defaults below are those in `.env.example`; review your own

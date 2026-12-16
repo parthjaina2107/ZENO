@@ -1486,9 +1486,21 @@ function askAssist(op, values = {}) {
   if (op !== "clear" && $("assist").hasAttribute("aria-busy")) return;
   $("assist").setAttribute("aria-busy", "true");
   $("assistStatus").textContent = "Working…";
+  if (op === "read" || op === "apply") $("assistStatus").textContent =
+    "Switch to the selected text within 4 seconds. Clear session to cancel.";
   send({type:"assist", op, ...values});
 }
 function renderAssist(data) {
+  $("passage").readOnly = false;
+  if (data.clear) {
+    $("passage").value = $("assistPreview").value = $("targetLanguage").value = "";
+    $("applyPreview").hidden = true;
+  }
+  if (data.passage) $("passage").value = data.passage;
+  if (data.preview) {
+    $("assistPreview").value = data.preview;
+    $("applyPreview").hidden = !data.canApply;
+  }
   $("assist").removeAttribute("aria-busy");
   $("assistStatus").textContent = data.error || data.message || "";
   if (data.clear) $("findPassage").reset();
@@ -1505,11 +1517,31 @@ function renderAssist(data) {
       taskElement(hit,"strong",row.path);
       taskElement(hit,"p",row.modified + (row.page ? " · Page " + row.page : ""));
       if (row.excerpt) taskElement(hit,"blockquote",row.excerpt);
+      if (row.excerpt) taskElement(hit,"button","Use excerpt").onclick = () => {
+        if ($("assist").hasAttribute("aria-busy")) return;
+        $("passage").value = row.excerpt;
+        $("passage").oninput();
+        $("passage").focus();
+      };
     }
   }
 }
 if (desktopMode) {
   $("assistClear").onclick = () => askAssist("clear");
+  $("passage").oninput = () => {
+    $("applyPreview").hidden = true;
+    $("assistPreview").value = "";
+  };
+  for (const op of ["read","apply","explain","rewrite","translate"]) {
+    const id = {read:"readSelection",apply:"applyPreview"}[op] || op;
+    $(id).onclick = () => {
+      if ($("assist").hasAttribute("aria-busy")) return;
+      if (op !== "apply") $("passage").oninput();
+      $("applyPreview").hidden = true;
+      $("passage").readOnly = true;
+      askAssist(op, {text:$("passage").value,language:$("targetLanguage").value});
+    };
+  }
   $("assistFolder").onclick = () => askAssist("folder");
   $("findPassage").onsubmit = e => {
     e.preventDefault();

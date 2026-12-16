@@ -4,6 +4,10 @@
 
 ## 0.6.0 preview candidate
 
+- Added local Explain, Rewrite and Translate for pasted text, excerpts
+  and Windows selections. Direct edits require a preview and matching
+  selection. Setup covers Ollama, permissions and copy fallback.
+
 - Added desktop Assist folder search with date filters, paths, matching
   excerpts and PDF page numbers. See [setup](docs/setup.md#06-desktop-assist)
   for optional PDF support and limits. No data migration.

@@ -2,6 +2,19 @@
 
 ## 0.6 desktop Assist
 
+Enable **Local Ollama** and install the local text model described below
+(`ollama pull qwen3:4b` by default). Paste up to 4,000 characters, choose
+**Use excerpt** on a search match, or enable **Screen reading and capture**
+and click **Read selection in 4s**. Switch to the selected text in another
+app within four seconds. Windows PowerShell and UI Automation must be
+available. Password controls and unsupported selections are refused.
+
+Choose **Explain**, **Rewrite** or enter a target language and choose
+**Translate**. Check the preview. Copy it with Ctrl+C, or for supported
+standard Windows Edit controls enable **Keyboard and mouse** and choose
+**Replace original selection in 4s**. Switch back to the same selection.
+Clear session cancels the countdown. Check the edit in the target app.
+
 Enable **Files and folders** under **App access**. In **Assist**, choose
 a permitted folder, enter part of a name or a phrase, or select inclusive
 local modification dates. Press **Search**. For PDF text, source users
