@@ -21,6 +21,7 @@ class ActivityOverlay(QWidget):
     dashboard_requested = Signal()
     intro_finished = Signal()
     activity_requested = Signal()
+    today_requested = Signal()
     quit_requested = Signal()
     approval_decided = Signal(str, bool)
 
@@ -99,7 +100,7 @@ class ActivityOverlay(QWidget):
         header.addWidget(self.status, 1)
         self.reminder_button = QPushButton()
         self.reminder_button.setAccessibleName("Open reminder in Activity")
-        self.reminder_button.clicked.connect(self.activity_requested.emit)
+        self.reminder_button.clicked.connect(self.review_reminder)
         header.addWidget(self.reminder_button)
         self.reminder_button.hide()
         self.playback = None
@@ -390,6 +391,12 @@ class ActivityOverlay(QWidget):
         if self.showing_music():
             width = self.music_size[0]
         return min(width, screen.availableGeometry().width() - 24)
+
+    def review_reminder(self):
+        if self.today_count or (self.next_reminder or {}).get("task"):
+            self.today_requested.emit()
+        else:
+            self.activity_requested.emit()
 
     def set_reminder(self, reminder, count=None):
         import time

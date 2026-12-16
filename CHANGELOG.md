@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Kept the island's View task shortcut linked to Activity when Today has
+  due items. Opening the count shows Today. No setup changes are needed.
+
 - Added spoken task numbers, more ways to ask for today's work and short
   [writing helpers](docs/answer-quality.md). Existing model settings apply.
 

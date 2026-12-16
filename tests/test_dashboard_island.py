@@ -36,6 +36,12 @@ def test_countdown_yields_to_busy_approval(monkeypatch):
         island.set_approval('', '')
         assert 'Today · 2' in island.reminder_button.text()
         assert not island.reminder_button.isHidden()
+        destinations = []
+        island.today_requested.connect(lambda: destinations.append('Today'))
+        island.activity_requested.connect(lambda: destinations.append('Activity'))
+        island.reminder_button.click()
+        island.task_link.click()
+        assert destinations == ['Today', 'Activity']
     finally:
         island.close()
         app.processEvents()
@@ -221,6 +227,7 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         assert js("!document.getElementById('workspace-intro')")
         assert not island.isVisible()
         assert js("document.getElementById('statusText').textContent") == 'Connected'
+        assert js("document.querySelectorAll('#today').length === 1 && !!$('workspaceDate').textContent")
         js("document.querySelector('[data-view=today]').click();true")
         wait_for(lambda: js("!$('today').hidden && $('todaySummary').textContent.includes('due')"))
         js("""$('taskNew').click(); $('todayTitle').value = 'Report <b>1</b>';
@@ -232,6 +239,7 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         js("$('todayMessage').querySelector('button').click();true")
         wait_for(lambda: js("!!$('taskGroups').querySelector('.later')"))
         js("view('preferences'); $('memoryShow').click();true")
+        assert js("$('today').hidden")
         wait_for(lambda: js("$('memoryValue').value === 'Notepad'"))
         js("$('memoryValue').value = 'Word'; $('memorySave').click();true")
         wait_for(lambda: js("$('memoryStatus').textContent.includes('updated')"))

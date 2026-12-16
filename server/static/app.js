@@ -949,7 +949,7 @@ document.addEventListener("keydown", (event) => {
     focusCommand();
   }
 });
-$("today").textContent = new Date().toLocaleDateString(undefined, {
+$("workspaceDate").textContent = new Date().toLocaleDateString(undefined, {
   weekday: "long",
   month: "long",
   day: "numeric",

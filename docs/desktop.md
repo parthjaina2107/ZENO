@@ -18,6 +18,11 @@ uv pip install --python .venv/Scripts/python.exe -r requirements-desktop.txt
 Alternatively, double-click `Start-ZENO.cmd` after installing dependencies. It
 opens the app without a terminal. No automatic startup is enabled.
 
+In the 0.4 source preview, choose **Today** to save a task, set a reminder
+or attach a text note. Select the island's due count to return to that list.
+Use **View task** for the current desktop operation. See the [Today guide](setup.md#today-tasks-in-the-04-source-preview)
+for voice examples, permissions, memory review and upgrade behavior.
+
 The island animates once at launch. On the first dashboard opening, the ZENO
 wordmark moves into the sidebar. Restoring the dashboard is immediate.
 See [opening animations](setup.md#desktop-opening-animations) to skip them.

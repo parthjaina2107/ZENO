@@ -87,6 +87,7 @@ class DesktopApplication(QObject):
         self.hotkey = GlobalHotkey(application, self.toggle)
         self.overlay.dashboard_requested.connect(self.open_dashboard)
         self.overlay.activity_requested.connect(self.open_activity)
+        self.overlay.today_requested.connect(self.open_today)
         self.reminder_timer = QTimer(self)
         self.reminder_timer.setInterval(1000)
         self.reminder_refresh_at = 0.0
@@ -242,11 +243,12 @@ class DesktopApplication(QObject):
         if not self.closing and "error" not in result:
             self.overlay.set_reminder(result.get('reminder'), result.get('count', 0))
 
+    def open_today(self):
+        self.overlay.show_today = True
+        self.open_activity()
+
     def open_activity(self):
-        if self.overlay.today_count or (self.overlay.next_reminder or {}).get("task"):
-            self.overlay.show_today = True
-        else:
-            self.overlay.show_activity = True
+        self.overlay.show_activity = not getattr(self.overlay, "show_today", False)
         self.open_dashboard()
         if self.dashboard and self.dashboard.bridge.connected:
             self.dashboard.bridge.workflow_state()

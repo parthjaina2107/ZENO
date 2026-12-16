@@ -41,6 +41,9 @@ class DesktopEngine:
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
         routing_text = request_body(getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text))
+        personal = task_commands.parse(routing_text)
+        if not personal:
+            self.brain.selected_task = None
         from .workflows import model_check, workflow_actions
         from brain.zeno_brain import BrainResponse
         if routing_text.strip().lower() == "check local model setup":
@@ -56,9 +59,6 @@ class DesktopEngine:
         except ValueError as error:
             emit("outcome", "blocked")
             return str(error)
-        personal = task_commands.parse(routing_text)
-        if not personal:
-            self.brain.selected_task = None
         if (personal or workflow or DRAFT.fullmatch(routing_text) or conversation_text(routing_text) is not None or social_opening(routing_text)
                 or mail_request(routing_text) is not None or folder_request(routing_text)
                 or is_direct_command(routing_text) or ScreenVision.is_vision_query(routing_text)
@@ -84,9 +84,11 @@ class DesktopEngine:
         emit("state", "Thinking")
         mailbox = getattr(self.brain, 'gmail_mailbox', None)
         previous_draft = mailbox.pending if mailbox else None
-        response = (BrainResponse(kind="action", actions=workflow, message=text) if workflow
-                    else await control.wait(self.brain.think(text, task_control=control)) if personal
-                    else await control.wait(self.brain.think(text)))
+        if workflow:
+            response = BrainResponse(kind="action", actions=workflow, message=text)
+        else:
+            options = {"task_control": control} if personal else {}
+            response = await control.wait(self.brain.think(text, **options))
         control.check()
         if getattr(response, 'data', None) and response.data.get('service_error'):
             self.reasoning_unavailable = True

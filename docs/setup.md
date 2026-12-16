@@ -35,6 +35,8 @@ time. The island shows a due count while idle. Click it to review tasks.
 **Done** moves work to Completed. Use **Undo** or **Reopen** to restore it.
 **Delete** asks before permanently removing a task. Completed tasks remain
 local until deleted. Today refreshes while open and never marks alerts read.
+The island's **View task** button still opens Activity for a running
+desktop request, even if you have work due today.
 
 Use **Attach** on an open task to pick a permitted .txt or .md file. Enable
 **Files and folders** and **Notepad** in App access to use **Resume** or
