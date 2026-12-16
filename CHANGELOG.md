@@ -4,6 +4,10 @@
 
 ## 0.4.0 preview candidate
 
+- Verified the unsigned installer built from `f721693` on a fresh Windows
+  runner, including rollback and task retention. The test report adds no
+  configuration or migration steps.
+
 - Recorded [preview checks](docs/preview-04-verification.md) and open manual
   trials. The verification report requires no setup change.
 

@@ -10,8 +10,15 @@ The installer is unsigned. No public release has been published for 0.4.
 - Local Python 3.11 suite with offscreen Qt, isolated profiles and simulated
   providers and OS operations. 685 passed in 115.90 seconds. SpeechRecognition
   imports deprecated aifc and audioop modules.
-- [GitHub Windows run](https://github.com/parthjaina2107/ZENO/actions/runs/49853894371)
-  ran the same suite. See the installer job separately for package validation.
+- Both jobs passed in the [GitHub Windows run](https://github.com/parthjaina2107/ZENO/actions/runs/49853894371)
+  at `16cd462`. The [installer job](https://github.com/parthjaina2107/ZENO/actions/runs/49853894371/job/153620331022)
+  verified the EXE digest, installed program files against Git, the private
+  runtime, dashboard launch, speech model load and a local Qwen response.
+  It simulated dependency failure, upgraded, rolled back to 0.3.1 and
+  reinstalled 0.4. A synthetic task survived. Uninstall kept the profile
+  database and a user note. The test used silent setup on a fresh runner.
+- The EXE downloaded from GitHub matched the local build. SHA-256 was
+  `1f83683a0f5fad1008897a5bdd99ab2ecfb540f19430025280833cb1db26ec95`.
 - Ten English phrases synthesized as Windows WAV files reached the expected
   task commands using local faster-whisper base. No uncertainty flag fired.
   The replay covered adding tomorrow's report, listing tasks, asking about
@@ -43,6 +50,12 @@ writes. A separate replay with permitted temporary folders produced five
 folders and five notes containing the expected text. The ten invalid cases
 stay in the raw denominator. The run cannot establish a comparable
 improvement over the [previous trial](live-evaluation.md).
+
+After the writing changes, a second run of the same prompts used separate
+profile and document folders. The test model timed out repeatedly and was
+stopped during the run. This replay is unsuitable for a model quality
+comparison. The file outputs and stored reminder intervals checked out,
+and cases 25 and 51 produced the requested drafts locally.
 
 ## Checks requiring people and physical hardware
 

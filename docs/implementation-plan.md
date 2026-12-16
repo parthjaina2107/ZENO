@@ -2,7 +2,7 @@
 
 Proposed on 14 December 2026 against `3fcc59e`. Version numbers are planning
 labels. The [Today setup guide](setup.md#today-tasks-in-the-04-source-preview)
-describes the current source build. The 0.3.1 installer predates this work.
+describes the 0.4.0 candidate. The 0.3.1 installer predates this work.
 
 ## 0.4 source progress on 16 December 2026
 
