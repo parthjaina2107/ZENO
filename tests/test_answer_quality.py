@@ -134,3 +134,15 @@ def test_writing_constraints_without_a_provider(query, expected, tmp_path, monke
     response = asyncio.run(ZenoBrain().think(query))
     assert response.message == expected and not response.actions
     model.assert_not_awaited()
+
+
+def test_short_drafts_and_plural_bullets(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "MEMORY_FILE", str(tmp_path / "memory.json"))
+    brain = ZenoBrain()
+    brain.awareness = AwarenessService(EventStore(tmp_path/"events.db"), [])
+    result = asyncio.run(brain.think("Write a reminder to a teammate to submit slides by noon."))
+    assert "submit slides by noon" in result.message and not result.actions
+    assert not brain.awareness.store.get("reminders")
+    assert "decline a weekend shift" in local_answer("Give me a polite refusal for a weekend shift without excuses.")
+    assert len(answer_format("Compare walking and cycling in two bullets.")[1]) == 2
+    assert len(answer_format("Suggest three low-cost ways to organize a desk.")[1]) == 3

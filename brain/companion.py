@@ -115,6 +115,8 @@ def conversation_text(text):
         return match.group(1).strip() or 'I would like to talk.'
     if short_request_email(text) or quick_routine(text):
         return text.strip()
+    if re.match(r"^(?:write|draft) a (?:polite |short )?reminder (?:to|for) ", text, re.I):
+        return text.strip()
     if re.match(r"^remind me (?:how|why|what|where|which|who)\b", text, re.I):
         return text.strip()
     if re.match(r"^(?:write|draft|compose|rewrite|prepare|create)\b", text, re.I) and re.search(

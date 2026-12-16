@@ -4,6 +4,9 @@
 
 ## 0.4.0 preview candidate
 
+- Improved text-only reminder drafts, polite refusals and bullet list
+  formatting. Reviewed setup. These changes use existing language helpers.
+
 - Updated Windows setup to 0.4.0. Quit the desktop and shortcut helper
   before upgrading. Restore previous preview reinstalls 0.3.1 after verifying
   its SHA-256. Tasks are retained but unavailable there. Reinstall 0.4 to
