@@ -35,6 +35,8 @@ class BrainResponse:
 
 
 class ZenoBrain:
+    selected_task = None
+
     def __init__(self, api_key: Optional[str] = None, executor=None):
         self.api_key = api_key or config.GEMINI_API_KEY
         self.assistant_name = config.ASSISTANT_NAME  # "ZENO"
@@ -48,6 +50,7 @@ class ZenoBrain:
         self.pending_folder_location = None
         self.gmail_mailbox = None
         self.awareness = None
+        self.conversation_unavailable = False
         self._init_chat_client()
 
     def _init_chat_client(self):
@@ -119,7 +122,7 @@ class ZenoBrain:
         self.conversation_unavailable = True
         return offline_reply(user_text)
 
-    async def think(self, raw_user_text: str, agent_mode: bool = False) -> BrainResponse:
+    async def think(self, raw_user_text: str, agent_mode: bool = False, *, task_control=None) -> BrainResponse:
         """
         Master cognitive decision pipeline:
         1. Parse persona / wake word
@@ -129,6 +132,7 @@ class ZenoBrain:
         5. Fallback to conversational Q&A & reasoning (Gemini Chat)
         """
         raw_text = raw_user_text.strip()
+        selected, self.selected_task = self.selected_task, None
         if not raw_text:
             return BrainResponse(
                 kind="chat",
@@ -185,6 +189,18 @@ class ZenoBrain:
             return BrainResponse(kind='chat', message=reply,
                                  data={'conversation_only': True, 'service_error': 'unavailable'}
                                  if self.conversation_unavailable else {'conversation_only': True})
+
+        from awareness import task_commands
+        personal = task_commands.parse(clean_text)
+        if personal:
+            if task_control is None:
+                return BrainResponse(kind="chat", message="Personal tasks are available on the native desktop.")
+            self.pending_folder_location = None
+            self.awaiting_clarification = False
+            if self.gmail_mailbox:
+                self.gmail_mailbox.composing = None
+            reply, self.selected_task = await task_control.call(task_commands.execute, personal, selected)
+            return BrainResponse(kind="chat", message=reply)
 
         from .live import lookup, request as live_request
         if self.awareness is None and (

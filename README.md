@@ -2,6 +2,10 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
+**0.4 source preview** · [Keep a local task list](docs/setup.md#today-tasks-in-the-04-source-preview)
+by saying “Add a task to finish the report tomorrow” and “List my tasks”.
+The installer below is still 0.3.1.
+
 **Try voice first in the 0.3.1 preview.** Enable **Microphone** in App access,
 then choose **Talk** on the island or **Talk to ZENO** at the top of the workspace.
 Wait for **Listening**, say “What time is it?” and pause. Typing is optional.

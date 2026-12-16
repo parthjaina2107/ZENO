@@ -7,6 +7,12 @@ configuration before using private content.
 
 ## Data flows
 
+The 0.4 source preview saves personal tasks in the local awareness database.
+Recognized task commands stay out of conversation-model context. Task
+requests and replies can appear in desktop Activity and use the configured
+speech providers. Choose local transcription and playback for private work.
+Phone and CLI sessions cannot use these task commands.
+
 Weather and Sports scores each require App access. For a recognized weather
 lookup, ZENO sends the parsed place name to Open-Meteo geocoding and the
 selected city's coordinates and requested units to Open-Meteo forecast.

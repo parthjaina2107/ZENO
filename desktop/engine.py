@@ -36,6 +36,7 @@ class DesktopEngine:
             self.coding_intent = CodingIntent()
         from brain.companion import conversation_text, social_opening, request_body, CLEAR_REQUESTS, CAPABILITY_REQUESTS
         from awareness.gmail import mail_request
+        from awareness import task_commands
         from brain.folder_intent import folder_request
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
@@ -55,7 +56,10 @@ class DesktopEngine:
         except ValueError as error:
             emit("outcome", "blocked")
             return str(error)
-        if (workflow or DRAFT.fullmatch(routing_text) or conversation_text(routing_text) is not None or social_opening(routing_text)
+        personal = task_commands.parse(routing_text)
+        if not personal:
+            self.brain.selected_task = None
+        if (personal or workflow or DRAFT.fullmatch(routing_text) or conversation_text(routing_text) is not None or social_opening(routing_text)
                 or mail_request(routing_text) is not None or folder_request(routing_text)
                 or is_direct_command(routing_text) or ScreenVision.is_vision_query(routing_text)
                 or (getattr(self.brain, 'gmail_mailbox', None) and self.brain.gmail_mailbox.composing)
@@ -81,6 +85,7 @@ class DesktopEngine:
         mailbox = getattr(self.brain, 'gmail_mailbox', None)
         previous_draft = mailbox.pending if mailbox else None
         response = (BrainResponse(kind="action", actions=workflow, message=text) if workflow
+                    else await control.wait(self.brain.think(text, task_control=control)) if personal
                     else await control.wait(self.brain.think(text)))
         control.check()
         if getattr(response, 'data', None) and response.data.get('service_error'):

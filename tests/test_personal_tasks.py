@@ -50,3 +50,47 @@ def test_locked_database_and_future_version(monkeypatch):
     tasks.store.set('personal_tasks_version', 2)
     with pytest.raises(ValueError, match="Update"):
         Tasks()
+
+
+@pytest.mark.asyncio
+async def test_desktop_task_requests_are_local_and_unambiguous(monkeypatch):
+    from datetime import date, timedelta
+    from unittest.mock import AsyncMock
+    from brain.zeno_brain import ZenoBrain
+    from desktop.engine import DesktopEngine
+    from desktop.control import RunControl
+
+    engine = DesktopEngine.__new__(DesktopEngine)
+    engine.brain = ZenoBrain()
+    reply = AsyncMock(return_value="Only chatting")
+    monkeypatch.setattr(engine.brain, "_generate_conversational_reply", reply)
+
+    async def command(text):
+        return await engine.command(text, RunControl(), None, lambda *_: None)
+
+    text = "Add a task to finish the project report tomorrow. Next step is to check the figures."
+    saved = await command(text)
+    assert "Saved #1 finish the project report" in saved
+    assert str(date.today() + timedelta(days=1)) in saved
+    assert Tasks().items()[0]['step'] == "check the figures"
+    assert "Renamed" in await command("rename task 1 to Report")
+    assert "Saved" in await command("add a task called Report")
+    assert "Which task" in await command("Mark the report done")
+    assert "Which task" in await command("Mark it done")
+    assert "Completed #1" in await command("complete task 1")
+    assert "Reopened #1" in await command("reopen task 1")
+    assert "Completed #1" in await command("mark it done")
+    assert "When is it due" in await command("add a task to proofread by Monday")
+    assert "#2" in await command("list tasks")
+    assert "native desktop" in (await engine.brain.think("list tasks")).message
+    assert "native desktop" in (await engine.brain.think("complete task 2")).message
+    assert not engine.brain.memory.get_recent_history()
+    reply.assert_not_called()
+    assert await command("Chat: add a task to order coffee") == "Only chatting"
+    assert len(Tasks().items()) == 1
+
+
+def test_task_commands_preserve_agent_and_checklist():
+    from awareness.task_commands import parse
+    for value in ("task: open Notepad", "create a checklist called Trip", "set an alarm at 7 AM"):
+        assert parse(value) is None

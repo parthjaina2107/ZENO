@@ -8,6 +8,15 @@ model or background monitoring is required. Quit ZENO before backing up
 the database. Earlier builds ignore the table and cannot display these tasks.
 The published 0.3.1 installer does not include Today.
 
+In the Windows desktop workspace, type or say “Add a task to finish the
+project report tomorrow. Next step is to check the figures.” Use today,
+tomorrow or YYYY-MM-DD. A date alone does not schedule an alert. Try
+“List tasks”, “Rename task 1 to Report”, “Mark the report done”, “Show
+completed tasks” and “Reopen task 1”. Use the number shown in your list.
+When a single task was just selected, “Mark it done” also works. Replies
+list up to three matches. Just talk stays conversational. The separate
+`task:` prefix still requests agent execution.
+
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
 ## Live answers from source

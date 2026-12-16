@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added desktop voice and text commands to save, list, rename, complete and
+  reopen tasks. [Examples](docs/setup.md#today-tasks-in-the-04-source-preview)
+  use the existing speech settings.
+
 - Added local, versioned [task storage](docs/setup.md#today-tasks-in-the-04-source-preview)
   alongside existing reminders. No manual migration or new dependency is needed.
 
