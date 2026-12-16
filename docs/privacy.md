@@ -17,6 +17,12 @@ task. Resume uses a reviewed Notepad launch. Paths can appear in Activity
 and action logs. Detaching removes the active reference, leaving the note
 and previously recorded history intact.
 
+The desktop memory reviewer reads saved facts and preferences on request.
+Deleting an entry removes it from the active saved profile. Earlier messages,
+logs, backups and provider copies are unaffected. Clear the conversation
+separately to remove recent in-session context. The memory writer no longer
+logs fact keys or values when saving them.
+
 Weather and Sports scores each require App access. For a recognized weather
 lookup, ZENO sends the parsed place name to Open-Meteo geocoding and the
 selected city's coordinates and requested units to Open-Meteo forecast.

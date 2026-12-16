@@ -25,3 +25,18 @@
   <button id="routineDelete" type="button">Delete saved routine</button>
   <p id="routineStatus" role="status"></p>
 </section>
+
+
+<section class="settings glass workflow-settings">
+  <h2>Saved memories</h2>
+  <p>Facts may be included in prompts to your configured AI provider. Preferences shape replies. Editing a memory leaves earlier conversations and logs unchanged.</p>
+  <button id="memoryShow">Review saved memories</button>
+  <div id="memoryEditor" hidden>
+    <label>Saved entry<select id="memoryKey"></select></label>
+    <label>Value<textarea rows="3" id="memoryValue" maxlength="2000"></textarea></label>
+    <button id="memorySave">Save changes</button>
+    <button id="memoryDelete">Delete</button>
+    <button id="memoryHide">Hide</button>
+  </div>
+  <p role="status" id="memoryStatus"></p>
+</section>

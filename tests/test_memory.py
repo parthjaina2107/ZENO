@@ -47,3 +47,27 @@ def test_atomic_memory_write_no_corruption_on_crash(tmp_path):
     # Original file must be unchanged
     data_after = json.loads(mem_file.read_text(encoding="utf-8"))
     assert data_after["facts"]["pet"] == "cat"
+
+
+def test_exact_review_and_failed_edits(tmp_path, caplog):
+    import logging
+    import pytest
+    caplog.set_level(logging.INFO)
+    path = tmp_path / "mem.json"
+    memory = ZenoMemory(str(path))
+    memory.remember_fact("office color", "private-value")
+    assert "private-value" not in caplog.text
+    assert not memory.forget_fact("color")
+    edit = dict(op="edit", category="facts", key="office_color", previous="private-value", value="blue")
+    memory.review(edit)
+    with pytest.raises(ValueError, match="changed"):
+        memory.review(edit)
+    with patch("brain.memory.os.replace", side_effect=OSError("full")):
+        with pytest.raises(ValueError, match="saved"):
+            memory.review(dict(edit, op="delete", previous="blue"))
+    assert memory.recall_fact("office color") == "blue"
+    assert ZenoMemory(str(path)).recall_fact("office color") == "blue"
+    path.write_text("broken")
+    with pytest.raises(ValueError, match="read"):
+        ZenoMemory(str(path)).review({})
+    assert path.read_text() == "broken"

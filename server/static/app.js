@@ -114,6 +114,7 @@ function renderAccess(items) {
   $("accessStatus").textContent = "";
 }
 function view(name) {
+  if (desktopMode && name !== "preferences") clearMemoryPanel();
   if (desktopMode && name === "today") send({type: "today"});
   if (desktopMode && ["preferences", "activity"].includes(name)) send({type: "workflows"});
   if (desktopMode && name === "access") send({type: "app_access"});
@@ -271,6 +272,9 @@ function assistantPhase(state) {
 }
 function handle(data) {
   switch (data.type) {
+    case "memory_review":
+      if (desktopMode && !$("preferences").hidden) renderMemoryPanel(data);
+      break;
     case "today":
       if (desktopMode) renderToday(data);
       break;
@@ -1332,4 +1336,52 @@ if (desktopMode) {
   setInterval(() => {
     if (!document.hidden && !$("today").hidden && ready) taskRequest("list");
   }, 15000);
+}
+
+
+let memoryItems = [];
+function clearMemoryPanel() {
+  memoryItems = [];
+  $("memoryEditor").hidden = true;
+  $("memoryValue").value = "";
+  $("memoryKey").replaceChildren();
+  $("memoryStatus").textContent = "";
+}
+function selectMemory() {
+  $("memoryValue").value = memoryItems[$("memoryKey").selectedIndex]?.value || "";
+  $("memoryDelete").textContent = "Delete";
+}
+function renderMemoryPanel(data) {
+  if (data.error) {
+    $("memoryStatus").textContent = data.error;
+    return;
+  }
+  const old = memoryItems[$("memoryKey").selectedIndex];
+  clearMemoryPanel();
+  memoryItems = data.items;
+  for (const item of memoryItems) {
+    const group = item.category === "facts" ? "Fact" : "Preference";
+    $("memoryKey").add(new Option(group + " · " + item.key));
+  }
+  const index = memoryItems.findIndex(i => i.category === old?.category && i.key === old.key);
+  if (index >= 0) $("memoryKey").selectedIndex = index;
+  $("memoryEditor").hidden = !memoryItems.length;
+  selectMemory();
+  $("memoryStatus").textContent = !memoryItems.length ? "No saved facts or preferences." :
+    data.op === "list" ? "Choose a saved entry." : "Saved memories updated.";
+}
+if (desktopMode) {
+  $("memoryShow").onclick = () => send({type:"review_memory"});
+  $("memoryHide").onclick = clearMemoryPanel;
+  $("memoryKey").onchange = selectMemory;
+  function changeMemory(op) {
+    const item = memoryItems[$("memoryKey").selectedIndex];
+    if (item) send({type:"review_memory", op, key:item.key, category:item.category,
+      previous:item.value, value:$("memoryValue").value});
+  }
+  $("memorySave").onclick = () => changeMemory("edit");
+  $("memoryDelete").onclick = () => {
+    if ($("memoryDelete").textContent === "Delete") $("memoryDelete").textContent = "Confirm deletion";
+    else changeMemory("delete");
+  };
 }

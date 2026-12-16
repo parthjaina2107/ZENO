@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a saved-memory editor under desktop Preferences. Forget requests now
+  require an exact key. The memory file format and setup are unchanged.
+
 - Added [Resume](docs/setup.md#today-tasks-in-the-04-source-preview) for
   pinned text and Markdown notes. Uses existing file and Notepad permissions.
 

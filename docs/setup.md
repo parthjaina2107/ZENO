@@ -39,6 +39,12 @@ note needs to be attached again. Opening a note leaves the task open.
 Without a note, Resume reads the saved next step. Detach and Delete leave
 the file untouched.
 
+In **Preferences → Saved memories**, choose **Review saved memories**.
+Select a fact or preference, edit its value and save, or choose Delete
+and confirm. Use Hide to clear the panel. “Forget my …” requires the exact
+saved key. These controls use the existing memory file. Close other ZENO
+sessions before editing so an older session cannot overwrite your changes.
+
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
 ## Live answers from source

@@ -179,7 +179,11 @@ def test_bridge_rejects_stale_approvals_and_busy_commands():
         island.close()
 
 
-def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch):
+def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_path):
+    from config import config
+    from brain.memory import ZenoMemory
+    monkeypatch.setattr(config, 'MEMORY_FILE', str(tmp_path / 'memory.json'))
+    ZenoMemory().remember_fact("editor", "Notepad")
     monkeypatch.setattr("desktop.dashboard.system_reduces_motion", lambda: False)
     app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
@@ -227,6 +231,14 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch):
         wait_for(lambda: js("!!$('taskGroups').querySelector('.completed')"))
         js("$('todayMessage').querySelector('button').click();true")
         wait_for(lambda: js("!!$('taskGroups').querySelector('.later')"))
+        js("view('preferences'); $('memoryShow').click();true")
+        wait_for(lambda: js("$('memoryValue').value === 'Notepad'"))
+        js("$('memoryValue').value = 'Word'; $('memorySave').click();true")
+        wait_for(lambda: js("$('memoryStatus').textContent.includes('updated')"))
+        assert ZenoMemory().recall_fact("editor") == "Word"
+        js("$('memoryDelete').click();$('memoryDelete').click();true")
+        wait_for(lambda: js("$('memoryEditor').hidden && !$('memoryValue').value"))
+        assert ZenoMemory().get_all_facts() == {}
         js("view('workspace');true")
         import app_access
         quits = []

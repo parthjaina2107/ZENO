@@ -205,6 +205,7 @@ class DesktopApplication(QObject):
                 dashboard.bridge.quit_requested.connect(self.request_quit)
                 dashboard.bridge.capture_changed.connect(self.set_capture)
                 dashboard.bridge.task_changed.connect(self.update_today)
+                dashboard.bridge.controller = self.controller
                 dashboard.setWindowIcon(app_icon())
                 self.dashboard = dashboard
             except Exception:

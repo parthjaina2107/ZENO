@@ -88,6 +88,7 @@ class DashboardBridge(QObject):
         super().__init__(island)
         self.island = island
         self.connected = False
+        self.controller = None
         from .today import TodayWorker
         self.today_worker = TodayWorker(self)
         self.today_worker.finished.connect(self.today_result)
@@ -139,6 +140,19 @@ class DashboardBridge(QObject):
             self.workflow_state()
             for event in getattr(island, 'recent_events', []):
                 self.publish(event)
+        elif kind == "review_memory" and self.connected:
+            from brain.memory import ZenoMemory
+            if island.busy or (self.controller and self.controller.busy):
+                self.publish(dict(type="memory_review", error="Wait for the current request to finish."))
+                return
+            try:
+                profile = ZenoMemory()
+                items = profile.review(data)
+                if self.controller and self.controller.engine:
+                    self.controller.engine.brain.memory.long_term_data = profile.long_term_data
+                self.publish(dict(type="memory_review", items=items, op=data.get("op", "list")))
+            except (ValueError, OSError) as exc:
+                self.publish(dict(type="memory_review", error=str(exc)))
         elif kind == 'today' and self.connected:
             if data.get("op") == "attach":
                 from PySide6.QtWidgets import QFileDialog
