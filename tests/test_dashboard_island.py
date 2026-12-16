@@ -233,6 +233,7 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         js("""renderAssist({rows:[{path:'invoice.txt',modified:'2026-12-16',excerpt:'<b>Paid</b>'}]});
               $('fileHits').querySelector('button').click();true""")
         assert js("$('passage').value === '<b>Paid</b>' && !$('fileHits').querySelector('b')")
+        assert js("!$('assist').hasAttribute('aria-busy') && !!$('fileHits').querySelector('button[type=button]')")
         js("document.querySelector('[data-view=today]').click();true")
         wait_for(lambda: js("!$('passage').value && !$('fileHits').textContent"))
         wait_for(lambda: js("!$('today').hidden && $('todaySummary').textContent.includes('due')"))

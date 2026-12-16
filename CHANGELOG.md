@@ -4,6 +4,9 @@
 
 ## 0.6.0 preview candidate
 
+- Fixed **Use excerpt** submitting a second search and blocking an
+  immediate rewrite. Reviewed setup. No installation steps changed.
+
 - Updated Windows preview setup to 0.6.0. Quit ZENO and its shortcut
   helper before installing. Restore previous preview targets 0.5.0,
   which uses the same profile and has no Assist panel.

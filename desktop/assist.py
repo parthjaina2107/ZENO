@@ -85,7 +85,11 @@ class Assist(QObject):
             except Exception:
                 result = dict(error="Could not complete this request. Check the source and App access.")
             if self.epoch == epoch:
-                self.finished.emit(epoch, result)
+                try:
+                    self.finished.emit(epoch, result)
+                except RuntimeError:
+                    # The dashboard can be destroyed during application exit.
+                    return
         Thread(target=worker, daemon=True).start()
 
     @Slot(int, dict)

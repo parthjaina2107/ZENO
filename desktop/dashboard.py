@@ -337,6 +337,7 @@ class DashboardWindow(QWebEngineView):
         event.ignore()
 
     def shutdown(self, finished):
+        self.bridge.assist.reset()
         self.hide()
         # WebEngine needs its event loop while destroying the page and its profile.
         # Defer destruction until the Exit button's WebChannel callback returns.

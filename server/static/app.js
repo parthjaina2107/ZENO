@@ -1522,12 +1522,16 @@ function renderAssist(data) {
       taskElement(hit,"strong",row.path);
       taskElement(hit,"p",row.modified + (row.page ? " · Page " + row.page : ""));
       if (row.excerpt) taskElement(hit,"blockquote",row.excerpt);
-      if (row.excerpt) taskElement(hit,"button","Use excerpt").onclick = () => {
-        if ($("assist").hasAttribute("aria-busy")) return;
-        $("passage").value = row.excerpt;
-        $("passage").oninput();
-        $("passage").focus();
-      };
+      if (row.excerpt) {
+        const use = taskElement(hit,"button","Use excerpt");
+        use.type = "button";
+        use.onclick = () => {
+          if ($("assist").hasAttribute("aria-busy")) return;
+          $("passage").value = row.excerpt;
+          $("passage").oninput();
+          $("passage").focus();
+        };
+      }
     }
   }
 }
