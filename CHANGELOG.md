@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added local, versioned [task storage](docs/setup.md#today-tasks-in-the-04-source-preview)
+  alongside existing reminders. No manual migration or new dependency is needed.
+
 - Added an [implementation plan](docs/implementation-plan.md) for everyday
   assistance. Reviewed the setup guide. This proposal changes no runtime
   behavior, dependencies, permissions or stored data, so setup stays the same.

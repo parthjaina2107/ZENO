@@ -1,0 +1,86 @@
+"""Personal work items. No background polling, planner context or account needed."""
+from contextlib import contextmanager
+from datetime import date
+import time
+
+from config import config
+from .store import EventStore
+
+
+def clean(value, size, label):
+    if not isinstance(value, str) or len(value.strip()) > size or '\x00' in value:
+        raise ValueError(f"Use up to {size} characters for {label}.")
+    return " ".join(value.split())
+
+
+def fields(title, due=None, step=""):
+    title = clean(title, 200, "the title")
+    if not title:
+        raise ValueError("Give the task a title.")
+    if due is not None:
+        try:
+            due = date.fromisoformat(due).isoformat()
+        except (TypeError, ValueError):
+            raise ValueError("Use a valid date like 2026-12-18.") from None
+    return dict(title=title, due=due, step=clean(step, 500, "the next step"))
+
+
+class Tasks:
+    def __init__(self, store=None):
+        self.store = store or EventStore(config.DATA_DIR / "awareness.sqlite3")
+        with self.write() as db:
+            version = db.execute("SELECT value FROM state WHERE key='personal_tasks_version'").fetchone()
+            if not version:
+                db.execute("""CREATE TABLE personal_tasks (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, due TEXT,
+                    step TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0,
+                    revision INTEGER NOT NULL DEFAULT 1, created REAL NOT NULL, updated REAL NOT NULL,
+                    note TEXT, identity TEXT, remind_at REAL, occurrence TEXT UNIQUE, announced REAL)""")
+                db.execute("INSERT INTO state VALUES ('personal_tasks_version', '1')")
+            elif version[0] != '1':
+                raise ValueError("Update ZENO to open this task list.")
+
+    @contextmanager
+    def write(self):
+        with self.store.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            yield db
+
+    def add(self, title, due=None, step=""):
+        data = fields(title, due, step)
+        data['now'] = time.time()
+        with self.write() as db:
+            task_id = db.execute("""INSERT INTO personal_tasks(title,due,step,created,updated)
+                VALUES (:title,:due,:step,:now,:now)""", data).lastrowid
+            return self.read(db, task_id)
+
+    @staticmethod
+    def read(db, task_id, revision=None):
+        row = db.execute("SELECT * FROM personal_tasks WHERE id=?", (task_id,)).fetchone()
+        if not row or (revision is not None and revision != row['revision']):
+            raise ValueError("This task changed or is unavailable. Refresh the list and try again.")
+        return dict(row)
+
+    def items(self, done=False):
+        with self.store.connect() as db:
+            rows = db.execute("""SELECT * FROM personal_tasks WHERE done=?
+                ORDER BY due IS NULL, due, remind_at IS NULL, remind_at, id""", (done,))
+            return [dict(r) for r in rows]
+
+    def change(self, task_id, revision, operation, **data):
+        with self.write() as db:
+            task = self.read(db, task_id, revision)
+            if operation == "delete":
+                db.execute("DELETE FROM personal_tasks WHERE id=?", (task_id,))
+                return None
+            if operation in ("done", "reopen"):
+                task.update(done=int(operation == "done"), remind_at=None, occurrence=None, announced=None)
+            elif operation == "edit":
+                task.update(fields(data['title'], data.get('due'), data.get('step', '')))
+            else:
+                raise ValueError("Unknown task operation.")
+            task["updated"] = time.time()
+            db.execute("""UPDATE personal_tasks SET title=:title, due=:due, step=:step,
+                done=:done, updated=:updated, revision=revision+1, note=:note, identity=:identity,
+                remind_at=:remind_at, occurrence=:occurrence, announced=:announced WHERE id=:id""", task)
+            return self.read(db, task_id)

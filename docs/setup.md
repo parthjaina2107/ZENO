@@ -1,5 +1,13 @@
 # Windows setup guide
 
+## Today tasks in the 0.4 source preview
+
+Personal tasks use a versioned table in `awareness.sqlite3` under the active
+ZENO data directory. It is created on first use. No account, extra dependency,
+model or background monitoring is required. Quit ZENO before backing up
+the database. Earlier builds ignore the table and cannot display these tasks.
+The published 0.3.1 installer does not include Today.
+
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
 ## Live answers from source
