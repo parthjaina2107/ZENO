@@ -20,6 +20,12 @@ Turn off the source in App access, quit ZENO and run
 Gmail compose access for the latter. Revoke Google access separately.
 The previous preview ignores the new switches and calendar token.
 
+Say or type “Morning briefing”, “Plan my day around my meetings” or
+“Evening review” in desktop command mode. The first two check enabled
+sources on demand and propose up to three 30-minute blocks between 09:00
+and 18:00 PC time for overdue and due tasks. Only the primary calendar is
+checked. No events are written. Evening review uses local tasks only.
+
 ## Today tasks in the 0.4 source preview
 
 Personal tasks use a versioned table in `awareness.sqlite3` under the active

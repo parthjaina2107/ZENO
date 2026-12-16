@@ -12,6 +12,11 @@ Calendar uses a separate Windows user-encrypted token in
 read-only event access. [Account setup and removal](setup.md#05-day-planner-accounts)
 also cover Gmail.
 
+Day planning fetches primary event times, IDs, titles and availability.
+Gmail follow-ups use unread inbox metadata only. ZENO keeps the results
+in session memory. Briefing replies can appear in Activity and use the
+selected speech provider. No calendar or email content enters AI planning.
+
 The 0.4 source preview saves personal tasks in the local awareness database.
 Recognized task commands stay out of conversation-model context. Task
 requests and replies can appear in desktop Activity and use the configured

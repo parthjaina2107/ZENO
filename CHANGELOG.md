@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added on-demand desktop day plans, morning briefings and evening reviews.
+  [Planner setup](docs/setup.md#05-day-planner-accounts) explains optional sources.
+
 - Added [separate Calendar consent and optional Gmail follow-ups](docs/setup.md#05-day-planner-accounts)
   and local Google disconnection. Existing credentials and switches are preserved.
 

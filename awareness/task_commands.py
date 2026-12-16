@@ -33,6 +33,11 @@ COMMANDS = {
 def parse(text):
     text = text.strip().rstrip(".!?")
     query = text.casefold().replace("’", "'")
+    modes = {"plan my day": "plan", "plan my day around my meetings": "plan",
+             "morning briefing": "morning", "give me my morning briefing": "morning",
+             "evening review": "evening", "what's left today": "evening"}
+    if query in modes:
+        return "brief", [modes[query]]
     if query in LIST:
         return "list", [query]
     # Convert only an explicit spoken task ID. Preserve numbers in titles.
@@ -94,6 +99,9 @@ def select(items, value, selected):
 def execute(command, selected=None):
     op, args = command
     try:
+        if op == "brief":
+            from .day_plan import briefing
+            return briefing(args[0]), None
         tasks = Tasks()
         if op == "list":
             snapshot = tasks.today()
