@@ -18,6 +18,23 @@ from desktop.dashboard import DashboardWindow, DashboardBridge, dashboard_html, 
 from desktop.overlay import ActivityOverlay
 
 
+def test_countdown_yields_to_busy_approval(monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(time, 'time', lambda: 1000)
+    island = ActivityOverlay()
+    try:
+        island.set_reminder({'due': 1090, 'text': 'review figures'})
+        assert '1:30' in island.reminder_button.text()
+        island.busy = True
+        island.set_approval('open', 'Open report?')
+        assert island.reminder_button.isHidden()
+        assert not island.approval_row.isHidden()
+        assert island.allow.isEnabled() and island.deny.isEnabled()
+    finally:
+        island.close()
+        app.processEvents()
+
+
 @pytest.mark.skipif(sys.platform != 'win32', reason='Windows window visibility')
 @pytest.mark.parametrize('minimized', [False, True])
 def test_relaunch_restores_only_the_lock_owners_dashboard(monkeypatch, minimized):

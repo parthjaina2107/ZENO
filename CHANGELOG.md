@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added an [implementation plan](docs/implementation-plan.md) for everyday
+  assistance. Reviewed the setup guide. This proposal changes no runtime
+  behavior, dependencies, permissions or stored data, so setup stays the same.
+
 ## 0.3.1-preview
 
 - Updated the Windows installer and download links. Restore previous preview
