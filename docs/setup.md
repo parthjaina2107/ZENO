@@ -168,7 +168,7 @@ does not create a Windows Clock alarm.
 
 These additions are in 0.3.0-preview. Quit ZENO before updating, then run
 the new installer or restart the updated source. Existing settings apply.
-**Restore previous preview** in 0.5.0 targets 0.4.0. It does not undo changes
+**Restore previous preview** in 0.6.0 targets 0.5.0. It does not undo changes
 made by commands or remove documents created with the new version.
 
 Speak or type “What is 18 percent of 850?”, “Split 750 between 3 people”,
@@ -206,7 +206,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.5/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.6/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).
@@ -984,4 +984,4 @@ before sending.
 - In **Preferences → Routines**, name a routine and enter one command per line. Examples include “open Notepad”, “open https://github.com”, “open folder Documents” and “open note Documents/Notes.txt”. Save and run it there or say “run routine” followed by its name. A routine named “Start work” also responds to that phrase. Each step uses normal permissions and approvals.
 - Pending reminders show a countdown on the island while ZENO is running. Click it for the reminder in Activity. Use **View task** for the current request. An approval stays expanded until answered or expired.
 - Saved rules, routine definitions, setup status and cleanup recovery paths live in desktop-workflows.sqlite3 in the ZENO data folder. Activity conversations are session-only.
-- To update, quit ZENO and run the newer EXE. To roll back this preview, quit ZENO and choose **ZENO → Restore previous preview** in Start. The shortcut downloads and checks the previous installer before opening its wizard. Both versions use the same user profile. The older preview ignores the new workflow settings.
+- To update, quit ZENO and run the newer EXE. To roll back this preview, quit ZENO and choose **ZENO → Restore previous preview** in Start. The shortcut downloads and checks the previous installer before opening its wizard. Both versions use the same user profile. Assist is unavailable after rollback.

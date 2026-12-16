@@ -1,8 +1,8 @@
 # Reinstall the preceding verified preview over this per-user installation.
 param([switch]$Unattended)
 $ErrorActionPreference = 'Stop'
-$url = 'https://raw.githubusercontent.com/parthjaina2107/ZENO/16cd46273edf569c8fd29604cb52bf39d0aed7fe/installers/ZENO-Setup-x64.exe'
-$expected = '1f83683a0f5fad1008897a5bdd99ab2ecfb540f19430025280833cb1db26ec95'
+$url = 'https://raw.githubusercontent.com/parthjaina2107/ZENO/491ee02c7b91f80e9b92e6932e9e627cd41370e9/installers/ZENO-Setup-x64.exe'
+$expected = '72996fb1d86509ccdd90d8124a38ab0473d4098402bab82ea5b466df2a3620fa'
 $file = Join-Path $env:TEMP ('ZENO-previous-' + [guid]::NewGuid() + '.exe')
 try {
     Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $file
