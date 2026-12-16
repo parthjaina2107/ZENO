@@ -1,8 +1,39 @@
 # ZENO Desktop implementation plan
 
 Proposed on 14 December 2026 against `3fcc59e`. Version numbers are planning
-labels. The work below is pending. See the [setup guide](setup.md) for
-features available today.
+labels. The [Today setup guide](setup.md#today-tasks-in-the-04-source-preview)
+describes the current source build. The 0.3.1 installer predates this work.
+
+## 0.4 source progress on 16 December 2026
+
+| Checkpoint | Source evidence |
+| --- | --- |
+| Existing reminder and approval behavior | `82e8cc3` added restart, acknowledgement and countdown tests. |
+| Local tasks and offline commands | `fd93f55` and `8d1d7f7` added versioned storage and desktop command handling. |
+| Alerts and Today | `7d2ed3a` and `6beaa91` added task reminders, the dashboard and an island count. |
+| Resume and memory | `d3ec134` and `5df63a4` added approved note opening and exact-key memory review. |
+| Request handling and navigation | `b17c016` and `ac8ffe1` added spoken IDs, writing regressions, a two-session test and separate island shortcuts. |
+
+On `ac8ffe1`, the local Windows suite passed 684 tests with two
+SpeechRecognition deprecation warnings for aifc and audioop. The run used
+temporary profiles, offscreen Qt and disabled background awareness by default.
+The [report scenario](../tests/test_personal_tasks.py) uses a simulated
+clock, two desktop engines and a mock Notepad launch. The [dashboard
+test](../tests/test_dashboard_island.py) uses Qt WebEngine to exercise task
+creation, completion, Undo, memory editing and deletion.
+
+The first implementation keeps each task's reminder occurrence on the
+task itself so private titles stay out of shared briefings. Ordinary
+alarms retain their existing storage format. **Resume** currently supports
+text and Markdown notes. **Reopen** leaves the previous alarm off and
+offers **Remind** to schedule another. Unsupported dates require repeating
+the request with a specific date.
+
+Still pending are the manual baseline and five-person pilot, a fresh
+120-request evaluation, recorded and physical voice trials, real sleep and
+wake delivery, and installation, rollback and upgrade trials. The offline
+suite provides no evidence of live provider or hardware performance.
+The later milestones remain proposals.
 
 ## First outcome — pick up unfinished work
 
