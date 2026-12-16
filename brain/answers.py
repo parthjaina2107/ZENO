@@ -56,6 +56,9 @@ def direct_question(text):
 
 def local_answer(text):
     value = text.strip().rstrip(" .?!")
+    if re.fullmatch(r"(?:what(?:'s| is) a polite way to|how (?:do|can) i politely) decline "
+                    r"(?:an |the )?invitation without (?:giving (?:a|any) reason|explaining why)", value, re.I):
+        return "Thank you for inviting me. I’m sorry I can’t make it, and I hope you have a lovely time."
     synonyms = re.fullmatch(
         r'(?:give me |suggest |list )?(one|two|three|four|[1-4]) (?:alternatives? to|synonyms? for) '
         r'["“\x27]?very ([a-z]+)["”\x27]?', value, re.I)
@@ -83,8 +86,9 @@ def local_answer(text):
     if apology and not re.search(r"\b(?:and|also|include|mention|with|but|without|add)\b", apology[1], re.I):
         return f"I'm sorry for {apology[1]}."
     # A short extractive summary avoids dropping a qualifier shared by several actions.
-    summary = re.fullmatch(r"(?:write|give me) (?:two|2) bullet points summarizing (?:this|the) note: "
-                           r"([^.!?]{1,100})\. ([^.!?]{1,100})\. (Both [^.!?]{1,80})\.?", text, re.I)
+    summary = re.fullmatch(r"(?:(?:write|give me) (?:two|2) bullet points summarizing (?:this|the) note|"
+                           r"summari[sz]e (?:this|the) note in (?:two|2) bullet points):\s+"
+                           r"([^.!?\n]{1,100})\.\s+([^.!?\n]{1,100})\.\s+(Both [^.!?\n]{1,80})\.?", text, re.I)
     if summary:
         return f"- {summary[1]}.\n- {summary[2]}. {summary[3]}."
     order = re.fullmatch(r"(?:which|what) (?:word )?(?:comes|goes) first "

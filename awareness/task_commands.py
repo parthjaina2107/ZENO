@@ -1,16 +1,23 @@
 """Explicit personal task commands, separate from 'task:' agent requests."""
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 import time
 import re
 import sqlite3
 
 from .tasks import Tasks
-from .reminders import parse as parse_time
+from .reminders import NUMBERS, parse as parse_time
 from config import config
 
-LIST = {"show my tasks", "list tasks", "list my tasks", "what are my tasks", "show tasks",
-        "show completed tasks", "show today", "what should i work on today", "what's due today"}
-ADD = r"(?:add|create) (?:a |an? new )?(?:task|to-do)\b\s*(?:to |called |named |: *)?(.*)"
+TODAY = {"show today", "what should i work on today", "what's due today", "what is due today",
+         "what do i need to do today", "show today's tasks", "what are my tasks for today",
+         "show my tasks for today", "list today's tasks"}
+LIST = TODAY | {"show my tasks", "list tasks", "list my tasks", "what are my tasks", "show tasks",
+                "show completed tasks", "show my to-do list", "show my to do list"}
+ADD = r"(?:add|create) (?:a |a new |new )?(?:task|to[- ]do)\b\s*(?:to |called |named |: *)?(.*)"
+SPOKEN_ID = re.compile(r"^((?:resume|rename|complete|reopen|mark|snooze|remind me about|dismiss reminder for) "
+                       r"(?:the |my )?task )(?:number )?(" +
+                       "|".join(sorted((key for key in NUMBERS if key not in {"a", "an"}),
+                                       key=len, reverse=True)).replace(" ", "[- ]") + r")\b", re.I)
 COMMANDS = {
     "resume": r"resume (?:the |my )?task (.+)",
     "schedule": r"remind me about task #?(\d+) (.+)",
@@ -25,8 +32,11 @@ COMMANDS = {
 
 def parse(text):
     text = text.strip().rstrip(".!?")
-    if text.casefold() in LIST:
-        return "list", [text.casefold()]
+    query = text.casefold().replace("’", "'")
+    if query in LIST:
+        return "list", [query]
+    # Convert only an explicit spoken task ID. Preserve numbers in titles.
+    text = SPOKEN_ID.sub(lambda m: m[1] + str(NUMBERS[m[2].casefold().replace("-", " ")]), text)
     for op, pattern in COMMANDS.items():
         match = re.fullmatch(pattern, text, re.I | re.S)
         if match:
@@ -40,8 +50,9 @@ def details(value):
     due = None
     if match:
         when = match[1].lower()
-        due = {"today": date.today().isoformat(),
-               "tomorrow": (date.today() + timedelta(days=1)).isoformat()}.get(when, when)
+        today = datetime.fromtimestamp(time.time()).date()
+        due = {"today": today.isoformat(),
+               "tomorrow": (today + timedelta(days=1)).isoformat()}.get(when, when)
         title = title[:match.start()].strip()
     elif re.search(r"\b(?:due |by (?:next |\d)|tomorrow at |today at |next (?:week|month)|"
                    r"(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\d{1,2}/\d{1,2})", title, re.I):
@@ -87,7 +98,7 @@ def execute(command, selected=None):
         if op == "list":
             snapshot = tasks.today()
             groups = snapshot["groups"]
-            today = args[0] in {"show today", "what should i work on today", "what's due today"}
+            today = args[0] in TODAY
             items = groups["Overdue"] + groups["Today"]
             if not today:
                 items += groups["Later"]
@@ -96,7 +107,8 @@ def execute(command, selected=None):
             lines = [describe(item) for item in items]
             if today:
                 lines.extend(f"{r['text']} at {datetime.fromtimestamp(r['due']):%H:%M}"
-                             for r in snapshot["reminders"] if datetime.fromtimestamp(r["due"]).date() == date.today())
+                             for r in snapshot["reminders"] if datetime.fromtimestamp(r["due"]).date()
+                             == datetime.fromtimestamp(time.time()).date())
             if not lines:
                 return "There are no matching tasks.", None
             reply = ". ".join(lines[:3])

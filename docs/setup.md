@@ -17,6 +17,10 @@ When a single task was just selected, “Mark it done” also works. Replies
 list up to three matches. Just talk stays conversational. The separate
 `task:` prefix still requests agent execution.
 
+Short spoken numbers work too. Try “Resume task one”, “Complete task two”
+or “What do I need to do today?” Use a numeric ID if the task title itself
+starts with a number.
+
 Ask “What should I work on today?” for overdue and current work. Try
 “Remind me about task 1 tomorrow at 9 AM”, “Snooze task 1” (ten minutes)
 or “Dismiss reminder for task 1”. Each task supports one reminder. A new

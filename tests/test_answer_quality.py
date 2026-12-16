@@ -118,3 +118,19 @@ def test_alarm_delivery(monkeypatch, tmp_path):
     assert not source.collect_reminders()
     assert "Alarm" in service.next_announcement(desktop=True)
     assert not store.get("reminders", [])
+
+
+@pytest.mark.parametrize("query,expected", [
+    ("Write a one-sentence apology for arriving late. Text only.", "I'm sorry for arriving late."),
+    ("Summarize this note in two bullet points: Arun ordered chairs. Noor reserved the hall. Both are due by noon.",
+     "- Arun ordered chairs.\n- Noor reserved the hall. Both are due by noon."),
+    ("What's a polite way to decline an invitation without giving a reason?",
+     "Thank you for inviting me. I’m sorry I can’t make it, and I hope you have a lovely time."),
+])
+def test_writing_constraints_without_a_provider(query, expected, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "MEMORY_FILE", str(tmp_path / "memory.json"))
+    model = AsyncMock(side_effect=AssertionError("Unexpected provider"))
+    monkeypatch.setattr("brain.zeno_brain.call_gemini_with_fallback", model)
+    response = asyncio.run(ZenoBrain().think(query))
+    assert response.message == expected and not response.actions
+    model.assert_not_awaited()

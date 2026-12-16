@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added spoken task numbers, more ways to ask for today's work and short
+  [writing helpers](docs/answer-quality.md). Existing model settings apply.
+
 - Added a saved-memory editor under desktop Preferences. Forget requests now
   require an exact key. The memory file format and setup are unchanged.
 

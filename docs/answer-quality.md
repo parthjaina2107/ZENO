@@ -1,5 +1,10 @@
 # Answer quality and limits
 
+The 0.4 source preview adds local phrasing for politely declining an
+invitation without an explanation. It also preserves a shared “Both …”
+deadline in short notes with two actions when asked for two bullet points.
+These are targeted English patterns. No fresh first-attempt score is available.
+
 On 13 December 2026, all 21 remaining misses from the
 [120-request evaluation](live-evaluation.md) met the original requirements
 in development rechecks. These requests were known during development.

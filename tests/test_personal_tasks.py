@@ -222,3 +222,54 @@ async def test_resume_note_rechecks_access_identity_and_approval(tmp_path, monke
     assert "Check totals" in await resume(approve)
     assert (tmp_path / 'old.md').read_text() == 'Private'
     assert not tasks.items()[0]['done']
+
+
+@pytest.mark.asyncio
+async def test_report_across_two_desktop_sessions(monkeypatch, tmp_path):
+    from datetime import datetime
+    import time
+    from unittest.mock import AsyncMock, MagicMock
+    from brain.zeno_brain import ZenoBrain
+    from config import config
+    from desktop.engine import DesktopEngine
+    from desktop.control import RunControl
+    from desktop.today import request
+    from executor.task_executor import TaskExecutor
+
+    clock = datetime(2026, 12, 14, 16).timestamp()
+    monkeypatch.setattr(time, "time", lambda: clock)
+    monkeypatch.setattr(config, "ALLOWED_DIRS", [str(tmp_path)])
+    monkeypatch.setattr(config, "MEMORY_FILE", str(tmp_path / "mem.json"))
+    monkeypatch.setattr("executor.system_ops.installed_application", lambda name: "fake-notepad")
+    opened = MagicMock()
+    monkeypatch.setattr("subprocess.Popen", opened)
+    model = AsyncMock(side_effect=AssertionError("No provider needed"))
+    monkeypatch.setattr("brain.zeno_brain.call_gemini_with_fallback", model)
+
+    def launch():
+        engine = DesktopEngine.__new__(DesktopEngine)
+        engine.brain = ZenoBrain(executor=TaskExecutor())
+        engine.permissions = MagicMock()
+        return engine
+
+    async def ask(text):
+        return await engine.command(text, RunControl(), AsyncMock(return_value=True), lambda *_: None)
+
+    engine = launch()
+    reply = await ask("Add a task to finish the project report tomorrow. Next step is to check the figures.")
+    assert "2026-12-15" in reply and "check the figures" in reply
+    note = tmp_path / "Report.txt"
+    note.write_text("Figures")
+    assert request(dict(op="attach", id=1, revision=1, path=str(note)))["changed"] == 1
+    assert "09:00" in await ask("Remind me about task one tomorrow at 9 AM")
+    clock = datetime(2026, 12, 15, 10).timestamp()
+    engine = launch()
+    assert (await ask("What do I need to do today?")).count("project report") == 1
+    assert len(request({})["groups"]["Overdue"]) == 1
+    assert "Asked Notepad" in await ask("Resume task number one")
+    opened.assert_called_once()
+    assert "Completed" in await ask("Mark the project report done")
+    assert not Tasks().items()
+    assert request(dict(op="reopen", id=1, revision=4))["groups"]["Today"][0]["remind_at"] is None
+    assert note.read_text() == "Figures"
+    model.assert_not_awaited()
