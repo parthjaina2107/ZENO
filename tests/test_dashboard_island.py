@@ -242,6 +242,22 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         wait_for(lambda: js("$('planResults').textContent.includes('Free time is unknown')"))
         js("$('eveningPlan').click();true")
         wait_for(lambda: js("$('planResults').textContent.includes('Carry over')"))
+        from awareness import day_plan
+        monkeypatch.setattr(day_plan, "connected", lambda _: True)
+        def planned_source(provider, *_):
+            rows = [] if provider == "calendar" else [dict(key="ab12", subject="Review <b>quote</b>",
+                                                         sender="Example", reason="Review requested")]
+            return dict(status="Updated", checked=time.time(), rows=rows)
+        monkeypatch.setattr(day_plan, "source", planned_source)
+        js("$('morningPlan').click();true")
+        wait_for(lambda: js("$('planResults').textContent.includes('Review <b>quote</b>')"))
+        assert js("!$('planResults').querySelector('b')")
+        js("$('planResults').querySelector('button:last-child').click();true")
+        wait_for(lambda: js("$('taskGroups').textContent.includes('Follow up')"))
+        js("$('eveningPlan').click();true")
+        wait_for(lambda: js("!!$('planResults').querySelector('button')"))
+        js("$('planResults').querySelector('button').click();true")
+        wait_for(lambda: js("$('taskGroups').querySelectorAll('.later').length === 2"))
         js("view('preferences'); $('memoryShow').click();true")
         assert js("$('today').hidden")
         wait_for(lambda: js("$('memoryValue').value === 'Notepad'"))

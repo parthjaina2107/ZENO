@@ -23,6 +23,11 @@ or attach a text note. Select the island's due count to return to that list.
 Use **View task** for the current desktop operation. See the [Today guide](setup.md#today-tasks-in-the-04-source-preview)
 for voice examples, permissions, memory review and upgrade behavior.
 
+In 0.5 use [Today → Morning briefing](setup.md#05-day-planner-accounts)
+to review priorities, see today's events and check suggested Gmail follow-ups.
+**Plan my day** suggests focus blocks. **Evening review** works offline.
+Plans expire after five minutes or at local midnight, whichever comes first.
+
 The island animates once at launch. On the first dashboard opening, the ZENO
 wordmark moves into the sidebar. Restoring the dashboard is immediate.
 See [opening animations](setup.md#desktop-opening-animations) to skip them.

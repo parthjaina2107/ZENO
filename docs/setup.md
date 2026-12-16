@@ -28,7 +28,7 @@ checked. No events are written. Evening review uses local tasks only.
 
 Open **Today → Plan my day** for a proposed schedule. Select **Morning
 briefing** to see priorities first. Review again after changing calendars.
-The view expires after five minutes. **Evening review → Move to tomorrow**
+The view expires after five minutes or at local midnight. **Evening review → Move to tomorrow**
 changes the due date and clears the old task alert. Use Remind to replace it.
 **Open Gmail** needs Web browser access and the matching Google account
 in the browser. **Add task** saves the suggested subject locally, even if

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Briefings include the next event time when available. Suggested plans
+  expire at midnight even when under five minutes old. No setup change.
+
 - Added the Today schedule, optional Gmail follow-up tasks and evening
   carry-over. [Setup](docs/setup.md#05-day-planner-accounts) explains
   retained tasks and how to replace reminders after moving a task.

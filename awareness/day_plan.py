@@ -151,6 +151,9 @@ def briefing(mode):
     else:
         upcoming = [e for e in cal["rows"] if e["end"] > data["created"]]
         parts.append(f"{len(upcoming)} ongoing or upcoming calendar events.")
+        next_meeting = next((e for e in upcoming if not e["all_day"] and e["start"] >= data["created"]), None)
+        if next_meeting:
+            parts.append(f"Next event at {datetime.fromtimestamp(next_meeting['start']):%H:%M}.")
         for block in data["blocks"]:
             parts.append(f"Suggested at {datetime.fromtimestamp(block['start']):%H:%M} — {block['title']}.")
         if count and not data["blocks"]:

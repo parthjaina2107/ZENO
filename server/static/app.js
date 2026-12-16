@@ -1424,7 +1424,9 @@ function showPlan(data) {
   $("planStatus").textContent = note + " · Reviewed " + clock(data.created);
   const expiry = Math.min(data.created, data.calendar?.checked || Infinity, data.mail?.checked || Infinity);
   clearTimeout(planExpiry);
-  planExpiry = setTimeout(() => clearPlan("Review expired. Refresh to check availability."), Math.max(0, expiry*1000+300000-Date.now()));
+  const midnight = new Date().setHours(24,0,0,0);
+  planExpiry = setTimeout(() => clearPlan("Review expired. Refresh to check availability."),
+    Math.max(0, Math.min(midnight, expiry*1000+300000)-Date.now()));
   if (data.mode === "evening") {
     heading("Carry over to tomorrow");
     line(data.count ? "Moving a task clears its old reminder. Set a new alert with Remind." : "Nothing due. Enjoy your evening.");

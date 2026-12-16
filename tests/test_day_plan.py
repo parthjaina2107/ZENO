@@ -102,3 +102,35 @@ def test_briefing_blocks_partial_and_stale_data(monkeypatch):
     assert not result["calendar"]["rows"] and not result["mail"]["rows"] and not result["blocks"]
     result["created"] -= 301
     assert not fresh(result)
+
+
+@pytest.mark.asyncio
+async def test_native_only_briefing_uses_no_model(monkeypatch):
+    from awareness import day_plan as dp
+    from desktop.control import RunControl
+    from desktop.engine import DesktopEngine
+    from brain.zeno_brain import ZenoBrain
+    from unittest.mock import AsyncMock
+    engine = DesktopEngine.__new__(DesktopEngine)
+    engine.brain = ZenoBrain()
+    model = AsyncMock()
+    monkeypatch.setattr("brain.zeno_brain.call_gemini_with_fallback", model)
+    fetch = MagicMock(return_value={"status": "Off", "rows": []})
+    monkeypatch.setattr(dp, "source", fetch)
+    assert "native desktop" in (await engine.brain.think("Plan my day")).message
+    fetch.assert_not_called()
+    result = await engine.command("Plan my day around my meetings", RunControl(), None, lambda *_: None)
+    assert "can't confirm" in result and fetch.call_count == 2
+    assert not engine.brain.memory.get_recent_history()
+    model.assert_not_awaited()
+
+
+def test_bad_offsets_and_interrupted_calendar_are_unavailable(monkeypatch):
+    from awareness import day_plan as dp
+    with pytest.raises(ValueError):
+        dp.bound({"dateTime":"2026-12-16T10:00:00"})
+    monkeypatch.setattr(dp, "allowed", lambda _: True)
+    monkeypatch.setattr(dp, "connected", lambda _: True)
+    monkeypatch.setattr(dp, "google_credentials", MagicMock())
+    result = dp.source("calendar", None, MagicMock(side_effect=TimeoutError("secret")))
+    assert not result["rows"] and "secret" not in str(result)
