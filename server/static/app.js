@@ -114,6 +114,7 @@ function renderAccess(items) {
   $("accessStatus").textContent = "";
 }
 function view(name) {
+  if (desktopMode && name !== "today" && !$("today").hidden) clearPlan();
   if (desktopMode && name !== "preferences") clearMemoryPanel();
   if (desktopMode && name === "today") send({type: "today"});
   if (desktopMode && ["preferences", "activity"].includes(name)) send({type: "workflows"});
@@ -272,6 +273,18 @@ function assistantPhase(state) {
 }
 function handle(data) {
   switch (data.type) {
+    case "day_result":
+      if (desktopMode && !$("today").hidden) showPlan(data);
+      break;
+    case "day_error":
+      if (desktopMode) clearPlan(data.text);
+      break;
+    case "day_saved":
+      if (desktopMode) {
+        clearPlan("Follow-up linked to task #" + data.id + ". Refresh the plan to review changes.");
+        taskRequest("list");
+      }
+      break;
     case "memory_review":
       if (desktopMode && !$("preferences").hidden) renderMemoryPanel(data);
       break;
@@ -1259,6 +1272,7 @@ function renderToday(data) {
     return;
   }
   if (data.op !== "list") {
+    clearPlan("Tasks changed. Plan again to see the latest schedule.");
     closeTaskEditor();
     message.textContent = data.op === "delete" ? "Task deleted." : "Saved task #" + data.changed + ".";
     if (data.op === "done") {
@@ -1384,4 +1398,79 @@ if (desktopMode) {
     if ($("memoryDelete").textContent === "Delete") $("memoryDelete").textContent = "Confirm deletion";
     else changeMemory("delete");
   };
+}
+
+
+let planExpiry;
+function clearPlan(message = "Review your day with the sources enabled in App access.") {
+  clearTimeout(planExpiry);
+  $("planResults").replaceChildren();
+  $("planStatus").textContent = message;
+  send({type:"day_plan", mode:"clear"});
+}
+function loadPlan(mode) {
+  $("planResults").replaceChildren();
+  clearTimeout(planExpiry);
+  $("planStatus").textContent = mode === "evening" ? "Reviewing unfinished tasks…" : "Checking enabled sources…";
+  send({type:"day_plan", mode});
+}
+function showPlan(data) {
+  const root = $("planResults");
+  root.replaceChildren();
+  const clock = seconds => new Date(seconds*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  const heading = text => taskElement(root, "h2", text);
+  const line = text => taskElement(root, "p", text);
+  const note = data.count + " due or overdue · " + data.overdue + " overdue";
+  $("planStatus").textContent = note + " · Reviewed " + clock(data.created);
+  const expiry = Math.min(data.created, data.calendar?.checked || Infinity, data.mail?.checked || Infinity);
+  clearTimeout(planExpiry);
+  planExpiry = setTimeout(() => clearPlan("Review expired. Refresh to check availability."), Math.max(0, expiry*1000+300000-Date.now()));
+  if (data.mode === "evening") {
+    heading("Carry over to tomorrow");
+    line(data.count ? "Moving a task clears its old reminder. Set a new alert with Remind." : "Nothing due. Enjoy your evening.");
+    for (const t of data.tasks) {
+      const row = taskElement(root, "div", "", "task-row");
+      taskElement(row, "strong", t.title);
+      const move = taskElement(row, "button", "Move to tomorrow");
+      move.onclick = () => taskRequest("tomorrow", t);
+    }
+    return;
+  }
+  if (data.mode === "morning") {
+    heading("Start here");
+    for (const task of data.tasks.slice(0,3)) line("#" + task.id + " · " + task.title);
+    if (!data.count) line("No tasks due today.");
+  }
+  const source = s => s.status + (s.checked ? " " + clock(s.checked) : "");
+  heading("Google Calendar · " + source(data.calendar));
+  for (const e of data.calendar.rows)
+    line((e.all_day ? "All day" : clock(e.start) + " – " + clock(e.end)) + " · " + e.title + (e.busy ? "" : " · Free"));
+  if (data.calendar.status !== "Updated") line("Free time is unknown. Check Google Calendar in App access.");
+  else {
+    if (!data.calendar.rows.length) line("No events on your primary calendar today.");
+    heading("Suggested focus time");
+    line("Based on your primary calendar only. No events will be created.");
+    for (const b of data.blocks) line(clock(b.start) + " – " + clock(b.end) + " · " + b.title);
+    if (!data.blocks.length) line(data.count ? "No 30-minute openings left before 18:00." : "Add a task due today to see suggestions.");
+  }
+  heading("Gmail follow-ups · " + source(data.mail));
+  if (data.mail.status === "Updated" && !data.mail.rows.length) line("No suggestions among the messages checked.");
+  for (const item of data.mail.rows) {
+    const row = taskElement(root, "article", "", "task-row");
+    const text = taskElement(row, "div", "");
+    taskElement(text, "strong", item.subject);
+    taskElement(text, "p", item.sender + " · " + item.reason);
+    const controls = taskElement(row, "div", "", "task-controls");
+    for (const [mode,label] of [["open","Open Gmail"],["save","Add task"]]) {
+      taskElement(controls,"button",label).onclick = () => send({type:"day_plan", mode, key:item.key});
+    }
+  }
+}
+if (desktopMode) {
+  $("planDay").onclick = () => loadPlan("plan");
+  $("morningPlan").onclick = () => loadPlan("morning");
+  $("eveningPlan").onclick = () => loadPlan("evening");
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !$("today").hidden) clearPlan();
+  });
 }

@@ -16,6 +16,9 @@ Day planning fetches primary event times, IDs, titles and availability.
 Gmail follow-ups use unread inbox metadata only. ZENO keeps the results
 in session memory. Briefing replies can appear in Activity and use the
 selected speech provider. No calendar or email content enters AI planning.
+Saving a suggested task copies its subject and a hash of the Gmail message
+ID to the existing awareness database. Deleting the task removes the link.
+Turning off an account leaves explicitly saved tasks in place.
 
 The 0.4 source preview saves personal tasks in the local awareness database.
 Recognized task commands stay out of conversation-model context. Task

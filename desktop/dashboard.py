@@ -92,6 +92,8 @@ class DashboardBridge(QObject):
         from .today import TodayWorker
         self.today_worker = TodayWorker(self)
         self.today_worker.finished.connect(self.today_result)
+        from .planning import Planning
+        self.planning = Planning(self)
 
     @Slot(dict)
     def today_result(self, result):
@@ -140,6 +142,8 @@ class DashboardBridge(QObject):
             self.workflow_state()
             for event in getattr(island, 'recent_events', []):
                 self.publish(event)
+        elif kind == "day_plan" and self.connected:
+            self.planning.request(data)
         elif kind == "review_memory" and self.connected:
             from brain.memory import ZenoMemory
             if island.busy or (self.controller and self.controller.busy):
@@ -223,6 +227,7 @@ class DashboardBridge(QObject):
             try:
                 if kind == 'set_app_access':
                     app_access.set_choice(data.get('feature'), data.get('enabled'))
+                    self.planning.reset()
                     if data.get('feature') == 'local_ai' and data.get('enabled'):
                         from brain.ollama_runtime import start_local_runtime
                         start_local_runtime()

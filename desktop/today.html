@@ -3,6 +3,15 @@
     <button class="primary" id="taskNew">Add task</button>
   </div>
   <div id="todayMessage" role="status"></div>
+  <section class="glass task-panel" id="dayPlanner" aria-label="Daily planning">
+    <div class="task-controls">
+      <button id="planDay" class="primary">Plan my day</button>
+      <button id="morningPlan">Morning briefing</button>
+      <button id="eveningPlan">Evening review</button>
+    </div>
+    <p role="status" id="planStatus">Review your day with the sources enabled in App access.</p>
+    <div id="planResults"></div>
+  </section>
   <form id="taskEditor" class="glass task-panel" hidden>
     <label>Task<input id="todayTitle" maxlength="200" required placeholder="Finish the project report"></label>
     <label>Due date<input type="date" id="taskDate"></label>

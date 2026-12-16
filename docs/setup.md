@@ -26,6 +26,14 @@ sources on demand and propose up to three 30-minute blocks between 09:00
 and 18:00 PC time for overdue and due tasks. Only the primary calendar is
 checked. No events are written. Evening review uses local tasks only.
 
+Open **Today → Plan my day** for a proposed schedule. Select **Morning
+briefing** to see priorities first. Review again after changing calendars.
+The view expires after five minutes. **Evening review → Move to tomorrow**
+changes the due date and clears the old task alert. Use Remind to replace it.
+**Open Gmail** needs Web browser access and the matching Google account
+in the browser. **Add task** saves the suggested subject locally, even if
+you disconnect later. Repeating it finds the same task until deleted.
+
 ## Today tasks in the 0.4 source preview
 
 Personal tasks use a versioned table in `awareness.sqlite3` under the active

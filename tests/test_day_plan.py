@@ -75,3 +75,30 @@ def test_mail_headers_only_and_no_execution(monkeypatch):
     assert len(rows) == 1 and rows[0]["key"] == "a1"
     assert client.get.call_args.kwargs["params"]["format"] == "metadata"
     assert not client.post.called
+
+
+def test_followup_is_idempotent_and_carryover_clears_alarm():
+    from datetime import date, timedelta
+    import time
+    from awareness.tasks import Tasks
+    tasks = Tasks()
+    item = tasks.add("Review", source="abc")
+    assert tasks.add("Review", source="abc") == item
+    tasks.change(item["id"], 1, "schedule", when=time.time()+60)
+    moved = tasks.change(item["id"], 2, "tomorrow")
+    assert moved["due"] == (date.today()+timedelta(days=1)).isoformat() and not moved["remind_at"]
+    tasks.change(item["id"], 3, "delete")
+    assert tasks.add("Review", source="abc")["id"] != item["id"]
+
+
+def test_briefing_blocks_partial_and_stale_data(monkeypatch):
+    import time
+    from awareness import day_plan as dp
+    from desktop.planning import fresh
+    monkeypatch.setattr(dp, "connected", lambda _: True)
+    monkeypatch.setattr(dp, "source", lambda provider, *_:
+                        dict(status="Updated", checked=time.time()-600, rows=[dict(title="Hidden")]))
+    result = dp.plan()
+    assert not result["calendar"]["rows"] and not result["mail"]["rows"] and not result["blocks"]
+    result["created"] -= 301
+    assert not fresh(result)

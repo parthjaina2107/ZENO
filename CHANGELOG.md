@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added the Today schedule, optional Gmail follow-up tasks and evening
+  carry-over. [Setup](docs/setup.md#05-day-planner-accounts) explains
+  retained tasks and how to replace reminders after moving a task.
+
 - Added on-demand desktop day plans, morning briefings and evening reviews.
   [Planner setup](docs/setup.md#05-day-planner-accounts) explains optional sources.
 

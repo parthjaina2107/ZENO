@@ -1,6 +1,6 @@
 """Personal work items. No background polling, planner context or account needed."""
 from contextlib import contextmanager
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import math
 import uuid
 import time
@@ -48,12 +48,21 @@ class Tasks:
             db.execute("BEGIN IMMEDIATE")
             yield db
 
-    def add(self, title, due=None, step=""):
+    def add(self, title, due=None, step="", *, source=None):
         data = fields(title, due, step)
         data['now'] = time.time()
         with self.write() as db:
+            if source:
+                db.execute("CREATE TABLE IF NOT EXISTS task_sources (source TEXT PRIMARY KEY, task INTEGER UNIQUE)")
+                db.execute("""CREATE TRIGGER IF NOT EXISTS remove_task_source AFTER DELETE ON personal_tasks
+                              BEGIN DELETE FROM task_sources WHERE task=OLD.id; END""")
+                existing = db.execute("SELECT task FROM task_sources WHERE source=?", (source,)).fetchone()
+                if existing:
+                    return self.read(db, existing[0])
             task_id = db.execute("""INSERT INTO personal_tasks(title,due,step,created,updated)
                 VALUES (:title,:due,:step,:now,:now)""", data).lastrowid
+            if source:
+                db.execute("INSERT INTO task_sources VALUES (?,?)", (source, task_id))
             return self.read(db, task_id)
 
     @staticmethod
@@ -86,6 +95,9 @@ class Tasks:
                 task.update(note=note, identity=identity)
             elif operation == "detach":
                 task.update(note=None, identity=None)
+            elif operation == "tomorrow" and not task["done"]:
+                task.update(due=(date.today() + timedelta(days=1)).isoformat(),
+                            remind_at=None, occurrence=None, announced=None)
             elif not task['done'] and operation in ('schedule', 'snooze', 'dismiss'):
                 when = None
                 if operation == 'schedule':
