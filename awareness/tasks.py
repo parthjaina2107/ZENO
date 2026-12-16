@@ -1,6 +1,8 @@
 """Personal work items. No background polling, planner context or account needed."""
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
+import math
+import uuid
 import time
 
 from config import config
@@ -77,6 +79,18 @@ class Tasks:
                 task.update(done=int(operation == "done"), remind_at=None, occurrence=None, announced=None)
             elif operation == "edit":
                 task.update(fields(data['title'], data.get('due'), data.get('step', '')))
+            elif not task['done'] and operation in ('schedule', 'snooze', 'dismiss'):
+                when = None
+                if operation == 'schedule':
+                    when = data['when']
+                    if not isinstance(when, (int, float)) or not math.isfinite(when) or when <= time.time():
+                        raise ValueError("Choose a future reminder time.")
+                    datetime.fromtimestamp(when)
+                elif not task['occurrence']:
+                    raise ValueError("There is no reminder for this task.")
+                elif operation == 'snooze':
+                    when = time.time() + 600
+                task.update(remind_at=when, occurrence=uuid.uuid4().hex if when else None, announced=None)
             else:
                 raise ValueError("Unknown task operation.")
             task["updated"] = time.time()
@@ -84,3 +98,31 @@ class Tasks:
                 done=:done, updated=:updated, revision=revision+1, note=:note, identity=:identity,
                 remind_at=:remind_at, occurrence=:occurrence, announced=:announced WHERE id=:id""", task)
             return self.read(db, task_id)
+
+    def today(self):
+        now = time.time()
+        today = datetime.fromtimestamp(now).date().isoformat()
+        with self.store.connect() as db:
+            db.execute("BEGIN")
+            tasks = [dict(r) for r in db.execute("SELECT * FROM personal_tasks ORDER BY id")]
+            reminders = self.store.reminders(db) if config.AWARENESS_ENABLED else []
+        groups = {label: [] for label in ("Overdue", "Today", "Later", "Completed")}
+        upcoming = [r for r in reminders if r['due'] > now]
+        for task in tasks:
+            alert = task["remind_at"]
+            alert_day = datetime.fromtimestamp(alert).date().isoformat() if alert else None
+            day = min(filter(None, [alert_day, task["due"]]), default=None)
+            if task["done"]:
+                group = "Completed"
+            elif (day and day < today) or (alert and alert <= now):
+                group = "Overdue"
+            else:
+                group = "Today" if day == today else "Later"
+            groups[group].append(task)
+            if alert and alert > now:
+                upcoming.append(dict(due=alert, text=task["title"], task=task["id"]))
+        for items in groups.values():
+            items.sort(key=lambda r: (r["remind_at"] or float("inf"), r["due"] or "9999-12-31", r["id"]))
+        return dict(groups=groups, reminders=sorted(reminders, key=lambda r: r["due"]),
+                    next=min(upcoming, key=lambda r: r["due"], default=None),
+                    alerts=config.AWARENESS_ENABLED and config.PROACTIVE_DESKTOP)

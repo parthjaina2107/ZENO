@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added overdue review, snooze and desktop-only task reminders. Ordinary
+  reminder updates now use transactions and preserve the previous format.
+  [Existing desktop alert settings](docs/awareness.md) still apply.
+
 - Added desktop voice and text commands to save, list, rename, complete and
   reopen tasks. [Examples](docs/setup.md#today-tasks-in-the-04-source-preview)
   use the existing speech settings.

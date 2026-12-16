@@ -1,5 +1,11 @@
 # Proactive updates and a calmer voice
 
+In the 0.4 source preview, [personal task reminders](setup.md#today-tasks-in-the-04-source-preview)
+use the desktop alert interval, quiet hours and focus controls. Task titles
+can appear on the desktop and in tray notifications. They stay outside the
+shared event inbox. A missed alert stays overdue until you reschedule,
+dismiss or complete it. The earlier installer ignores task reminders.
+
 ZENO can collect Windows notifications, watch Git project status, monitor system health,
 track selected processes, and announce reminders while it is running. Routine changes
 are grouped into brief updates every 15 minutes. Reminders and low-battery alerts can

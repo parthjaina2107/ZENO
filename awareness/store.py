@@ -44,6 +44,43 @@ class EventStore:
         with self.connect() as db:
             db.execute('INSERT OR REPLACE INTO state VALUES (?,?)', (key, json.dumps(value)))
 
+    @staticmethod
+    def reminders(db):
+        row = db.execute("SELECT value FROM state WHERE key='reminders'").fetchone()
+        return json.loads(row[0]) if row else []
+
+    @contextmanager
+    def edit_reminders(self):
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            items = self.reminders(db)
+            yield db, items
+            db.execute("INSERT OR REPLACE INTO state VALUES ('reminders',?)", (json.dumps(items),))
+
+    def collect_due(self, now):
+        """Transfer legacy alarms and reminders to the event inbox in one transaction."""
+        with self.edit_reminders() as (db, items):
+            due = [item for item in items if item['due'] <= now]
+            items[:] = [item for item in items if item['due'] > now]
+            db.executemany("""INSERT OR IGNORE INTO events
+                (id,source,title,body,priority,created,announced)
+                VALUES (?,'Reminders',?,'',1,?,0)""",
+                [('Reminders:' + r['id'], r['text'][:300], now) for r in due])
+            return due
+
+    def claim_task_alert(self, now):
+        """Private desktop-only occurrence. Never publish the title in the shared inbox."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if not db.execute("SELECT 1 FROM state WHERE key='personal_tasks_version' AND value='1'").fetchone():
+                return
+            row = db.execute("""SELECT occurrence,title FROM personal_tasks
+                WHERE done=0 AND remind_at<=? AND announced IS NULL ORDER BY remind_at,id LIMIT 1""",
+                (now,)).fetchone()
+            if row:
+                db.execute("UPDATE personal_tasks SET announced=? WHERE occurrence=?", (now, row[0]))
+                return row[1]
+
     def add(self, event, announced=False, feature=None):
         with self.connect() as db:
             db.execute('INSERT OR IGNORE INTO events (id,source,title,body,priority,created,announced,feature) VALUES (?,?,?,?,?,?,?,?)', (

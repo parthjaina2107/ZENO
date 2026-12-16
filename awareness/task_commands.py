@@ -1,14 +1,20 @@
 """Explicit personal task commands, separate from 'task:' agent requests."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+import time
 import re
 import sqlite3
 
 from .tasks import Tasks
+from .reminders import parse as parse_time
+from config import config
 
 LIST = {"show my tasks", "list tasks", "list my tasks", "what are my tasks", "show tasks",
         "show completed tasks", "show today", "what should i work on today", "what's due today"}
 ADD = r"(?:add|create) (?:a |an? new )?(?:task|to-do)\b\s*(?:to |called |named |: *)?(.*)"
 COMMANDS = {
+    "schedule": r"remind me about task #?(\d+) (.+)",
+    "snooze": r"snooze task #?(\d+)",
+    "dismiss": r"dismiss (?:the )?reminder for task #?(\d+)",
     "add": ADD,
     "done": r"(?:complete (?:the |my )?task (.+)|mark (.+?) (?:as )?(?:done|complete))",
     "reopen": r"reopen (?:the |my )?task (.+)",
@@ -44,6 +50,8 @@ def details(value):
 
 def describe(item):
     due = f" due {item['due']}" if item["due"] else ""
+    if item["remind_at"]:
+        due += f", reminder {datetime.fromtimestamp(item['remind_at']):%d %b %H:%M}"
     step = f". Next step — {item['step']}" if item['step'] else ""
     return f"#{item['id']} {item['title']}{due}{step}"
 
@@ -76,22 +84,43 @@ def execute(command, selected=None):
     try:
         tasks = Tasks()
         if op == "list":
-            items = tasks.items(done=args[0] == "show completed tasks")
-            if not items:
+            snapshot = tasks.today()
+            groups = snapshot["groups"]
+            today = args[0] in {"show today", "what should i work on today", "what's due today"}
+            items = groups["Overdue"] + groups["Today"]
+            if not today:
+                items += groups["Later"]
+            if args[0] == "show completed tasks":
+                items = groups["Completed"]
+            lines = [describe(item) for item in items]
+            if today:
+                lines.extend(f"{r['text']} at {datetime.fromtimestamp(r['due']):%H:%M}"
+                             for r in snapshot["reminders"] if datetime.fromtimestamp(r["due"]).date() == date.today())
+            if not lines:
                 return "There are no matching tasks.", None
-            reply = ". ".join(map(describe, items[:3]))
-            if len(items) > 3:
-                reply += f". And {len(items)-3} more."
-            item = items[0] if len(items) == 1 else None
+            reply = ". ".join(lines[:3])
+            if len(lines) > 3:
+                reply += f". And {len(lines)-3} more."
+            item = items[0] if len(items) == len(lines) == 1 else None
             return reply, (item['id'], item['revision']) if item else None
         if op == "add":
             item = tasks.add(*details(args[0]))
         else:
             item = select(tasks.items(done=op == 'reopen'), args[0], selected)
             changes = dict(title=args[1], due=item['due'], step=item['step']) if op == 'edit' else {}
+            if op == "schedule":
+                result = parse_time(f"remind me {args[1]} to Review", time.time())
+                if not result or result[1] != "Review":
+                    raise ValueError("Try 'Remind me about task 1 tomorrow at 9 AM'.")
+                changes["when"] = result[0]
             item = tasks.change(item['id'], item['revision'], op, **changes)
-        verb = dict(add="Saved", done="Completed", reopen="Reopened", edit="Renamed")[op]
-        return f"{verb} {describe(item)}.", (item["id"], item["revision"])
+        verb = dict(add="Saved", done="Completed", reopen="Reopened", edit="Renamed",
+                    schedule="Scheduled", snooze="Snoozed for 10 minutes", dismiss="Dismissed reminder for")[op]
+        hint = ""
+        if op in ("schedule", "snooze"):
+            hint = (" Keep ZENO running and the PC awake." if config.AWARENESS_ENABLED and config.PROACTIVE_DESKTOP
+                    else " Desktop alerts are off. Check Today for overdue tasks.")
+        return f"{verb} {describe(item)}.{hint}", (item["id"], item["revision"])
     except ValueError as exc:
         return str(exc), None
     except (OSError, sqlite3.Error):

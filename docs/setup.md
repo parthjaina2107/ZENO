@@ -17,6 +17,14 @@ When a single task was just selected, “Mark it done” also works. Replies
 list up to three matches. Just talk stays conversational. The separate
 `task:` prefix still requests agent execution.
 
+Ask “What should I work on today?” for overdue and current work. Try
+“Remind me about task 1 tomorrow at 9 AM”, “Snooze task 1” (ten minutes)
+or “Dismiss reminder for task 1”. Each task supports one reminder. A new
+time replaces the old one. Done cancels it and reopening leaves it off.
+Task reminders are desktop-only and separate from “List reminders”.
+For automatic alerts enable both [desktop alarm settings](#answer-formats-and-in-app-alarms).
+Keep the computer awake and ZENO running. Review overdue work after restart.
+
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
 ## Live answers from source

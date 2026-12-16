@@ -94,3 +94,60 @@ def test_task_commands_preserve_agent_and_checklist():
     from awareness.task_commands import parse
     for value in ("task: open Notepad", "create a checklist called Trip", "set an alarm at 7 AM"):
         assert parse(value) is None
+
+
+def test_private_alarm_restart_snooze_and_done(monkeypatch):
+    import time
+    from datetime import datetime
+    from awareness.service import AwarenessService
+    from config import config
+    from awareness.task_commands import parse, execute
+
+    now = datetime(2026, 12, 14, 16).timestamp()
+    monkeypatch.setattr(time, 'time', lambda: now)
+    monkeypatch.setattr(config, "QUIET_HOURS", "")
+    monkeypatch.setattr(config, "PROACTIVE_DESKTOP", False)
+    tasks = Tasks()
+    tasks.add("Report", "2026-12-15")
+    assert "alerts are off" in execute(parse("remind me about task 1 tomorrow at 9 AM"))[0]
+    first = tasks.today()["next"]
+    assert first['task'] == 1
+    now = first["due"] + 3600
+    tasks = Tasks()
+    service = AwarenessService(tasks.store, [])
+    service.last_spoken = -1000
+    due = tasks.today()['groups']['Overdue']
+    assert len(due) == 1 and not tasks.store.events()
+    assert "Report" in execute(parse("what should I work on today?"))[0]
+    service.handle_command('focus mode')
+    assert not service.next_announcement(desktop=True)
+    service.handle_command('resume updates')
+    assert not service.next_announcement()
+    assert "Report" in service.next_announcement(desktop=True)
+    service.last_spoken = -1000
+    assert not service.next_announcement(desktop=True)
+    assert "Snoozed" in execute(parse("snooze task 1"))[0]
+    snoozed = tasks.items()[0]
+    assert snoozed['occurrence'] != due[0]['occurrence']
+    assert snoozed['remind_at'] == now + 600
+    now += 700
+    tasks.change(1, snoozed['revision'], "done")
+    assert not service.next_announcement(desktop=True)
+    assert tasks.change(1, snoozed['revision']+1, "reopen")["remind_at"] is None
+
+
+def test_reminder_transactions_and_passive_review(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from awareness.service import AwarenessService
+    from config import config
+    monkeypatch.setattr(config, "AWARENESS_ENABLED", True)
+    tasks = Tasks()
+    def schedule(n):
+        AwarenessService(tasks.store, []).handle_command(f"remind me in 5 minutes to check {n}")
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(schedule, range(12)))
+    assert len(tasks.today()['reminders']) == 12
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(tasks.store.collect_due, [10**10, 10**10]))
+    assert not tasks.today()['reminders']
+    assert len(tasks.store.events(pending=True)) == 12

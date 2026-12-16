@@ -105,11 +105,5 @@ class WorkAndSystem:
         return results
 
     def collect_reminders(self):
-        results = []
-        reminders = self.store.get('reminders', [])
-        for reminder in reminders:
-            if reminder['due'] <= time.time() and not self.store.contains('Reminders:' + reminder['id']):
-                results.append(event('Reminders', reminder['id'], reminder['text'], priority=1))
-        # Retain until ingestion is confirmed, so a crash between collection and save cannot lose it.
-        self.store.set('reminders', [r for r in reminders if not self.store.contains('Reminders:' + r['id'])])
-        return results
+        return [event('Reminders', r['id'], r['text'], priority=1)
+                for r in self.store.collect_due(time.time())]
