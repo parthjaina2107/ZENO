@@ -4,6 +4,10 @@
 
 ## 0.5.0 preview candidate
 
+- [Windows validation](docs/preview-05-verification.md#windows-installer)
+  passed for the unsigned 0.5.0 installer including rollback to 0.4.0.
+  No additional setup changes were required.
+
 - Recorded [local verification and manual checks](docs/preview-05-verification.md).
   Reviewed setup. The test report changes no installation steps.
 

@@ -30,6 +30,19 @@ There is no public 0.5 release. See [setup](setup.md#05-day-planner-accounts).
 - Both disconnect commands removed the selected synthetic token. Removing
   Calendar left the Gmail test token in place.
 
+## Windows installer
+
+Both [Windows jobs](https://github.com/parthjaina2107/ZENO/actions/runs/49857244940)
+passed at `491ee02`. The [installer job](https://github.com/parthjaina2107/ZENO/actions/runs/49857244940/job/153632188819)
+checked the checksum and Git payload, loaded the speech model, obtained
+a local Qwen response and launched the installed dashboard. It checked
+that no schedule was proposed without access. It also tested a failed
+dependency update, a successful upgrade, rollback to 0.4.0, reinstallation
+of 0.5.0 and uninstall. The synthetic task was readable after rollback
+and reinstall. The user note and task database survived uninstall.
+The workflow reported a Node runtime deprecation warning for existing
+GitHub actions. The Windows tests completed successfully.
+
 ## Remaining manual checks
 
 Google sign-in and real Calendar and Gmail data were not used. Before
