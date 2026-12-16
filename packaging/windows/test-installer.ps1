@@ -7,7 +7,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'
 $expected = (Get-Content "$exe.sha256").Split(' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Installer checksum mismatch.' }
-if ((Get-Item $exe).VersionInfo.FileVersion -ne '0.4.0.0') { throw 'Expected the 0.4 installer.' }
+if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.4.0.0') { throw 'Expected the 0.4 installer.' }
 if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1') {
     throw 'Use a separate Windows account to avoid changing the existing installation.'
 }
