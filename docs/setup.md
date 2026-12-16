@@ -135,7 +135,7 @@ does not create a Windows Clock alarm.
 
 These additions are in 0.3.0-preview. Quit ZENO before updating, then run
 the new installer or restart the updated source. Existing settings apply.
-**Restore previous preview** in 0.4.0 targets 0.3.1. It does not undo changes
+**Restore previous preview** in 0.5.0 targets 0.4.0. It does not undo changes
 made by commands or remove documents created with the new version.
 
 Speak or type “What is 18 percent of 850?”, “Split 750 between 3 people”,
@@ -173,7 +173,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.4/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.5/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).

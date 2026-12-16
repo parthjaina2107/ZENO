@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.5.0 preview candidate
+
+- Updated Windows setup and rollback. Quit ZENO and its shortcut helper
+  first. Restore previous preview installs 0.4.0, which can read saved tasks
+  but has no day planner. No manual database migration is needed.
+
 - Briefings include the next event time when available. Suggested plans
   expire at midnight even when under five minutes old. No setup change.
 

@@ -7,7 +7,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'
 $expected = (Get-Content "$exe.sha256").Split(' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Installer checksum mismatch.' }
-if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.4.0.0') { throw 'Expected the 0.4 installer.' }
+if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.5.0.0') { throw 'Expected the 0.5 installer.' }
 if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1') {
     throw 'Use a separate Windows account to avoid changing the existing installation.'
 }
@@ -38,6 +38,8 @@ try {
         if ($LASTEXITCODE) { throw 'Installed desktop failed to open its dashboard.' }
         & '.\.venv\Scripts\python.exe' -c "from awareness.tasks import Tasks; Tasks().add('Installer check', step='Verify retention')"
         if ($LASTEXITCODE) { throw 'Unable to create a Today task.' }
+        & '.\.venv\Scripts\python.exe' -c "from awareness.day_plan import plan; from desktop.dashboard import dashboard_html; assert not plan()['blocks'] and 'eveningPlan' in dashboard_html(intro=False)"
+        if ($LASTEXITCODE) { throw 'Day planner missing or proposed time without access.' }
         Set-Content 'user-note.txt' 'installer test marker'
         # A failed dependency update must leave the usable environment in place.
         $broken = Join-Path $scratch 'broken-dependencies'
@@ -66,7 +68,9 @@ try {
             if ((Get-FileHash $envFile).Hash -ne $before -or !(Test-Path 'user-note.txt')) { throw 'Rollback lost settings or user data.' }
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Restored preview dashboard did not open.' }
-            if (Select-String -Path 'desktop\dashboard.py' -SimpleMatch 'from .today import') { throw 'Rollback did not restore 0.3.1.' }
+            if (Select-String -Path 'desktop\dashboard.py' -SimpleMatch 'from .planning import') { throw 'Rollback did not restore 0.4.0.' }
+            & '.\.venv\Scripts\python.exe' -c $checkTask
+            if ($LASTEXITCODE) { throw 'Previous preview cannot read the saved task.' }
             $p = Start-Process $exe -ArgumentList "$argsList /DIR=""$appDir""" -WindowStyle Hidden -PassThru -Wait
             if ($p.ExitCode) { throw 'Reinstall after rollback failed.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
