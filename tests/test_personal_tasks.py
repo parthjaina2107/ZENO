@@ -171,3 +171,54 @@ def test_island_matches_today_after_sleep(monkeypatch):
     assert "error" in request(dict(op="done", id=1, revision=1))
     assert request(dict(op="done", id=1, revision=2))["changed"] == 1
     assert island_snapshot()["count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_resume_note_rechecks_access_identity_and_approval(tmp_path, monkeypatch):
+    from unittest.mock import AsyncMock, MagicMock
+    from brain.zeno_brain import ZenoBrain
+    from desktop.engine import DesktopEngine
+    from desktop.control import RunControl
+    from executor.task_executor import TaskExecutor
+    from config import config
+    import app_access
+
+    monkeypatch.setattr(config, "ALLOWED_DIRS", [str(tmp_path)])
+    monkeypatch.setattr("executor.system_ops.installed_application", lambda name: "fake-notepad")
+    launch = MagicMock()
+    monkeypatch.setattr("subprocess.Popen", launch)
+    engine = DesktopEngine.__new__(DesktopEngine)
+    engine.brain = ZenoBrain(executor=TaskExecutor())
+    engine.permissions = MagicMock()
+    tasks = Tasks()
+    tasks.add("Report", step="Check totals")
+    note = tmp_path / "report.md"
+    note.write_text("Private")
+    tasks.change(1, 1, 'attach', path=str(note))
+
+    async def resume(approve):
+        return await engine.command('resume task 1', RunControl(), approve, lambda *_: None)
+    assert "Cancelled" in await resume(AsyncMock(return_value=False))
+    launch.assert_not_called()
+    approve = AsyncMock(return_value=True)
+    assert 'Asked Notepad' in await resume(approve)
+    assert str(note) in approve.await_args.args[0].description
+    launch.assert_called_once_with(["fake-notepad", str(note)])
+    assert not engine.brain.memory.get_recent_history()
+    launch.reset_mock()
+    app_access.set_choice("files", False)
+    assert "App access" in await resume(approve)
+    app_access.set_choice("files", True)
+
+    async def swap(action):
+        note.rename(tmp_path / 'old.md')
+        note.write_text("Replacement")
+        return True
+    assert "changed" in await resume(swap)
+    note.unlink()
+    assert "Attach" in await resume(approve)
+    launch.assert_not_called()
+    tasks.change(1, 2, "detach")
+    assert "Check totals" in await resume(approve)
+    assert (tmp_path / 'old.md').read_text() == 'Private'
+    assert not tasks.items()[0]['done']

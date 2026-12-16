@@ -70,6 +70,9 @@ class Tasks:
             return [dict(r) for r in rows]
 
     def change(self, task_id, revision, operation, **data):
+        if operation == "attach":
+            from executor.task_notes import reference
+            note, identity = reference(data["path"])
         with self.write() as db:
             task = self.read(db, task_id, revision)
             if operation == "delete":
@@ -79,6 +82,10 @@ class Tasks:
                 task.update(done=int(operation == "done"), remind_at=None, occurrence=None, announced=None)
             elif operation == "edit":
                 task.update(fields(data['title'], data.get('due'), data.get('step', '')))
+            elif operation == "attach":
+                task.update(note=note, identity=identity)
+            elif operation == "detach":
+                task.update(note=None, identity=None)
             elif not task['done'] and operation in ('schedule', 'snooze', 'dismiss'):
                 when = None
                 if operation == 'schedule':

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added [Resume](docs/setup.md#today-tasks-in-the-04-source-preview) for
+  pinned text and Markdown notes. Uses existing file and Notepad permissions.
+
 - Added the native [Today dashboard](docs/setup.md#today-tasks-in-the-04-source-preview)
   and an island count for due tasks. No additional permissions are needed.
 

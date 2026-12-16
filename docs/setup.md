@@ -32,6 +32,13 @@ time. The island shows a due count while idle. Click it to review tasks.
 **Delete** asks before permanently removing a task. Completed tasks remain
 local until deleted. Today refreshes while open and never marks alerts read.
 
+Use **Attach** on an open task to pick a permitted .txt or .md file. Enable
+**Files and folders** and **Notepad** in App access to use **Resume** or
+“Resume task 1”. Check the full path before approving. A moved or replaced
+note needs to be attached again. Opening a note leaves the task open.
+Without a note, Resume reads the saved next step. Detach and Delete leave
+the file untouched.
+
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
 ## Live answers from source

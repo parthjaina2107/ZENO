@@ -12,6 +12,7 @@ LIST = {"show my tasks", "list tasks", "list my tasks", "what are my tasks", "sh
         "show completed tasks", "show today", "what should i work on today", "what's due today"}
 ADD = r"(?:add|create) (?:a |an? new )?(?:task|to-do)\b\s*(?:to |called |named |: *)?(.*)"
 COMMANDS = {
+    "resume": r"resume (?:the |my )?task (.+)",
     "schedule": r"remind me about task #?(\d+) (.+)",
     "snooze": r"snooze task #?(\d+)",
     "dismiss": r"dismiss (?:the )?reminder for task #?(\d+)",
@@ -107,6 +108,10 @@ def execute(command, selected=None):
             item = tasks.add(*details(args[0]))
         else:
             item = select(tasks.items(done=op == 'reopen'), args[0], selected)
+            if op == "resume":
+                from executor.task_notes import resume_action
+                result = resume_action(item) if item["note"] else describe(item)
+                return result, (item["id"], item["revision"])
             changes = dict(title=args[1], due=item['due'], step=item['step']) if op == 'edit' else {}
             if op == "schedule":
                 result = parse_time(f"remind me {args[1]} to Review", time.time())

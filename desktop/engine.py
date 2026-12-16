@@ -136,6 +136,8 @@ class DesktopEngine:
                 emit("detail", result.message)
                 if not result.success:
                     break
+            if (response.data or {}).get("personal_task"):
+                return result.message
             reply = await control.wait(outcome_reply(self.brain, text, records))
             following = (response.data or {}).get('following_mail')
             if following and records and all(record['success'] for record in records):

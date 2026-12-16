@@ -200,6 +200,9 @@ class ZenoBrain:
             if self.gmail_mailbox:
                 self.gmail_mailbox.composing = None
             reply, self.selected_task = await task_control.call(task_commands.execute, personal, selected)
+            if isinstance(reply, PlannedAction):
+                return BrainResponse(kind="action", actions=[reply], message=reply.description,
+                                     data={"personal_task": True})
             return BrainResponse(kind="chat", message=reply)
 
         from .live import lookup, request as live_request

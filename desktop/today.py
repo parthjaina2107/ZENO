@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import time
 import sqlite3
+import app_access
 
 from PySide6.QtCore import QObject, Signal, Slot
 
@@ -20,6 +21,8 @@ def request(data):
         tasks = Tasks()
         if op != "list":
             values = {}
+            if op == "attach":
+                values["path"] = data["path"]
             if op in {"add", "edit"}:
                 values = dict(title=data["title"], due=data.get("due") or None, step=data.get("step", ""))
             if op == "schedule":
@@ -35,6 +38,13 @@ def request(data):
                 item = tasks.change(data["id"], data["revision"], op, **values)
             result["changed"] = item and item["id"]
         result.update(tasks.today())
+        files = app_access.allowed("files")
+        for group in result["groups"].values():
+            for task in group:
+                task.pop("identity")
+                task["attached"] = bool(task["note"])
+                if not files:
+                    task["note"] = None
     except ValueError as exc:
         result["error"] = str(exc)
     except (KeyError, TypeError, OverflowError, OSError, sqlite3.Error):

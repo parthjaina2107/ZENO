@@ -12,6 +12,10 @@ Recognized task commands stay out of conversation-model context. Task
 requests and replies can appear in desktop Activity and use the configured
 speech providers. Choose local transcription and playback for private work.
 Phone and CLI sessions cannot use these task commands.
+Attaching a note stores its local path and file identity alongside the
+task. Resume uses a reviewed Notepad launch. Paths can appear in Activity
+and action logs. Detaching removes the active reference, leaving the note
+and previously recorded history intact.
 
 Weather and Sports scores each require App access. For a recognized weather
 lookup, ZENO sends the parsed place name to Open-Meteo geocoding and the

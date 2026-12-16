@@ -140,6 +140,16 @@ class DashboardBridge(QObject):
             for event in getattr(island, 'recent_events', []):
                 self.publish(event)
         elif kind == 'today' and self.connected:
+            if data.get("op") == "attach":
+                from PySide6.QtWidgets import QFileDialog
+                if not app_access.allowed("files"):
+                    self.publish(dict(type="today", op="attach", error=app_access.denial("files")))
+                    return
+                path, _ = QFileDialog.getOpenFileName(island, "Attach task note", "", "Notes (*.txt *.md)")
+                if not path:
+                    self.publish(dict(type="today", op="attach", error="No changes made."))
+                    return
+                data["path"] = path
             self.today_worker.submit(data)
         elif kind in {'workflows', 'save_routine', 'delete_routine', 'screenshot_rule', 'finish_setup'}:
             from executor.desktop_data import database, set_setting

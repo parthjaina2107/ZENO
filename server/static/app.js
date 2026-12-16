@@ -1281,16 +1281,23 @@ function renderToday(data) {
       const body = taskElement(row, "div", "");
       taskElement(body, "strong", "#" + item.id + "  " + item.title);
       if (item.step) taskElement(body, "p", item.step);
+      if (item.attached) taskElement(body, "p", item.note || "Note attached · Files access off");
       const detail = [];
       if (item.due) detail.push("Due " + item.due);
       if (item.remind_at) detail.push("Reminder " + new Date(item.remind_at*1000).toLocaleString());
       if (detail.length) taskElement(body, "p", detail.join(" · "));
       const buttons = taskElement(row, "div", "", "task-controls");
       const button = (text, fn, style) => taskElement(buttons, "button", text, style).onclick = fn;
+      if (item.attached) button("Detach", () => taskRequest("detach", item));
       if (item.done) button("Reopen", () => taskRequest("reopen", item));
       else {
         button("Done", () => taskRequest("done", item), "primary");
         button("Edit", () => editTask(item));
+        button("Attach", () => taskRequest("attach", item));
+        if (item.attached || item.step) button("Resume", () => {
+          view("workspace");
+          run("resume task " + item.id, "agent");
+        });
         button("Remind", () => editTask(item, true));
         if (item.remind_at) {
           button("Snooze 10 min", () => taskRequest("snooze", item));

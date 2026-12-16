@@ -54,6 +54,11 @@ class TaskExecutor:
                 program = installed_application("notepad.exe")
                 if not program:
                     return ActionResult(False, "Notepad is unavailable.")
+                if "task_id" in params:
+                    from .task_notes import verify_resume
+                    verify_resume(params)
+                    if str(target) != params["path"]:
+                        return ActionResult(False, "The note changed. Review it in Today.")
                 subprocess.Popen([str(program), str(target)])
                 return ActionResult(True, f"Asked Notepad to open {target.name}.")
             if act_type == "organize_desktop":
