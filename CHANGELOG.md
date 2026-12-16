@@ -4,6 +4,9 @@
 
 ## 0.5.0 preview candidate
 
+- Recorded [local verification and manual checks](docs/preview-05-verification.md).
+  Reviewed setup. The test report changes no installation steps.
+
 - Updated Windows setup and rollback. Quit ZENO and its shortcut helper
   first. Restore previous preview installs 0.4.0, which can read saved tasks
   but has no day planner. No manual database migration is needed.

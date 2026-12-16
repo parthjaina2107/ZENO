@@ -11,7 +11,8 @@ to review due work, snooze reminders and resume a saved note. Try “Add a task
 to finish the report tomorrow” and “What do I need to do today?” Review
 saved facts in **Preferences → Saved memories**. Use the unsigned preview
 installer from this branch. The public 0.3.1 release predates Today.
-See the [previous 0.4 results](docs/preview-04-verification.md) for historical checks.
+See [0.5 verification](docs/preview-05-verification.md) and the
+[previous 0.4 results](docs/preview-04-verification.md).
 
 **Try voice first.** Enable **Microphone** in App access,
 then choose **Talk** on the island or **Talk to ZENO** at the top of the workspace.

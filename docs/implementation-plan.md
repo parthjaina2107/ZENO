@@ -32,7 +32,8 @@ the request with a specific date.
 See the [0.4 verification report](preview-04-verification.md) for the typed
 trial, synthetic voice replay and Windows checks. Physical voice and wake
 testing and the five-person baseline comparison are still pending.
-The later milestones remain proposals.
+See [0.5 verification](preview-05-verification.md) for the Windows candidate.
+Milestones from 0.6 onward remain proposals.
 
 ## First outcome — pick up unfinished work
 
@@ -178,6 +179,11 @@ separately from the offline task feature.
 ## Later milestones and dependencies
 
 ### 0.5 — plan the day around real commitments
+
+The [0.5 preview](setup.md#05-day-planner-accounts) implements read-only
+primary calendar planning, optional Gmail suggestions, on-demand briefings
+and explicit carry-over. Review messages in Gmail or add a local task.
+Live account checks are pending. The original scope follows.
 
 Depends on the Today query and permission checks. Start with one read-only
 calendar connector, proposed Google Calendar, behind its own App access
