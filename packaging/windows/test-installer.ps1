@@ -1,11 +1,13 @@
 # Explicit install/uninstall test for a Windows x64 account without an existing
 # managed ZENO installation. Run in a new PowerShell process.
-param([switch]$WithModels = ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch'))
+param([switch]$WithModels = ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch'),
+      [switch]$WithRollback = ($env:GITHUB_ACTIONS -eq 'true'))
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'
 $expected = (Get-Content "$exe.sha256").Split(' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Installer checksum mismatch.' }
+if ((Get-Item $exe).VersionInfo.FileVersion -ne '0.4.0.0') { throw 'Expected the 0.4 installer.' }
 if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1') {
     throw 'Use a separate Windows account to avoid changing the existing installation.'
 }
@@ -34,6 +36,8 @@ try {
         if ($LASTEXITCODE) { throw 'Rebuild the installer from the committed application source.' }
         Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
         if ($LASTEXITCODE) { throw 'Installed desktop failed to open its dashboard.' }
+        & '.\.venv\Scripts\python.exe' -c "from awareness.tasks import Tasks; Tasks().add('Installer check', step='Verify retention')"
+        if ($LASTEXITCODE) { throw 'Unable to create a Today task.' }
         Set-Content 'user-note.txt' 'installer test marker'
         # A failed dependency update must leave the usable environment in place.
         $broken = Join-Path $scratch 'broken-dependencies'
@@ -51,7 +55,10 @@ try {
             (Test-Path '.venv\zeno-smoke-marker.txt') -or !(Test-Path 'user-note.txt')) { throw 'Upgrade did not switch environments or preserve user data.' }
         Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
         if ($LASTEXITCODE) { throw 'Upgraded dashboard did not open.' }
-        if ($WithModels) {
+        $checkTask = "from awareness.tasks import Tasks; assert Tasks().items()[0]['step']=='Verify retention'"
+        & '.\.venv\Scripts\python.exe' -c $checkTask
+        if ($LASTEXITCODE) { throw 'Upgrade lost the task.' }
+        if ($WithModels -or $WithRollback) {
             $envFile = Join-Path $appDir '.env'
             if (!(Test-Path $envFile)) { Set-Content $envFile '# rollback smoke test' }
             $before = (Get-FileHash $envFile).Hash
@@ -59,6 +66,11 @@ try {
             if ((Get-FileHash $envFile).Hash -ne $before -or !(Test-Path 'user-note.txt')) { throw 'Rollback lost settings or user data.' }
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Restored preview dashboard did not open.' }
+            if (Select-String -Path 'desktop\dashboard.py' -SimpleMatch 'from .today import') { throw 'Rollback did not restore 0.3.1.' }
+            $p = Start-Process $exe -ArgumentList "$argsList /DIR=""$appDir""" -WindowStyle Hidden -PassThru -Wait
+            if ($p.ExitCode) { throw 'Reinstall after rollback failed.' }
+            & '.\.venv\Scripts\python.exe' -c $checkTask
+            if ($LASTEXITCODE) { throw 'Rollback and reinstall lost the task.' }
         }
     } finally { Pop-Location }
 } finally {
@@ -66,4 +78,5 @@ try {
     if ($p.ExitCode -ne 0 -or (Test-Path "$appDir\main.py")) { throw 'Uninstall failed.' }
 }
 if (!(Test-Path "$appDir\user-note.txt")) { throw 'Uninstall removed user data.' }
+if (!(Test-Path "$env:ZENO_DATA_DIR\awareness.sqlite3")) { throw 'Uninstall removed personal tasks.' }
 Write-Output "Verified EXE checksum, Git payload, dashboard, failed and successful dependency updates, uninstall, and user data retention."

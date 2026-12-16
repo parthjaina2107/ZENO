@@ -1,9 +1,9 @@
 [Setup]
 AppId=ZENODesktopPreview
 AppName=ZENO Desktop
-AppVersion=0.3.1-preview+{#BuildRevision}
-VersionInfoVersion=0.3.1.0
-VersionInfoProductVersion=0.3.1.0
+AppVersion=0.4.0-preview+{#BuildRevision}
+VersionInfoVersion=0.4.0.0
+VersionInfoProductVersion=0.4.0.0
 DefaultDirName={localappdata}\Programs\ZENO Desktop
 DisableDirPage=yes
 PrivilegesRequired=lowest

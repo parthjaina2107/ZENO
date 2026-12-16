@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.0 preview candidate
+
+- Updated Windows setup to 0.4.0. Quit the desktop and shortcut helper
+  before upgrading. Restore previous preview reinstalls 0.3.1 after verifying
+  its SHA-256. Tasks are retained but unavailable there. Reinstall 0.4 to
+  resume them. No new account, dependency or manual migration is needed.
+
 - Kept the island's View task shortcut linked to Activity when Today has
   due items. Opening the count shows Today. No setup changes are needed.
 

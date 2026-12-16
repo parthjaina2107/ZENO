@@ -6,7 +6,8 @@ Personal tasks use a versioned table in `awareness.sqlite3` under the active
 ZENO data directory. It is created on first use. No account, extra dependency,
 model or background monitoring is required. Quit ZENO before backing up
 the database. Earlier builds ignore the table and cannot display these tasks.
-The published 0.3.1 installer does not include Today.
+Today is included in the 0.4.0 preview installer. The public 0.3.1 release
+predates this feature. Upgrading keeps your existing profile.
 
 In the Windows desktop workspace, type or say “Add a task to finish the
 project report tomorrow. Next step is to check the figures.” Use today,
@@ -100,7 +101,7 @@ does not create a Windows Clock alarm.
 
 These additions are in 0.3.0-preview. Quit ZENO before updating, then run
 the new installer or restart the updated source. Existing settings apply.
-**Restore previous preview** now targets 0.3.0. It does not undo changes
+**Restore previous preview** in 0.4.0 targets 0.3.1. It does not undo changes
 made by commands or remove documents created with the new version.
 
 Speak or type “What is 18 percent of 850?”, “Split 750 between 3 people”,
@@ -138,7 +139,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/releases/download/v0.3.1-preview/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.4/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).
@@ -497,7 +498,7 @@ binding can override editor autocomplete. Choose another combination if needed.
 Keep **Microphone** enabled under **App access** to use voice.
 For the installer, use `%LOCALAPPDATA%\Programs\ZENO Desktop` as the project
 root below. Exit the helper from its tray icon before updating or uninstalling.
-Remove its Startup shortcut before uninstalling or rolling back to 0.3.0.
+Remove its Startup shortcut before uninstalling. Quit the helper before rollback.
 
 To listen for the shortcut while the desktop is closed, run
 `.\.venv\Scripts\pythonw.exe -m desktop.standby` from the project root.
