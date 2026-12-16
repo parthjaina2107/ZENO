@@ -1,5 +1,25 @@
 # Windows setup guide
 
+## 0.5 day planner accounts
+
+Use the Windows desktop. Source users need the existing `requirements-awareness.txt`
+dependencies. No new model or paid service is required. Both new switches
+start off, including on upgrades. For Google Calendar, enable the Calendar API
+for a Google Cloud project, configure consent and any test users, and download
+a Desktop OAuth client JSON outside the repository. Run
+`.\.venv\Scripts\python.exe main.py --connect calendar --credentials "C:\private\client.json"`
+and complete the browser prompt for read-only event access. Enable **Google
+Calendar** in App access. This is separate from Gmail. For optional follow-up
+suggestions, connect Gmail as described in [Awareness](awareness.md) and
+enable both **Gmail inbox** and **Gmail follow-ups**. Gmail inbox also
+permits existing inbox checks. Compose permission is unnecessary.
+
+Turn off the source in App access, quit ZENO and run
+`.\.venv\Scripts\python.exe main.py --disconnect calendar` or use
+`--disconnect gmail` to remove that provider's local token, including any
+Gmail compose access for the latter. Revoke Google access separately.
+The previous preview ignores the new switches and calendar token.
+
 ## Today tasks in the 0.4 source preview
 
 Personal tasks use a versioned table in `awareness.sqlite3` under the active

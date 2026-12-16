@@ -9,6 +9,8 @@ from config import config
 
 # id, group, label, operations controlled by the switch
 FEATURES = (
+    ("calendar", "Accounts", "Google Calendar", "Read today’s primary calendar events when planning your day."),
+    ("followups", "Accounts", "Gmail follow-ups", "Review unread message headers in Today. Requires Gmail inbox access."),
     ("weather", "Live updates", "Weather", "Send a city and its coordinates to Open-Meteo when you ask for weather."),
     ("sports", "Live updates", "Sports scores", "Request scoreboards from ESPN or ESPNcricinfo when you ask."),
     ("research", "AI services", "Scheduled research", "Search Crossref for topics you explicitly schedule."),

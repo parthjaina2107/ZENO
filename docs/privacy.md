@@ -7,6 +7,11 @@ configuration before using private content.
 
 ## Data flows
 
+Calendar uses a separate Windows user-encrypted token in
+`accounts/calendar.token` under the ZENO data folder. It requests
+read-only event access. [Account setup and removal](setup.md#05-day-planner-accounts)
+also cover Gmail.
+
 The 0.4 source preview saves personal tasks in the local awareness database.
 Recognized task commands stay out of conversation-model context. Task
 requests and replies can appear in desktop Activity and use the configured

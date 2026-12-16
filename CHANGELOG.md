@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added [separate Calendar consent and optional Gmail follow-ups](docs/setup.md#05-day-planner-accounts)
+  and local Google disconnection. Existing credentials and switches are preserved.
+
 ## 0.4.0 preview candidate
 
 - Verified the unsigned installer built from `f721693` on a fresh Windows

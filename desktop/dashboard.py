@@ -232,7 +232,7 @@ class DashboardBridge(QObject):
                 from awareness.accounts import token_path
                 items = []
                 for key, group, label, description in app_access.FEATURES:
-                    provider = {'gmail_read': 'gmail', 'gmail_send': 'gmail', 'outlook': 'outlook'}.get(key)
+                    provider = {'gmail_read': 'gmail', 'gmail_send': 'gmail', 'outlook': 'outlook', 'calendar': 'calendar'}.get(key)
                     account = ''
                     if provider:
                         command = f"python main.py --connect {provider}" + (" --gmail-compose" if key == "gmail_send" else "")

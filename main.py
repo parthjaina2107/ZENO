@@ -487,9 +487,11 @@ def main():
     )
     parser.add_argument("--text", action="store_true", help="Use console text input instead of the microphone")
     parser.add_argument('--briefing', action='store_true', help='Check sources and print a briefing without starting the microphone')
-    parser.add_argument('--connect', choices=['gmail', 'outlook'], help='Connect an inbox account (read-only by default)')
+    accounts = parser.add_mutually_exclusive_group()
+    accounts.add_argument('--connect', choices=['gmail', 'outlook', 'calendar'], help='Connect an account (read-only by default)')
+    accounts.add_argument('--disconnect', choices=['calendar', 'gmail'], help='Remove a local Google connection')
     parser.add_argument('--gmail-compose', action='store_true', help='Request permission to draft and send with --connect gmail')
-    parser.add_argument('--credentials', help='Google Desktop OAuth client JSON file for --connect gmail')
+    parser.add_argument('--credentials', help='Google Desktop OAuth client JSON for Gmail or Calendar')
     parser.add_argument('--voice-preview', action='store_true', help='Play the configured voice without starting the assistant')
     parser.add_argument('--voice', help='Edge voice name or ElevenLabs voice ID for the configured backend')
     parser.add_argument('--doctor', action='store_true', help='Check setup without recording or reading mail')
@@ -525,6 +527,11 @@ def main():
             print('Speech setup failed (' + type(exc).__name__ + '). Install requirements-speech.txt and check your connection.')
             return 1
         print('Local speech model is ready. Start with --mode local --calibrate.')
+        return 0
+    if args.disconnect:
+        from awareness.accounts import token_path
+        token_path(args.disconnect).unlink(missing_ok=True)
+        print("Local connection removed. Manage Google access in your account settings.")
         return 0
     if args.connect:
         from awareness.accounts import connect_account
