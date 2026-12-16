@@ -39,6 +39,11 @@ def dashboard_html(*, intro=True):
     preferences = (ROOT / 'desktop/preferences.html').read_text(encoding='utf-8')
     preferences += (ROOT / 'desktop/workflow-settings.html').read_text(encoding='utf-8')
     html = html.replace('<div class="settings glass">', preferences + '<div class="settings glass">', 1)
+    today = (ROOT / 'desktop/today.html').read_text(encoding='utf-8')
+    html = html.replace('</main>', today + '</main>', 1)
+    html = html.replace('<button class="nav" data-view="activity">',
+                        '<button class="nav" data-view="today"><i data-lucide="calendar-check"></i>Today</button>'
+                        '<button class="nav" data-view="activity">', 1)
     html = html.replace('</nav>', '<button class="nav" data-view="access"><i data-lucide="shield-check"></i>App access</button></nav>', 1)
     html = html.replace('</main>', """
         <section class="view" id="access" hidden>
@@ -70,6 +75,7 @@ class DashboardPage(QWebEnginePage):
 
 
 class DashboardBridge(QObject):
+    task_changed = Signal()
     event = Signal(str)
     settings_request = Signal(str)
     quit_requested = Signal()
@@ -82,6 +88,15 @@ class DashboardBridge(QObject):
         super().__init__(island)
         self.island = island
         self.connected = False
+        from .today import TodayWorker
+        self.today_worker = TodayWorker(self)
+        self.today_worker.finished.connect(self.today_result)
+
+    @Slot(dict)
+    def today_result(self, result):
+        self.publish(result)
+        if "changed" in result:
+            self.task_changed.emit()
 
     def publish(self, payload):
         if self.connected:
@@ -94,8 +109,10 @@ class DashboardBridge(QObject):
                           screenshots=setting("screenshots", "Desktop"), setup_seen=setting("setup_seen", False),
                           access={key: app_access.allowed(key) for key in ("microphone", "system", "local_ai")},
                           reminder=getattr(self.island, "next_reminder", None),
+                          show_today=getattr(self.island, "show_today", False),
                           show_activity=getattr(self.island, "show_activity", False)))
         self.island.show_activity = False
+        self.island.show_today = False
 
     @Slot(str)
     def send(self, raw):
@@ -122,6 +139,8 @@ class DashboardBridge(QObject):
             self.workflow_state()
             for event in getattr(island, 'recent_events', []):
                 self.publish(event)
+        elif kind == 'today' and self.connected:
+            self.today_worker.submit(data)
         elif kind in {'workflows', 'save_routine', 'delete_routine', 'screenshot_rule', 'finish_setup'}:
             from executor.desktop_data import database, set_setting
             from .workflows import save_routine

@@ -30,6 +30,12 @@ def test_countdown_yields_to_busy_approval(monkeypatch):
         assert island.reminder_button.isHidden()
         assert not island.approval_row.isHidden()
         assert island.allow.isEnabled() and island.deny.isEnabled()
+        island.set_reminder(None, 2)
+        assert island.reminder_button.isHidden()
+        island.busy = False
+        island.set_approval('', '')
+        assert 'Today · 2' in island.reminder_button.text()
+        assert not island.reminder_button.isHidden()
     finally:
         island.close()
         app.processEvents()
@@ -211,6 +217,17 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch):
         assert js("!document.getElementById('workspace-intro')")
         assert not island.isVisible()
         assert js("document.getElementById('statusText').textContent") == 'Connected'
+        js("document.querySelector('[data-view=today]').click();true")
+        wait_for(lambda: js("!$('today').hidden && $('todaySummary').textContent.includes('due')"))
+        js("""$('taskNew').click(); $('todayTitle').value = 'Report <b>1</b>';
+              $('taskStep').value = 'Check totals'; $('taskEditor').requestSubmit();true""")
+        wait_for(lambda: js("!!document.querySelector('#taskGroups article')"))
+        assert js("$('taskGroups').textContent.includes('Report <b>1</b>') && !$('taskGroups').querySelector('b')")
+        js("$('taskGroups').querySelector('.primary').click();true")
+        wait_for(lambda: js("!!$('taskGroups').querySelector('.completed')"))
+        js("$('todayMessage').querySelector('button').click();true")
+        wait_for(lambda: js("!!$('taskGroups').querySelector('.later')"))
+        js("view('workspace');true")
         import app_access
         quits = []
         dashboard.bridge.quit_requested.connect(lambda: quits.append("dashboard"))

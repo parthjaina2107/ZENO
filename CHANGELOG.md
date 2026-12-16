@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added the native [Today dashboard](docs/setup.md#today-tasks-in-the-04-source-preview)
+  and an island count for due tasks. No additional permissions are needed.
+
 - Added overdue review, snooze and desktop-only task reminders. Ordinary
   reminder updates now use transactions and preserve the previous format.
   [Existing desktop alert settings](docs/awareness.md) still apply.

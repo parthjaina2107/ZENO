@@ -151,3 +151,23 @@ def test_reminder_transactions_and_passive_review(monkeypatch):
         list(pool.map(tasks.store.collect_due, [10**10, 10**10]))
     assert not tasks.today()['reminders']
     assert len(tasks.store.events(pending=True)) == 12
+
+
+def test_island_matches_today_after_sleep(monkeypatch):
+    from desktop.today import island_snapshot, request
+    import time
+    from datetime import datetime
+    now = datetime(2026, 12, 14, 23).timestamp()
+    monkeypatch.setattr(time, "time", lambda: now)
+    assert island_snapshot() == {}
+    tasks = Tasks()
+    tasks.add("Report", "2026-12-15")
+    tasks.add("Second", "2026-12-14")
+    tasks.change(1, 1, 'schedule', when=now + 7200)
+    assert island_snapshot() == dict(count=1, reminder=tasks.today()['next'])
+    now += 7400
+    assert island_snapshot() == dict(count=2, reminder=None)
+    assert len(request({})["groups"]["Overdue"]) == 2
+    assert "error" in request(dict(op="done", id=1, revision=1))
+    assert request(dict(op="done", id=1, revision=2))["changed"] == 1
+    assert island_snapshot()["count"] == 1

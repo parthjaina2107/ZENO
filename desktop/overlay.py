@@ -34,6 +34,7 @@ class ActivityOverlay(QWidget):
         self.setWindowTitle("ZENO — Desktop island")
         self.busy = False
         self.next_reminder = None
+        self.today_count = 0
         self.request_id = ""
         self.typing = False
         self.expanded = False
@@ -271,7 +272,8 @@ class ActivityOverlay(QWidget):
 
     def showing_music(self):
         return bool(self.playback and not (self.assistant_selected or self.busy or self.request_id
-                    or self.microphone_active or self.typing or self.mail_code or self.service_error or self.next_reminder))
+                    or self.microphone_active or self.typing or self.mail_code or self.service_error or self.next_reminder
+                    or self.today_count))
 
     def open_assistant(self):
         self.assistant_selected = True
@@ -340,7 +342,8 @@ class ActivityOverlay(QWidget):
     def _layout_contents(self):
         if self.intro is not None:
             return
-        reminder = bool(self.next_reminder and not self.busy and not self.microphone_active)
+        reminder = bool((self.next_reminder or self.today_count) and not self.busy
+                        and not self.request_id and not self.microphone_active)
         self.reminder_button.setVisible(reminder)
         self.task_link.setVisible(self.busy and not self.microphone_active)
         music = self.showing_music()
@@ -383,19 +386,26 @@ class ActivityOverlay(QWidget):
 
     def _compact_width(self):
         screen = self.screen() or QApplication.primaryScreen()
-        width = 360 if self.microphone_active or self.busy or self.next_reminder else self.idle_size[0]
+        width = 360 if self.microphone_active or self.busy or self.next_reminder or self.today_count else self.idle_size[0]
         if self.showing_music():
             width = self.music_size[0]
         return min(width, screen.availableGeometry().width() - 24)
 
-    def set_reminder(self, reminder):
+    def set_reminder(self, reminder, count=None):
         import time
-        changed = bool(self.next_reminder) != bool(reminder)
+        previous = bool(self.next_reminder or self.today_count)
+        if count is not None:
+            self.today_count = count
+        changed = previous != bool(reminder or self.today_count)
         self.next_reminder = reminder
+        label = f"Today · {self.today_count}" if self.today_count else ""
         if reminder:
             seconds = max(0, int(reminder['due'] - time.time()))
-            self.reminder_button.setText(f"Reminder {seconds // 60}:{seconds % 60:02d}")
-            self.reminder_button.setToolTip(reminder['text'])
+            label = f"{label or 'Reminder'}  {seconds // 60}:{seconds % 60:02d}"
+        self.reminder_button.setText(label)
+        self.reminder_button.setAccessibleName("Open Today" if self.today_count or (reminder or {}).get("task")
+                                               else "Open reminder in Activity")
+        self.reminder_button.setToolTip(reminder['text'] if reminder else "Review tasks due today")
         if changed:
             self._layout_contents()
             if self.expanded:

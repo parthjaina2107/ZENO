@@ -114,6 +114,7 @@ function renderAccess(items) {
   $("accessStatus").textContent = "";
 }
 function view(name) {
+  if (desktopMode && name === "today") send({type: "today"});
   if (desktopMode && ["preferences", "activity"].includes(name)) send({type: "workflows"});
   if (desktopMode && name === "access") send({type: "app_access"});
   if (desktopMode && name === "preferences") send({type: "get_desktop_settings"});
@@ -270,6 +271,9 @@ function assistantPhase(state) {
 }
 function handle(data) {
   switch (data.type) {
+    case "today":
+      if (desktopMode) renderToday(data);
+      break;
     case "workflow_state":
       renderWorkflows(data);
       break;
@@ -300,6 +304,7 @@ function handle(data) {
       $("desktopSettingsMessage").textContent = data.message || "Changes apply to your next request.";
       break;
     case "desktop_state":
+      if (desktopMode && data.state === "Ready" && !$("today").hidden) send({type:"today"});
       if ($("sendReviewedDraft")) {
         $("sendReviewedDraft").disabled = data.state !== "Ready";
         if (["Preparing", "Stopping"].includes(data.state)) $("sendReviewedDraft").hidden = true;
@@ -1171,7 +1176,8 @@ function renderWorkflows(data) {
   }
   $("nextReminder").textContent = data.reminder
     ? data.reminder.text + " · " + new Date(data.reminder.due * 1000).toLocaleString() : "";
-  if (data.show_activity) {
+  if (data.show_today) view("today");
+  else if (data.show_activity) {
     view("activity");
     const latest = $("activityList").querySelector("details");
     if (latest) latest.open = true;
@@ -1205,4 +1211,118 @@ if (desktopMode) {
     steps:$("routineSteps").value.split("\n").map(line => line.trim()).filter(Boolean)});
   $("routineDelete").onclick = () => send({type:"delete_routine", name:$("routineChoice").value});
   $("routineRun").onclick = () => tryCommand("run routine " + $("routineChoice").value);
+}
+
+
+let editingTask = null, taskSnapshot = "";
+function taskRequest(op, item, values = {}) {
+  if (op !== "list" && $("today").hasAttribute("aria-busy")) return;
+  if (op !== "list") $("today").setAttribute("aria-busy", "true");
+  send({type:"today", op, id:item?.id, revision:item?.revision, ...values});
+}
+function editTask(item, alarm = false) {
+  editingTask = item;
+  $("taskEditor").hidden = alarm;
+  $("taskAlarm").hidden = !alarm;
+  if (alarm) {
+    $("alarmLabel").textContent = "Remind me about " + item.title;
+    $("alarmTime").value = "";
+  } else {
+    $("todayTitle").value = item?.title || "";
+    $("taskDate").value = item?.due || "";
+    $("taskStep").value = item?.step || "";
+  }
+  const input = $(alarm ? "alarmTime" : "todayTitle");
+  input.scrollIntoView({block:"center"});
+  input.focus();
+}
+function closeTaskEditor() {
+  $("taskEditor").hidden = $("taskAlarm").hidden = true;
+  editingTask = null;
+}
+function taskElement(parent, tag, text, style = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = style;
+  parent.append(el);
+  return el;
+}
+function renderToday(data) {
+  if (data.op !== "list") $("today").removeAttribute("aria-busy");
+  const message = $("todayMessage");
+  if (data.error) {
+    message.textContent = data.error;
+    return;
+  }
+  if (data.op !== "list") {
+    closeTaskEditor();
+    message.textContent = data.op === "delete" ? "Task deleted." : "Saved task #" + data.changed + ".";
+    if (data.op === "done") {
+      const item = data.groups.Completed.find(t => t.id === data.changed);
+      if (item) taskElement(message, "button", "Undo").onclick = () => taskRequest("reopen", item);
+    }
+    if (data.op === "reopen") message.textContent += " Use Remind to set a new alert.";
+  }
+  const snapshot = JSON.stringify([data.groups, data.reminders, data.alerts]);
+  if (snapshot === taskSnapshot) return;
+  taskSnapshot = snapshot;
+  const groups = $("taskGroups");
+  groups.replaceChildren();
+  const due = data.groups.Overdue.length + data.groups.Today.length;
+  $("todaySummary").textContent = due ? due + " due or overdue · " + data.groups.Later.length + " later" :
+    "Nothing due today · " + data.groups.Later.length + " later";
+  $("taskAlerts").textContent = data.alerts ? "Alerts require ZENO running and your PC awake." :
+    "Desktop alerts are off. You can still review overdue tasks here.";
+  for (const [label, items] of Object.entries(data.groups)) {
+    if (!items.length) continue;
+    taskElement(groups, "h2", label + " · " + items.length);
+    for (const item of items) {
+      const row = taskElement(groups, "article", "", "task-row " + label.toLowerCase());
+      const body = taskElement(row, "div", "");
+      taskElement(body, "strong", "#" + item.id + "  " + item.title);
+      if (item.step) taskElement(body, "p", item.step);
+      const detail = [];
+      if (item.due) detail.push("Due " + item.due);
+      if (item.remind_at) detail.push("Reminder " + new Date(item.remind_at*1000).toLocaleString());
+      if (detail.length) taskElement(body, "p", detail.join(" · "));
+      const buttons = taskElement(row, "div", "", "task-controls");
+      const button = (text, fn, style) => taskElement(buttons, "button", text, style).onclick = fn;
+      if (item.done) button("Reopen", () => taskRequest("reopen", item));
+      else {
+        button("Done", () => taskRequest("done", item), "primary");
+        button("Edit", () => editTask(item));
+        button("Remind", () => editTask(item, true));
+        if (item.remind_at) {
+          button("Snooze 10 min", () => taskRequest("snooze", item));
+          button("Dismiss", () => taskRequest("dismiss", item));
+        }
+      }
+      button("Delete", () => {
+        message.textContent = "Permanently delete task #" + item.id + "? ";
+        taskElement(message, "button", "Delete permanently").onclick = () => taskRequest("delete", item);
+        taskElement(message, "button", "Cancel").onclick = () => {message.textContent = "";};
+        message.scrollIntoView({block:"nearest"});
+      });
+    }
+  }
+  if (data.reminders.length) taskElement(groups, "h2", "Other reminders");
+  for (const r of data.reminders)
+    taskElement(groups, "p", r.text + " · " + new Date(r.due*1000).toLocaleString());
+  if (!groups.childElementCount) taskElement(groups, "p", "Add your first task or say “Add a task to finish the report tomorrow”.");
+}
+if (desktopMode) {
+  $("taskNew").onclick = () => editTask(null);
+  $("taskCancel").onclick = $("alarmCancel").onclick = closeTaskEditor;
+  $("taskEditor").onsubmit = e => {
+    e.preventDefault();
+    taskRequest(editingTask ? "edit" : "add", editingTask, {title:$("todayTitle").value,
+      due:$("taskDate").value, step:$("taskStep").value});
+  };
+  $("taskAlarm").onsubmit = e => {
+    e.preventDefault();
+    taskRequest("schedule", editingTask, {time:$("alarmTime").value});
+  };
+  setInterval(() => {
+    if (!document.hidden && !$("today").hidden && ready) taskRequest("list");
+  }, 15000);
 }

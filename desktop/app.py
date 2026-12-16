@@ -1,8 +1,6 @@
 """Desktop coordinator: one black dashboard and one compact island."""
 import sys
 import logging
-import json
-import sqlite3
 import time
 
 from PySide6.QtCore import QObject, Qt, QLockFile, QTimer
@@ -92,6 +90,10 @@ class DesktopApplication(QObject):
         self.reminder_timer = QTimer(self)
         self.reminder_timer.setInterval(1000)
         self.reminder_refresh_at = 0.0
+        from .today import TodayWorker
+        self.today_worker = TodayWorker(self)
+        self.today_worker.finished.connect(self.apply_snapshot)
+        self.refresh_pending = False
         self.reminder_timer.timeout.connect(self.refresh_reminder)
         self.reminder_timer.start()
         self.overlay.quit_requested.connect(self.request_quit)
@@ -202,6 +204,7 @@ class DesktopApplication(QObject):
                 dashboard.bridge.settings_request.connect(self.handle_settings)
                 dashboard.bridge.quit_requested.connect(self.request_quit)
                 dashboard.bridge.capture_changed.connect(self.set_capture)
+                dashboard.bridge.task_changed.connect(self.update_today)
                 dashboard.setWindowIcon(app_icon())
                 self.dashboard = dashboard
             except Exception:
@@ -221,29 +224,28 @@ class DesktopApplication(QObject):
         self.dashboard.activateWindow()
 
     def refresh_reminder(self):
-        now = time.time()
-        path = config.DATA_DIR / 'awareness.sqlite3'
         reminder = self.overlay.next_reminder
-        if time.monotonic() >= self.reminder_refresh_at or (reminder and reminder['due'] <= now):
+        if reminder:
+            self.overlay.set_reminder(reminder)
+        if not self.refresh_pending and time.monotonic() >= self.reminder_refresh_at:
+            self.refresh_pending = True
             self.reminder_refresh_at = time.monotonic() + 5
-            reminder = None
-            if config.AWARENESS_ENABLED and path.is_file():
-                try:
-                    db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=0)
-                    try:
-                        row = db.execute("SELECT value FROM state WHERE key='reminders'").fetchone()
-                    finally:
-                        db.close()
-                    items = json.loads(row[0]) if row else []
-                    reminder = min((r for r in items if r['due'] > now), key=lambda r: r['due'], default=None)
-                except (sqlite3.Error, ValueError, TypeError, KeyError):
-                    return
-        if not reminder and not self.overlay.next_reminder:
-            return
-        self.overlay.set_reminder(reminder)
+            self.today_worker.submit(None)
+
+    def update_today(self):
+        self.reminder_refresh_at = 0
+        self.refresh_reminder()
+
+    def apply_snapshot(self, result):
+        self.refresh_pending = False
+        if not self.closing and "error" not in result:
+            self.overlay.set_reminder(result.get('reminder'), result.get('count', 0))
 
     def open_activity(self):
-        self.overlay.show_activity = True
+        if self.overlay.today_count or (self.overlay.next_reminder or {}).get("task"):
+            self.overlay.show_today = True
+        else:
+            self.overlay.show_activity = True
         self.open_dashboard()
         if self.dashboard and self.dashboard.bridge.connected:
             self.dashboard.bridge.workflow_state()

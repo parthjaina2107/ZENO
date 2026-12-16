@@ -25,6 +25,13 @@ Task reminders are desktop-only and separate from “List reminders”.
 For automatic alerts enable both [desktop alarm settings](#answer-formats-and-in-app-alarms).
 Keep the computer awake and ZENO running. Review overdue work after restart.
 
+Open **Today** in the desktop sidebar. Choose **Add task**, enter a title
+and optionally a date and next step. Choose **Remind** to set a local
+time. The island shows a due count while idle. Click it to review tasks.
+**Done** moves work to Completed. Use **Undo** or **Reopen** to restore it.
+**Delete** asks before permanently removing a task. Completed tasks remain
+local until deleted. Today refreshes while open and never marks alerts read.
+
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
 ## Live answers from source

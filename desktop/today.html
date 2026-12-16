@@ -1,0 +1,20 @@
+<section class="view" id="today" hidden>
+  <div class="page-heading"><div><h1>Today</h1><p id="todaySummary">Your local task list</p></div>
+    <button class="primary" id="taskNew">Add task</button>
+  </div>
+  <div id="todayMessage" role="status"></div>
+  <form id="taskEditor" class="glass task-panel" hidden>
+    <label>Task<input id="todayTitle" maxlength="200" required placeholder="Finish the project report"></label>
+    <label>Due date<input type="date" id="taskDate"></label>
+    <label>Next step<input id="taskStep" maxlength="500" placeholder="Check the figures"></label>
+    <div class="task-controls"><button class="primary">Save task</button>
+      <button type="button" id="taskCancel">Cancel</button></div>
+  </form>
+  <form id="taskAlarm" class="glass task-panel" hidden>
+    <label><span id="alarmLabel"></span><input type="datetime-local" id="alarmTime" required></label>
+    <div class="task-controls"><button class="primary">Set reminder</button>
+      <button type="button" id="alarmCancel">Cancel</button></div>
+  </form>
+  <div id="taskGroups"></div>
+  <p id="taskAlerts"></p>
+</section>

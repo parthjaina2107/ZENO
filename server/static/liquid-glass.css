@@ -270,3 +270,25 @@ body.reduce-motion .workspace-swirl { transition: none; }
 #approvalMessage label { display:flex; gap:8px; margin-top:8px; overflow-wrap:anywhere; }
 #approvalMessage input[type=checkbox] { flex:0 0 auto; width:18px; height:18px; }
 #cleanupSessions { display:flex; flex-wrap:wrap; gap:8px; }
+
+
+/* Native Today workspace */
+#today .task-panel, #today .task-row {
+  padding: 18px 20px; margin: 10px 0; border-radius: 18px;
+  border: 1px solid #ffffff20; background: #191925b0;
+}
+#today .task-panel:not([hidden]) { display: grid; gap: 14px; }
+#today label { display: grid; gap: 6px; }
+#today input { color-scheme: dark; min-width: 0; width: 100%; border: 1px solid #ffffff38;
+  background: #0c0c13; color: inherit; padding: 11px; border-radius: 10px; }
+#today h2 { font-size: 15px; color: #c6baff; margin: 22px 0 8px; }
+#today .task-row { display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; overflow-wrap: anywhere; }
+#today .task-row > div:first-child { flex: 1 1 210px; min-width: 0; }
+#today .task-controls { display: flex; flex-wrap: wrap; gap: 7px; }
+#today .task-controls button { padding: 7px 12px; font-size: 13px; min-height: 34px; }
+#today p { font-size: 14px; margin: 5px 0; color: #cbc9d9; }
+#todayMessage { color: #d9d0ff; overflow-wrap: anywhere; }
+#today .task-row.overdue { border-left: 3px solid #efaf88; }
+#today .task-row.overdue p:last-child { color: #ffc39f; }
+#today .page-heading { flex-wrap: wrap; gap: 12px; }
