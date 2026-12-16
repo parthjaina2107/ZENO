@@ -29,10 +29,9 @@ text and Markdown notes. **Reopen** leaves the previous alarm off and
 offers **Remind** to schedule another. Unsupported dates require repeating
 the request with a specific date.
 
-Still pending are the manual baseline and five-person pilot, a fresh
-120-request evaluation, recorded and physical voice trials, real sleep and
-wake delivery, and installation, rollback and upgrade trials. The offline
-suite provides no evidence of live provider or hardware performance.
+See the [0.4 verification report](preview-04-verification.md) for the typed
+trial, synthetic voice replay and Windows checks. Physical voice and wake
+testing and the five-person baseline comparison are still pending.
 The later milestones remain proposals.
 
 ## First outcome — pick up unfinished work

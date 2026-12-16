@@ -4,6 +4,9 @@
 
 ## 0.4.0 preview candidate
 
+- Recorded [preview checks](docs/preview-04-verification.md) and open manual
+  trials. The verification report requires no setup change.
+
 - Improved text-only reminder drafts, polite refusals and bullet list
   formatting. Reviewed setup. These changes use existing language helpers.
 

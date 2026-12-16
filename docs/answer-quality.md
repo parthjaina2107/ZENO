@@ -1,5 +1,8 @@
 # Answer quality and limits
 
+See the [0.4 preview trial](preview-04-verification.md) for a separate set
+of 120 typed requests and the limitations of its file cases.
+
 The 0.4 source preview adds local phrasing for politely declining an
 invitation without an explanation. It also preserves a shared “Both …”
 deadline in short notes with two actions when asked for two bullet points.
