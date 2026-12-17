@@ -4,6 +4,8 @@
 
 ## 0.7.1 preview candidate
 
+- Updated Windows setup. Restore previous preview returns to 0.7.0.
+
 - Added Home actions and Shortcuts for routine proposals, saved launches
   and weekly reports. Updated text alignment and navigation across all
   seven desktop views. The island shows what it heard. Blocked launches

@@ -7,7 +7,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'
 $expected = (Get-Content "$exe.sha256").Split(' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Installer checksum mismatch.' }
-if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.7.0.0') { throw 'Expected the 0.7 installer.' }
+if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.7.1.0') { throw 'Expected the 0.7.1 installer.' }
 if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1') {
     throw 'Use a separate Windows account to avoid changing the existing installation.'
 }
@@ -40,7 +40,7 @@ try {
         if ($LASTEXITCODE) { throw 'Unable to create a Today task.' }
         & '.\.venv\Scripts\python.exe' -c "from desktop.workflows import save_routine; save_routine('Install check',['open note Documents/{week}.md'])"
         if ($LASTEXITCODE) { throw 'Unable to save a routine.' }
-        & '.\.venv\Scripts\python.exe' -c "from awareness.day_plan import plan; from desktop.dashboard import dashboard_html; assert not plan()['blocks'] and all(x in dashboard_html(intro=False) for x in ('eveningPlan','findPassage','pickRegion','applyPreview','recordRoutine','routineDry','reportWrite','compareProducts'))"
+        & '.\.venv\Scripts\python.exe' -c "from awareness.day_plan import plan; from desktop.dashboard import dashboard_html; assert not plan()['blocks'] and all(x in dashboard_html(intro=False) for x in ('eveningPlan','findPassage','pickRegion','applyPreview','recordRoutine','routineDry','reportWrite','compareProducts','shortcutShelf','launchPicker','speechLanguage'))"
         if ($LASTEXITCODE) { throw 'Dashboard features missing or proposed time without access.' }
         Set-Content 'user-note.txt' 'installer test marker'
         # A failed dependency update must leave the usable environment in place.
@@ -70,7 +70,7 @@ try {
             if ((Get-FileHash $envFile).Hash -ne $before -or !(Test-Path 'user-note.txt')) { throw 'Rollback lost settings or user data.' }
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Restored preview dashboard did not open.' }
-            if (Select-String -Path 'desktop\dashboard.py' -SimpleMatch 'from .reports import') { throw 'Rollback did not restore 0.6.0.' }
+            if (Select-String -Path 'desktop\dashboard.py' -SimpleMatch 'desktop/shortcuts.html') { throw 'Rollback did not restore 0.7.0.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
             if ($LASTEXITCODE) { throw 'Previous preview cannot read the saved task.' }
             $p = Start-Process $exe -ArgumentList "$argsList /DIR=""$appDir""" -WindowStyle Hidden -PassThru -Wait
