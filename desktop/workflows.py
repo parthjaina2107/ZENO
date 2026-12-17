@@ -37,6 +37,28 @@ def routine_step(line):
 FIELD = re.compile(r"\{([a-z][a-z0-9_]{0,29})\}")
 
 
+def shortcut_request(text):
+    """Offer a review only. Never dispatch a schedule or a model-generated command."""
+    value = text.strip().rstrip(".!?")
+    if re.fullmatch(r"(?:(?:prepare|make|create|write) )?(?:my |a )?weekly report", value, re.I):
+        return {"target": "report"}
+    find = re.fullmatch(r"(?:find|search) (?:my )?files (?:for|containing) (.{1,160})", value, re.I)
+    if find:
+        return {"target": "search", "query": find[1]}
+    match = re.fullmatch(r"(?:every (morning|evening|day),?\s+(?:i (?:want|need) to )?|"
+                         r"(?:create|make|save) (?:a )?routine (?:to|that will) )open (.+)", value, re.I)
+    if not match:
+        return None
+    from brain.workflows import controls
+    steps = controls("open " + re.sub(r",\s*and\s+", " and ", match[2], flags=re.I))
+    if not steps or len(steps) > 12 or any(item["action"] not in ("open_app", "open_url") for item in steps):
+        raise ValueError("Name supported apps or sites, for example “Every morning open Notepad and Gmail”.")
+    lines = ["open " + (item["parameters"].get("app_name") or item["parameters"]["url"]) for item in steps]
+    expand_steps(lines)
+    return {"target": "routine", "name": { "morning": "Morning", "evening": "Evening",
+            "day": "Daily"}.get((match[1] or "").lower(), "My routine"), "steps": lines}
+
+
 def expand_steps(steps, values=None):
     """Bind literal path components only. Inputs cannot change the verb or origin."""
     expanded = []
@@ -116,13 +138,13 @@ def workflow_actions(text, brain, reviewed=None):
     if not steps:
         if not match:
             return None
-        raise ValueError("This routine is unavailable. Open Preferences to create or edit it.")
+        raise ValueError("This routine is unavailable. Open Shortcuts to create or edit it.")
     if reviewed:
         saved, steps = reviewed
         if routines().get(name) != saved:
             raise ValueError("The routine changed. Review it again.")
     elif any("{" in line for line in steps):
-        raise ValueError("Open Preferences → Routines to fill in the inputs and review this routine.")
+        raise ValueError("Open Shortcuts to fill in the inputs and review this routine.")
     actions = []
     for line in steps:
         step = routine_step(line)

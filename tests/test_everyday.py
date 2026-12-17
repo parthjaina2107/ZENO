@@ -99,6 +99,15 @@ async def send(desk, request):
 
 
 @pytest.mark.asyncio
+async def test_home_shortcut_requires_review(desk):
+    events = []
+    await desk.command("Every morning open Notepad and Gmail", RunControl(), AsyncMock(),
+                       lambda kind, text: events.append((kind, text)))
+    assert events[0][0] == "shortcut_offer"
+    assert json.loads(events[0][1])["steps"][0] == "open notepad"
+
+
+@pytest.mark.asyncio
 async def test_one_request_creates_project_with_notes_and_backup(desk, tmp_path):
     await send(desk, 'Set up a project called Fieldwork in Documents then save a note called Goals '
                'there saying "Photograph plants" then copy it to my Desktop')

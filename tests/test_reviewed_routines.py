@@ -159,3 +159,16 @@ def test_no_private_destinations_or_denied_access(monkeypatch):
     monkeypatch.setattr(app_access, "allowed", lambda key: False)
     with pytest.raises(ValueError, match="Web browser"):
         pages.compare(["https://shop.example/a", "https://shop.example/b"], Event())
+
+def test_natural_routine_is_a_proposal_only(profile):
+    from desktop.workflows import shortcut_request
+    from executor.desktop_data import routines
+    offer = shortcut_request("Every morning, I want to open Notepad, Calculator and Gmail.")
+    assert offer["target"] == "routine" and offer["name"] == "Morning"
+    assert offer["steps"] == ["open notepad", "open calculator", "open https://mail.google.com"]
+    assert not routines()
+    assert shortcut_request("Prepare my weekly report") == {"target": "report"}
+    assert shortcut_request("Find files containing invoice")["query"] == "invoice"
+    assert shortcut_request("Chat: Every morning open Notepad") is None
+    with pytest.raises(ValueError):
+        shortcut_request("Every day open Gmail and delete files")

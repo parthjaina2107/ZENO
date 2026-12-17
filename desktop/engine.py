@@ -44,7 +44,7 @@ class DesktopEngine:
         personal = task_commands.parse(routing_text)
         if not personal:
             self.brain.selected_task = None
-        from .workflows import model_check, workflow_actions
+        from .workflows import model_check, workflow_actions, shortcut_request
         from brain.zeno_brain import BrainResponse
         if routing_text.strip().lower() == "check local model setup":
             return await control.wait(model_check())
@@ -55,6 +55,12 @@ class DesktopEngine:
             await control.call(set_setting, "screenshots", location)
             return f"Saved. Future cleanup previews group screenshots in {location}/Screenshots."
         try:
+            offer = shortcut_request(routing_text)
+            if offer:
+                emit("shortcut_offer", json.dumps(offer))
+                return {"routine": "Review and save your shortcut. It runs only when you ask.",
+                        "report": "Fill in the highlights and next steps, then preview your report.",
+                        "search": "Choose a permitted folder and select Search."}[offer["target"]]
             workflow = workflow_actions(routing_text, self.brain, getattr(control, "reviewed", None))
         except ValueError as error:
             emit("outcome", "blocked")
@@ -131,6 +137,11 @@ class DesktopEngine:
                 result = await control.call(self.brain.planner.execute_action, action)
                 self.permissions.log_result(action, result, source="desktop")
                 records.append(action_record(action, result))
+                if not result.success and result.error == "ACCESS_DISABLED" and action.action_type == "open_app":
+                    import app_access
+                    feature = app_access.action_feature(action)
+                    emit("shortcut_offer", json.dumps(dict(target="permission", feature=feature,
+                         label=app_access.LABELS[feature])))
                 self.report_step(emit, describe_action(action), result.message, result.success, records[-1].get("verified"))
                 if workflow and result.success and records[-1].get("verified") is False:
                     emit("outcome", "unverified")

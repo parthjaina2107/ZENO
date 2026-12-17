@@ -114,12 +114,12 @@ function renderAccess(items) {
   $("accessStatus").textContent = "";
 }
 function view(name) {
-  if (desktopMode && name !== "preferences" && !$("preferences").hidden) send({type:"report", op:"clear"});
+  if (desktopMode && name !== "shortcuts" && !$("shortcuts").hidden) send({type:"report", op:"clear"});
   if (desktopMode && name !== "assist" && !$("assist").hidden) send({type:"assist", op:"clear"});
   if (desktopMode && name !== "today" && !$("today").hidden) clearPlan();
   if (desktopMode && name !== "preferences") clearMemoryPanel();
   if (desktopMode && name === "today") send({type: "today"});
-  if (desktopMode && ["preferences", "activity"].includes(name)) send({type: "workflows"});
+  if (desktopMode && ["preferences", "activity","shortcuts"].includes(name)) send({type: "workflows"});
   if (desktopMode && name === "access") send({type: "app_access"});
   if (desktopMode && name === "preferences") send({type: "get_desktop_settings"});
   document
@@ -132,6 +132,10 @@ function view(name) {
   });
   $("pageTitle").textContent = name === "access" ? "App access" : name[0].toUpperCase() + name.slice(1);
   if (name === "activity") renderActivity();
+  if (desktopMode) {
+    if (name === "workspace") $("pageTitle").textContent = "Home";
+    document.querySelector(".workspace-scroll")?.scrollTo(0,0);
+  }
 }
 document
   .querySelectorAll("[data-view]")
@@ -306,6 +310,9 @@ function handle(data) {
     case "report_state":
       if (desktopMode) reportState(data);
       break;
+    case "shortcut_offer":
+      if (desktopMode) shortcutOffer(data);
+      break;
     case "routine_preview":
     case "routine_started":
     case "routine_saved":
@@ -413,6 +420,10 @@ function handle(data) {
     case "app_access_saved":
     case "access_error":
       if (desktopMode) {
+        if ($("quickPermission").dataset.feature === data.feature) {
+          $("quickPermission").textContent = data.type === "app_access_saved" ?
+            "Access updated. Repeat your request when ready." : "Could not update access.";
+        }
         const toggle = data.feature && $("accessGroups").querySelector('[data-feature="' + CSS.escape(data.feature) + '"]');
         if (toggle) {
           if (data.type === "app_access_saved") toggle.defaultChecked = data.enabled;
@@ -1038,9 +1049,15 @@ if (desktopMode) {
   $("settingsDisconnect").closest(".setting").hidden = true;
   $("speech").closest(".setting").hidden = true;
   $("language").closest(".setting").hidden = true;
-  const note = document.createElement("p");
+  $("activity").querySelector("h1").textContent = "Activity";
+  $("preferences").querySelector("h1").textContent = "Preferences";
+  const note = $("preferences").querySelector(".page-heading p");
   note.textContent = "Manage shortcuts, voice and microphone here. Reduced motion applies to the dashboard and island for this session.";
-  $("preferences").prepend(note);
+  document.querySelectorAll(".nav").forEach(item => {
+    item.title = item.dataset.view === "workspace" ? "Home" : item.dataset.view === "access" ? "App access" :
+      item.dataset.view[0].toUpperCase() + item.dataset.view.slice(1);
+    item.setAttribute("aria-label",item.title);
+  });
   $("desktopShortcut").addEventListener("focus", () => send({type: "shortcut_capture", active: true}));
   $("desktopShortcut").addEventListener("blur", () => send({type: "shortcut_capture", active: false}));
   $("desktopShortcut").addEventListener("keydown", (event) => {
@@ -1192,6 +1209,7 @@ function renderWorkflows(data) {
   if (data.reusable) lastLaunch(JSON.parse(data.reusable));
   $("screenshotRule").value = data.screenshots;
   if (!previous || JSON.stringify(previous.routines) !== JSON.stringify(data.routines)) {
+    drawShortcuts(data.routines);
     const select = $("routineChoice");
     const current = $("routineName").value.trim().toLowerCase() || select.value;
     select.replaceChildren(new Option("New routine", ""));
@@ -1243,8 +1261,15 @@ if (desktopMode) {
   $("reviewDesktop").onclick = () => tryCommand("organize my desktop");
   $("screenshotRule").onchange = () => send({type:"screenshot_rule", value:$("screenshotRule").value});
   $("routineChoice").onchange = chooseRoutine;
-  $("routineSave").onclick = () => send({type:"save_routine", name:$("routineName").value.trim(),
-    steps:$("routineSteps").value.split("\n").map(line => line.trim()).filter(Boolean)});
+  $("routineSave").onclick = () => {
+    const name = $("routineName").value.trim().toLowerCase();
+    const steps = $("routineSteps").value.split("\n").map(line => line.trim()).filter(Boolean);
+    if (Object.hasOwn(workflowSnapshot?.routines || {},name) && name !== $("routineChoice").value) {
+      $("routineStatus").textContent = "That name is taken. Choose another name or select the saved routine to edit it.";
+      return;
+    }
+    send({type:"save_routine",name,steps});
+  };
   $("routineDelete").onclick = () => send({type:"delete_routine", name:$("routineChoice").value});
   $("routineDry").onclick = () => routineRequest("dry_run");
   $("routineRun").onclick = () => routineRequest("run_reviewed");
@@ -1588,6 +1613,22 @@ function clearRoutinePreview() {
 }
 function routineFields() {
   clearRoutinePreview();
+  const list = $("launchList");
+  list.replaceChildren();
+  const lines = $("routineSteps").value.split("\n").filter(x=>x.trim());
+  lines.forEach((line,i)=>{
+    const item = taskElement(list,"li","");
+    taskElement(item,"span",displayStep(line));
+    const remove = taskElement(item,"button","Remove");
+    remove.setAttribute("aria-label","Remove step " + (i+1));
+    remove.onclick = () => {
+      lines.splice(i,1);
+      $("routineSteps").value = lines.join("\n");
+      routineFields();
+    };
+  });
+  $("routineDry").disabled = !$("routineChoice").value;
+  $("routineDelete").hidden = $("routineDry").hidden = !$("routineChoice").value;
   const inputs = $("routineInputs");
   inputs.replaceChildren();
   const names = [...$("routineSteps").value.matchAll(/\{([a-z][a-z0-9_]{0,29})\}/g)].map(m => m[1]);
@@ -1607,15 +1648,20 @@ function routineRequest(type) {
 function lastLaunch(steps) {
   lastSteps = steps;
   $("useLastRoutine").disabled = !steps.length;
+  $("saveLastLaunch").hidden = !steps.length;
 }
-function importRoutine(steps) {
+function importRoutine(steps, proposed="") {
+  view("shortcuts");
   $("routineChoice").value = "";
   chooseRoutine();
+  let base = proposed || steps.map(displayStep).join(" and ").replace(/[^\w -]/g,"").slice(0,54).trim() || "New routine";
+  let name = base, count = 2;
+  while (Object.hasOwn(workflowSnapshot?.routines || {},name.toLowerCase())) name = base+" "+count++;
+  $("routineName").value = name;
   $("routineSteps").value = steps.join("\n");
   routineFields();
-  view("preferences");
-  $("routineName").focus();
-  $("routineStatus").textContent = "Review the commands, enter a name and save.";
+  $("routineName").select();
+  $("routineStatus").textContent = "Check the name and steps, then save. Runs only on request.";
 }
 function stopRecording() {
   if (!recorded) return;
@@ -1630,12 +1676,13 @@ function routineEvent(data) {
   switch (data.type) {
     case "routine_saved":
       clearRoutinePreview();
-      $("routineStatus").textContent = "Saved. Fill any inputs and choose Dry run.";
+      $("routineStatus").textContent = "Saved. Find it on Home or say “Run routine " + data.name + "”.";
       break;
     case "routine_preview":
       $("routineStatus").textContent = "Preview only. Normal app permissions and approvals still apply.";
       $("routinePreview").textContent = data.lines.map((line,i)=>(i+1)+". "+line).join("\n");
       $("routinePreview").hidden = $("routineRun").disabled = false;
+      $("routineRun").scrollIntoView({block:"nearest"});
       break;
     case "routine_started":
       clearRoutinePreview();
@@ -1712,4 +1759,85 @@ if (desktopMode) {
   $("reportWrite").onclick = () => reportRequest("write");
   $("reportStop").onclick = () => reportRequest("stop");
   $("reportClear").onclick = () => reportRequest("clear");
+}
+
+function displayStep(line) {
+  return line.replace(/^open https:\/\/mail\.google\.com\/?$/i,"Open Gmail")
+             .replace(/^open /i,"Open ");
+}
+function drawShortcuts(routines) {
+  for (const target of ["shortcutShelf","homeSaved"]) {
+    const area = $(target);
+    area.replaceChildren();
+    for (const [name, lines] of Object.entries(routines)) {
+      const button = taskElement(area,"button",name);
+      button.title = lines.map(displayStep).join("\n");
+      button.onclick = () => {
+        view("shortcuts");
+        $("routineChoice").value = name;
+        chooseRoutine();
+        if ($("routineInputs").firstChild) $("routineInputs").querySelector("input").focus();
+        else routineRequest("dry_run");
+      };
+    }
+  }
+}
+function showReport() {
+  view("shortcuts");
+  $("reportLabel").focus({preventScroll:true});
+  $("reportPanel").scrollIntoView({block:"start"});
+}
+function shortcutOffer(data) {
+  if (data.target === "routine") importRoutine(data.steps,data.name);
+  if (data.target === "report") showReport();
+  if (data.target === "search") {
+    view("assist");
+    $("phrase").value = data.query;
+    $("fileHits").replaceChildren();
+    $("assistFolder").focus();
+  }
+  if (data.target === "permission") {
+    view("workspace");
+    const area = $("quickPermission");
+    area.dataset.feature = data.feature;
+    area.replaceChildren();
+    taskElement(area,"p","Enable "+data.label+" to launch or close apps in this group? This stays on until disabled in App access.");
+    taskElement(area,"button","Enable "+data.label).onclick = () =>
+      send({type:"set_app_access",feature:data.feature,enabled:true});
+    taskElement(area,"button","Dismiss").onclick = () => area.replaceChildren();
+    area.scrollIntoView({block:"nearest"});
+  }
+}
+if (desktopMode) {
+  for (const [label,step] of [["Notepad","open Notepad"],["Calculator","open Calculator"],
+      ["Gmail","open Gmail"],["Documents","open folder Documents"],["Chrome","open Chrome"]]) {
+    taskElement($("launchPicker"),"button","+ "+label).onclick = () => {
+      const old = $("routineSteps").value.trim();
+      $("routineSteps").value = old ? old+"\n"+step : step;
+      routineFields();
+      if (!$("routineName").value.trim()) $("routineName").value = "Open "+label;
+    };
+  }
+  const quick = document.querySelector("#workspace .suggestions");
+  quick.replaceChildren();
+  quick.className = "homeShortcuts";
+  const tools = taskElement(quick,"div","","routineActions");
+  const save = taskElement(tools,"button","Save last launch as routine","primary");
+  save.id = "saveLastLaunch";
+  save.hidden = true;
+  save.onclick = () => importRoutine(lastSteps);
+  taskElement(tools,"button","New routine").onclick = () => {
+    view("shortcuts");
+    $("routineChoice").value = "";
+    chooseRoutine();
+    $("routineName").focus();
+  };
+  taskElement(tools,"button","Weekly report").onclick = showReport;
+  taskElement(tools,"button","Find a file").onclick = () => {
+    view("assist");
+    $("assistFolder").focus();
+    $("findPassage").scrollIntoView({block:"start"});
+  };
+  taskElement(quick,"div","","routineActions").id = "homeSaved";
+  taskElement(quick,"div","","routineActions").id = "quickPermission";
 }

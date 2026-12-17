@@ -16,51 +16,6 @@
   <button id="reviewDesktop" type="button">Preview cleanup</button>
 </section>
 <section class="settings glass workflow-settings">
-  <h2>Routines</h2>
-  <p>Save a successful launch or record supported ZENO commands. Only known apps, built-in sites and standard folders qualify.</p>
-  <div class="routineActions">
-    <button id="useLastRoutine" type="button" disabled>Save last launch as routine</button>
-    <button id="recordRoutine" type="button">Start recording</button>
-  </div>
-  <label>Saved routines <select id="routineChoice"></select></label>
-  <label>Name <input id="routineName" maxlength="60" placeholder="Start work"></label>
-  <label>One command per line <textarea id="routineSteps" rows="4" placeholder="open Notepad&#10;open https://github.com&#10;open folder Documents"></textarea></label>
-  <p>For a changing folder, try open folder Documents/{project}</p>
-  <div id="routineInputs"></div>
-  <div class="routineActions">
-    <button id="routineSave" type="button">Save routine</button>
-    <button id="routineDry" type="button">Dry run</button>
-    <button id="routineDelete" type="button">Delete saved routine</button>
-  </div>
-  <pre id="routinePreview" hidden></pre>
-  <button id="routineRun" type="button" class="primary" disabled>Run reviewed steps</button>
-  <p id="routineStatus" role="status"></p>
-</section>
-
-
-<section class="settings glass workflow-settings">
-  <h2>Weekly report</h2>
-  <p>Preview a new text file in Documents, verify its contents and stop at a draft. Nothing is sent.</p>
-  <label>Week or project<input id="reportLabel" maxlength="60" placeholder="2026-W51"></label>
-  <label>Highlights<textarea id="reportDone" maxlength="4000" rows="3"></textarea></label>
-  <label>Next steps<textarea id="reportNext" maxlength="4000" rows="3"></textarea></label>
-  <details>
-    <summary>Optional · Compare two products</summary>
-    <p>Read public HTTPS pages without signing in. Saving checks both pages again. Review prices and currencies before using them.</p>
-    <label>First product<input id="productFirst" maxlength="1000" placeholder="https://store.example/product-a"></label>
-    <label>Second product<input id="productSecond" maxlength="1000" placeholder="https://store.example/product-b"></label>
-    <button id="compareProducts" type="button">Compare pages</button>
-  </details>
-  <div class="routineActions">
-    <button id="reportDry">Preview report</button>
-    <button id="reportWrite" class="primary" disabled>Save or resume and verify</button>
-    <button id="reportStop" hidden>Stop</button>
-    <button id="reportClear">Clear form</button>
-  </div>
-  <p id="reportStatus" role="status"></p>
-  <pre id="reportText" hidden></pre>
-</section>
-<section class="settings glass workflow-settings">
   <h2>Saved memories</h2>
   <p>Facts may be included in prompts to your configured AI provider. Preferences shape replies. Editing a memory leaves earlier conversations and logs unchanged.</p>
   <button id="memoryShow">Review saved memories</button>

@@ -34,6 +34,7 @@ def dashboard_html(*, intro=True):
     # Deferred scripts retain their order; app.js receives qt.webChannelTransport.
     html = html.replace('<script defer', '<script defer src="qrc:///qtwebchannel/qwebchannel.js"></script><script defer', 1)
     extra = (STATIC / "island.css").read_text(encoding="utf-8")
+    layout = (ROOT / "desktop/dashboard.css").read_text(encoding="utf-8")
     liquid = (STATIC / "liquid-glass.css").read_text(encoding="utf-8")
     html = html.replace('<link rel="stylesheet" href="' + STATIC.as_uri() + '/liquid-glass.css" />', '')
     preferences = (ROOT / 'desktop/preferences.html').read_text(encoding='utf-8')
@@ -41,9 +42,12 @@ def dashboard_html(*, intro=True):
     html = html.replace('<div class="settings glass">', preferences + '<div class="settings glass">', 1)
     today = (ROOT / 'desktop/today.html').read_text(encoding='utf-8')
     assist = (ROOT / 'desktop/assist.html').read_text(encoding='utf-8')
-    html = html.replace('</main>', today + assist + '</main>', 1)
+    shortcuts = (ROOT / 'desktop/shortcuts.html').read_text(encoding='utf-8')
+    html = html.replace('</main>', today + assist + shortcuts + '</main>', 1)
+    html = html.replace('>Workspace<', '>Home<')
     html = html.replace('<button class="nav" data-view="activity">',
                         '<button class="nav" data-view="today"><i data-lucide="calendar-check"></i>Today</button>'
+                        '<button class="nav" data-view="shortcuts"><i data-lucide="zap"></i>Shortcuts</button>'
                         '<button class="nav" data-view="assist"><i data-lucide="scan-text"></i>Assist</button>'
                         '<button class="nav" data-view="activity">', 1)
     html = html.replace('</nav>', '<button class="nav" data-view="access"><i data-lucide="shield-check"></i>App access</button></nav>', 1)
@@ -57,7 +61,7 @@ def dashboard_html(*, intro=True):
         opening = (ROOT / 'desktop/dashboard-intro.html').read_text(encoding='utf-8')
         ribbon = base64.b64encode((ROOT / 'desktop/assets/startup-ribbon.webp').read_bytes()).decode('ascii')
         html = html.replace('</body>', opening.replace('RIBBON_DATA', ribbon) + '</body>')
-    return html.replace('</head>', '<style>' + extra + '\n' + liquid + '</style></head>')
+    return html.replace('</head>', '<style>' + extra + '\n' + liquid + '\n' + layout + '</style></head>')
 
 
 class LocalAssetsOnly(QWebEngineUrlRequestInterceptor):
@@ -112,6 +116,11 @@ class DashboardBridge(QObject):
         if self.connected:
             self.event.emit(json.dumps(payload))
 
+    def show_offer(self):
+        if offer := getattr(self.island, "shortcut_offer", None):
+            self.island.shortcut_offer = None
+            self.publish(dict(type="shortcut_offer", **json.loads(offer)))
+
     def workflow_state(self):
         from executor.desktop_data import setting, routines
         from executor.desktop_organizer import cleanup_batches
@@ -150,6 +159,7 @@ class DashboardBridge(QObject):
             self.workflow_state()
             for event in getattr(island, 'recent_events', []):
                 self.publish(event)
+            self.show_offer()
         elif kind == "report" and self.connected:
             self.reports.request(data)
         elif kind == "assist" and self.connected:
@@ -208,7 +218,7 @@ class DashboardBridge(QObject):
             try:
                 if kind == 'save_routine':
                     save_routine(data.get('name'), data.get('steps'))
-                    self.publish(dict(type="routine_saved"))
+                    self.publish(dict(type="routine_saved", name=data["name"].lower()))
                 elif kind == 'delete_routine':
                     with database() as db:
                         db.execute('DELETE FROM routines WHERE name=?', (data['name'],))

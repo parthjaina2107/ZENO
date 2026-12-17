@@ -175,6 +175,12 @@ class DesktopApplication(QObject):
         self.overlay.handle_event(kind, value)
         if kind == 'reusable':
             self.overlay.reusable = value
+        if kind == "shortcut_offer":
+            self.overlay.shortcut_offer = value
+            self.open_dashboard()
+            if self.dashboard and self.dashboard.bridge.connected:
+                self.dashboard.bridge.show_offer()
+            return
         if kind == 'state' and value == 'Preparing':
             self.overlay.recent_events = []
         if kind in {'transcript', 'step', 'outcome', 'reply'} or (kind == 'state' and value == 'Ready'):

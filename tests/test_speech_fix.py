@@ -34,3 +34,32 @@ async def test_local_questions_after_notepad(tmp_path, monkeypatch):
     response = await brain.think("Open Note Pad & Calculator.")
     assert [a.parameters["app_name"] for a in response.actions] == ["notepad", "calculator"]
     assert not (await brain.think("Open calculate")).actions
+
+@pytest.mark.asyncio
+async def test_spoken_launch_dispatch_and_disabled_group(tmp_path, monkeypatch):
+    from unittest.mock import AsyncMock
+    import app_access
+    from desktop import audio
+    from desktop.engine import DesktopEngine
+    from desktop.control import RunControl
+    from desktop.settings import DesktopSettings
+    from executor.task_executor import TaskExecutor
+    from brain.planner import ActionResult
+    monkeypatch.setattr(config, "MEMORY_FILE", str(tmp_path / "memory.json"))
+    monkeypatch.setattr(audio, "capture", lambda *a, **kw: object())
+    executor = TaskExecutor()
+    executor.system.open_app = Mock(return_value=ActionResult(True, "Launch requested"))
+    engine = DesktopEngine.__new__(DesktopEngine)
+    engine.brain = ZenoBrain(api_key="", executor=executor)
+    engine.listener = Mock(last_uncertain=False)
+    engine.permissions = Mock()
+    events = []
+    allowed = {"microphone", "notepad"}
+    monkeypatch.setattr(app_access, "allowed", allowed.__contains__)
+    for command in ["Open calculator.", "Open Note Pad.", "Open Notepad & Calculator."]:
+        engine.listener._transcribe_audio.return_value = command
+        await engine.run(None, RunControl(), AsyncMock(return_value=True),
+                         lambda k,v: events.append((k,v)), DesktopSettings(spoken_replies=False))
+        allowed.add("utilities")
+    assert any(k == "shortcut_offer" and "utilities" in v for k,v in events)
+    assert executor.system.open_app.call_count == 3

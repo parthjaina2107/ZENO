@@ -4,6 +4,11 @@
 
 ## 0.7.1 preview candidate
 
+- Added Home actions and Shortcuts for routine proposals, saved launches
+  and weekly reports. Updated text alignment and navigation across all
+  seven desktop views. The island shows what it heard. Blocked launches
+  can offer a permission group directly on Home. Setup covers these moves.
+
 - Removed application and send-command hints from local speech decoding.
   Added a desktop recognition language choice, stricter review of uncertain
   speech, compact reminder times and direct handling of more spoken numbers,

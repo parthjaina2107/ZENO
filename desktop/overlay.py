@@ -163,6 +163,8 @@ class ActivityOverlay(QWidget):
         self.bars = ActivityBars(self)
         body.addWidget(self.bars)
         self.eyebrow = QLabel('ASK ZENO')
+        self.heard = ""
+        self.eyebrow.setTextFormat(Qt.TextFormat.PlainText)
         self.eyebrow.setStyleSheet('color: #a1a1aa; font-size: 9px; letter-spacing: 1.8px; padding-top: 4px;')
         body.addWidget(self.eyebrow)
         self.caption = QLabel('Tap Talk, wait for Listening, then say what you need.')
@@ -656,6 +658,9 @@ class ActivityOverlay(QWidget):
             if value == 'Preparing':
                 self.service_error = False
                 self.voice_turn = False
+                self.heard = ""
+                self.eyebrow.setText("ASK ZENO")
+                self.eyebrow.setToolTip("")
             if value == 'Opening microphone':
                 self.voice_turn = True
             if value in {'Preparing', 'Stopping'}:
@@ -690,7 +695,8 @@ class ActivityOverlay(QWidget):
             if not self.microphone_active:
                 self.bars.level = 0
             self.bars.update()
-            self.eyebrow.setText('LIVE CAPTURE' if self.microphone_active else 'ASK ZENO')
+            if self.microphone_active or not self.heard:
+                self.eyebrow.setText('LIVE CAPTURE' if self.microphone_active else 'ASK ZENO')
             self.privacy.setText('● Mic on' if self.microphone_active else 'Mic off')
             self.privacy.setStyleSheet('color: #75e5b2; font-size: 10px;' if self.microphone_active else 'color: #a1a1aa; font-size: 10px;')
             self.lights.set_active(False)
@@ -711,6 +717,11 @@ class ActivityOverlay(QWidget):
             self.bars.level = max(0.0, min(1.0, float(value)))
             self.lights.level = self.bars.level
         elif kind in {"transcript", "reply", "detail"}:
+            if kind == "transcript" and self.voice_turn:
+                self.heard = " ".join(value.split())
+                self.eyebrow.setToolTip(self.heard)
+                self.eyebrow.setText(self.eyebrow.fontMetrics().elidedText(
+                    "Heard  ·  " + self.heard, Qt.TextElideMode.ElideRight, self.expanded_size[0] - 80))
             if not self.request_id:
                 self.caption.setText(value)
                 if kind == 'reply' and self.voice_turn and not self.microphone_active:

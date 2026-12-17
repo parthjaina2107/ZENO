@@ -2,6 +2,17 @@
 
 ## 0.7.1 voice and island
 
+Use **Home → New routine** or say “Every morning open Notepad and
+Calculator”. The suggestion opens in **Shortcuts**. Choose apps with
+the plus buttons or remove steps, check the name and select **Save
+routine**. It will run only on request. Choose its name on Home to
+preview it or say “Run routine Morning”. Home also offers the last
+eligible launch, a weekly report and file search. Try “Prepare my weekly
+report” or “Find files containing invoice” in desktop command mode.
+When an app launch is blocked by App access, Home can enable the named
+permission group. Review the group first. It stays enabled until revoked.
+Repeat the request to launch. Earlier routines need no migration.
+
 For short English commands, choose **Preferences → Speech recognition →
 English** and save settings. Hindi is also available for transcription.
 Default keeps the existing STT_LANGUAGE setting or detects language
@@ -12,14 +23,14 @@ microphone opens the reminder when clicked. No new model is required.
 
 ## 0.7 reviewed routines
 
-In **Preferences → Weekly report**, enter a week or project, highlights
+In **Shortcuts → Weekly report**, enter a week or project, highlights
 and next steps. Enable **Files and folders**. Choose **Preview report**,
 check the path and text, then **Save or resume and verify**. The routine
 creates a plain text file in Documents and checks the bytes before showing
 the draft for review. Nothing is sent. Select **Stop** to interrupt it.
 A write already started may finish. Retry with identical inputs to check
 that file again. Use a new label for different content. Existing unrelated
-files are never overwritten. Leaving Preferences clears the form.
+files are never overwritten. Leaving Shortcuts clears the form.
 
 The first write adds a report_runs table to desktop-workflows.sqlite3.
 Older versions ignore this table. No manual migration is needed.
@@ -37,7 +48,7 @@ preview the report. Saving rechecks both pages and stops if either
 response changes, including changes unrelated to the price. Compare
 again or remove both links to continue without a comparison.
 
-Open **Preferences → Routines**. Use **Save last launch as routine** to
+Open **Shortcuts → Routines**. Use **Save last launch as routine** to
 load the last eligible group of successful ZENO launch requests, or
 choose **Start recording**, ask ZENO to open supported apps, built-in
 sites or a standard folder, then click the red **Stop** control. Only
@@ -45,9 +56,10 @@ complete eligible groups count, up to 12 steps. A launch means the tool
 accepted the request. Check that the app actually opened. Recording
 stops when you close the dashboard. Review, name and save the commands.
 
-For a changing path, enter `open note Documents/{project}/{week}.md`.
+For a changing path, expand **Edit commands or add inputs**, enter
+`open note Documents/{project}/{week}.md` and save the routine.
 Use lowercase input names, fill the fields with letters, digits, spaces,
-underscores or hyphens, choose **Dry run** and check each expanded step
+underscores or hyphens, choose **Preview steps** and check each expanded step
 before **Run reviewed steps**. Edit and save again to change the template.
 Voice shortcuts still work for saved commands without inputs. Each launch
 uses the normal App access and approval rules.
@@ -1033,7 +1045,7 @@ before sending.
 
 - In **Preferences → Desktop cleanup**, choose where screenshots should go. Say “always put screenshots in Pictures” to save that choice. Use the dashboard approval to deselect individual files. The island's Allow approves the displayed batch. In **Activity**, select **Undo cleanup** to restore a batch. ZENO skips files that changed, disappeared or would overwrite another file.
 - Expand a request in **Activity** to see its steps and their outcomes. If preparing email is unconfirmed after creating a folder, check Gmail Drafts and use **Review email step** to edit that step before submitting again.
-- In **Preferences → Routines**, name a routine and enter one command per line. Examples include “open Notepad”, “open https://github.com”, “open folder Documents” and “open note Documents/Notes.txt”. Save and [review it](#07-reviewed-routines) or say “run routine” followed by its name. A routine named “Start work” also responds to that phrase.
+- In **Shortcuts → Routines**, use the launch buttons or expand **Edit commands or add inputs**. Save and [review it](#07-reviewed-routines) or say “run routine” followed by its name. A routine named “Start work” also responds to that phrase.
 - Pending reminders show a countdown on the island while ZENO is running. Click it for the reminder in Activity. Use **View task** for the current request. An approval stays expanded until answered or expired.
 - Saved rules, routine definitions, setup status and cleanup recovery paths live in desktop-workflows.sqlite3 in the ZENO data folder. Activity conversations are session-only.
 - To update, quit ZENO and run the newer EXE. To roll back this preview, quit ZENO and choose **ZENO → Restore previous preview** in Start. The shortcut downloads and checks the previous installer before opening its wizard. Both versions use the same user profile. After rollback, avoid running templates with inputs. Version 0.6 treats placeholders literally.
