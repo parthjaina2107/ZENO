@@ -1,5 +1,11 @@
 # Data and privacy overview
 
+The optional Weekly report comparison uses Web browser access to request
+two selected URLs directly, once on comparison and again when saving.
+Sites see your IP address and request path. No browser cookies, scripts
+or signed-in sessions are used. Titles and prices are treated as plain
+text. The draft includes both URLs and their product metadata.
+
 Weekly report text stays in the form and the Documents file. Documents
 may sync through your Windows account. The local workflow database retains
 hashes of the destination and contents and a verification flag so a retry

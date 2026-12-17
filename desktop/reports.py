@@ -4,6 +4,7 @@ from PySide6.QtCore import QObject, Signal, Slot
 
 from executor.agent_runner import TaskRun, coordinator
 from executor.report_routine import prepare, publish
+from executor.product_pages import compare
 
 
 class Reports(QObject):
@@ -41,6 +42,15 @@ class Reports(QObject):
             return
         preview, self.preview = self.preview, None
         try:
+            urls = data.get("urls", ["", ""])
+            if op == "compare":
+                self.sources = ()
+                self.submit(lambda cancel: dict(products=compare(urls, cancel)))
+                return
+            if urls == ["", ""]:
+                self.sources = ()
+            elif urls != [item.url for item in self.sources] or not self.sources:
+                raise ValueError("Compare both product pages first or remove both links.")
             report = prepare(data.get("label"), data.get("done"), data.get("next"), self.sources)
             if op == "preview":
                 self.preview = report
@@ -81,5 +91,10 @@ class Reports(QObject):
             self.run = None
             if run.cancelled.is_set():
                 self.send(error="Stopped. A write already started may finish. Retry with identical inputs.")
+            elif "products" in result:
+                self.sources = result["products"]
+                self.send(comparison="\n\n".join(item.summary for item in self.sources))
             else:
+                if "error" in result:
+                    self.sources = ()
                 self.send(**result)

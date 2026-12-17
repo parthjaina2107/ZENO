@@ -14,6 +14,19 @@ files are never overwritten. Leaving Preferences clears the form.
 The first write adds a report_runs table to desktop-workflows.sqlite3.
 Older versions ignore this table. No manual migration is needed.
 
+For an optional comparison, enable **Web browser** and expand **Compare
+two products** in Weekly report. Paste two direct public HTTPS product
+links and choose **Compare pages**. Use unsigned links without queries,
+fragments, credentials or custom ports. ZENO makes read-only requests
+without your browser session. Pages must serve UTF-8 HTML up to 2 MB
+with og:title, product:price:amount and product:price:currency metadata.
+Redirects, private hosts and script-rendered prices are unsupported.
+Review the currencies and prices yourself. No currency conversion or
+purchase occurs. To include the result, leave both links in place and
+preview the report. Saving rechecks both pages and stops if either
+response changes, including changes unrelated to the price. Compare
+again or remove both links to continue without a comparison.
+
 Open **Preferences → Routines**. Use **Save last launch as routine** to
 load the last eligible group of successful ZENO launch requests, or
 choose **Start recording**, ask ZENO to open supported apps, built-in

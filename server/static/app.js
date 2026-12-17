@@ -1678,21 +1678,22 @@ if (desktopMode) {
 
 
 function reportFields() {
-  return [$("reportLabel"), $("reportDone"), $("reportNext")];
+  return [$("reportLabel"), $("reportDone"), $("reportNext"), $("productFirst"), $("productSecond")];
 }
 function reportBusy(busy) {
   for (const field of reportFields()) field.disabled = busy;
-  $("reportDry").disabled = busy;
+  $("compareProducts").disabled = $("reportDry").disabled = busy;
   $("reportWrite").disabled = true;
   $("reportStop").hidden = !busy;
 }
 function reportState(data) {
   reportBusy(false);
   if (data.clear) for (const field of reportFields()) field.value = "";
-  $("reportText").textContent = data.preview || data.draft || "";
+  $("reportText").textContent = data.preview || data.draft || data.comparison || "";
   $("reportText").hidden = !$("reportText").textContent;
   $("reportWrite").disabled = !data.preview;
-  $("reportStatus").textContent = data.error || (data.preview ? "Preview only · " + data.path :
+  $("reportStatus").textContent = data.error || (data.comparison ? "Page metadata · Check prices against both sources." :
+    data.preview ? "Preview only · " + data.path :
     data.draft ? "Verified · Review draft below. Nothing sent. " + data.path : "");
 }
 function reportRequest(op) {
@@ -1700,11 +1701,13 @@ function reportRequest(op) {
     reportBusy(true);
     $("reportStatus").textContent = "Working…";
   }
-  send({type:"report",op,label:$("reportLabel").value,done:$("reportDone").value,next:$("reportNext").value});
+  send({type:"report",op,label:$("reportLabel").value,done:$("reportDone").value,next:$("reportNext").value,
+    urls:[$("productFirst").value.trim(),$("productSecond").value.trim()]});
 }
 if (desktopMode) {
   for (const field of reportFields()) field.oninput = () => reportState({});
   $("reportDry").onclick = () => reportRequest("preview");
+  $("compareProducts").onclick = () => reportRequest("compare");
   $("reportWrite").onclick = () => reportRequest("write");
   $("reportStop").onclick = () => reportRequest("stop");
   $("reportClear").onclick = () => reportRequest("clear");

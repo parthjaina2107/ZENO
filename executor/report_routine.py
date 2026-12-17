@@ -42,6 +42,11 @@ def publish(report, cancelled):
             raise ValueError(app_access.denial("files"))
 
     check()
+    if report.sources:
+        from .product_pages import compare
+        if compare([item.url for item in report.sources], cancelled) != report.sources:
+            raise ValueError("Product page changed. Compare the pages again before saving.")
+        check()
     ops = FileOps()
     valid, target, _ = ops._resolve_and_validate_path(report.path)
     if not valid or str(target) != report.path:

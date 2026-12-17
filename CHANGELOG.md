@@ -4,6 +4,10 @@
 
 ## 0.7.0 preview candidate
 
+- Added optional read-only product comparisons with source links and
+  change detection before report creation. Setup documents the Web
+  browser permission and supported page metadata.
+
 - Added a weekly report with explicit preview, verified creation, a
   stop control and safe retries. The workflow database now stores report
   fingerprints. Setup covers retry behavior and the new table.
