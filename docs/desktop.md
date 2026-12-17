@@ -4,6 +4,10 @@ This optional Windows interface uses the existing ZENO brain, tools, permissions
 voice settings and awareness sources. It does not start the remote-control server.
 CLI, text and wake-word modes remain available separately.
 
+In Preferences, [review routines](setup.md#07-reviewed-routines) before
+running them with new inputs. **Weekly report** can include two product
+sources, verifies a new text file and stops for draft review.
+
 Open [Assist](setup.md#06-desktop-assist) from the desktop sidebar to
 search a permitted folder and work with a passage. You can paste text,
 read a selection or review a screen crop for local transcription. Leaving

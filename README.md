@@ -2,7 +2,9 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
-**0.6.0 preview** · [Use Assist](docs/setup.md#06-desktop-assist) to find a file by phrase or date, review a matching passage and explain, rewrite or translate it with local Ollama.
+**0.7.0 preview** · [Review routines](docs/setup.md#07-reviewed-routines), reuse launch steps and save a verified weekly report with an optional product comparison.
+
+[Use Assist](docs/setup.md#06-desktop-assist) to find a file by phrase or date, review a matching passage and explain, rewrite or translate it with local Ollama.
 
 [Plan your day](docs/setup.md#05-day-planner-accounts)
 around Google Calendar meetings and review suggested Gmail follow-ups.
@@ -66,7 +68,7 @@ See [test details, speech replay and open-ended misses](docs/everyday-evaluation
 The island now opens with a brief glow. The first time you open the dashboard,
 the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
 
-[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.6/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.7/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
 
 ![ZENO’s island expanding to show a sample Desktop file move and its approval controls](docs/desktop-organizer-demo.gif)
 
@@ -74,7 +76,7 @@ the ZENO logo settles into the sidebar. [Opening animations and reduced motion](
 
 ## Install ZENO Desktop for Windows
 
-**[Download ZENO Setup for Windows x64](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.6/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
+**[Download ZENO Setup for Windows x64](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.7/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
 
 Run the unsigned preview installer on Windows 10 or 11 with an internet
 connection. It installs Python and the desktop dependencies for your Windows

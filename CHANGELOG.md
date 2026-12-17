@@ -4,6 +4,10 @@
 
 ## 0.7.0 preview candidate
 
+- Updated Windows setup to 0.7.0. Quit ZENO and its shortcut helper
+  before upgrading. Restore previous preview targets 0.6.0. It retains
+  saved commands but cannot expand routine inputs.
+
 - Added optional read-only product comparisons with source links and
   change detection before report creation. Setup documents the Web
   browser permission and supported page metadata.
