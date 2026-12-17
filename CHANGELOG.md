@@ -4,6 +4,9 @@
 
 ## 0.7.0 preview candidate
 
+- Recorded [verification and remaining manual checks](docs/preview-07-verification.md).
+  Reviewed setup. The test report changes no installation steps.
+
 - Updated Windows setup to 0.7.0. Quit ZENO and its shortcut helper
   before upgrading. Restore previous preview targets 0.6.0. It retains
   saved commands but cannot expand routine inputs.
