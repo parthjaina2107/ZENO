@@ -33,7 +33,8 @@ See the [0.4 verification report](preview-04-verification.md) for the typed
 trial, synthetic voice replay and Windows checks. Physical voice and wake
 testing and the five-person baseline comparison are still pending.
 See [0.5 verification](preview-05-verification.md) for the Windows candidate.
-Milestones from 0.6 onward remain proposals.
+See [0.6 verification](preview-06-verification.md) for Assist, folder
+search and pending checks. Milestones from 0.7 onward remain proposals.
 
 ## First outcome — pick up unfinished work
 

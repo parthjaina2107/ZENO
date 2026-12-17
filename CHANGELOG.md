@@ -4,6 +4,10 @@
 
 ## 0.6.0 preview candidate
 
+- Recorded [Assist verification](docs/preview-06-verification.md) and
+  outstanding manual checks. Reviewed setup. No new steps are required
+  for the rebuilt preview.
+
 - Fixed **Use excerpt** submitting a second search and blocking an
   immediate rewrite. Reviewed setup. No installation steps changed.
 

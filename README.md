@@ -13,7 +13,8 @@ to review due work, snooze reminders and resume a saved note. Try “Add a task
 to finish the report tomorrow” and “What do I need to do today?” Review
 saved facts in **Preferences → Saved memories**. Use the unsigned preview
 installer from this branch. The public 0.3.1 release predates Today.
-See [0.5 verification](docs/preview-05-verification.md) and the
+See [0.6 verification](docs/preview-06-verification.md),
+[0.5 verification](docs/preview-05-verification.md) and the
 [previous 0.4 results](docs/preview-04-verification.md).
 
 **Try voice first.** Enable **Microphone** in App access,

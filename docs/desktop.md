@@ -4,6 +4,11 @@ This optional Windows interface uses the existing ZENO brain, tools, permissions
 voice settings and awareness sources. It does not start the remote-control server.
 CLI, text and wake-word modes remain available separately.
 
+Open [Assist](setup.md#06-desktop-assist) from the desktop sidebar to
+search a permitted folder and work with a passage. You can paste text,
+read a selection or review a screen crop for local transcription. Leaving
+the view clears the session.
+
 ## Start
 
 For a fresh checkout, first follow the [complete Windows setup guide](setup.md).
