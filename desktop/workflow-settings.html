@@ -39,6 +39,21 @@
 
 
 <section class="settings glass workflow-settings">
+  <h2>Weekly report</h2>
+  <p>Preview a new text file in Documents, verify its contents and stop at a draft. Nothing is sent.</p>
+  <label>Week or project<input id="reportLabel" maxlength="60" placeholder="2026-W51"></label>
+  <label>Highlights<textarea id="reportDone" maxlength="4000" rows="3"></textarea></label>
+  <label>Next steps<textarea id="reportNext" maxlength="4000" rows="3"></textarea></label>
+  <div class="routineActions">
+    <button id="reportDry">Preview report</button>
+    <button id="reportWrite" class="primary" disabled>Save or resume and verify</button>
+    <button id="reportStop" hidden>Stop</button>
+    <button id="reportClear">Clear form</button>
+  </div>
+  <p id="reportStatus" role="status"></p>
+  <pre id="reportText" hidden></pre>
+</section>
+<section class="settings glass workflow-settings">
   <h2>Saved memories</h2>
   <p>Facts may be included in prompts to your configured AI provider. Preferences shape replies. Editing a memory leaves earlier conversations and logs unchanged.</p>
   <button id="memoryShow">Review saved memories</button>

@@ -114,6 +114,7 @@ function renderAccess(items) {
   $("accessStatus").textContent = "";
 }
 function view(name) {
+  if (desktopMode && name !== "preferences" && !$("preferences").hidden) send({type:"report", op:"clear"});
   if (desktopMode && name !== "assist" && !$("assist").hidden) send({type:"assist", op:"clear"});
   if (desktopMode && name !== "today" && !$("today").hidden) clearPlan();
   if (desktopMode && name !== "preferences") clearMemoryPanel();
@@ -301,6 +302,9 @@ function handle(data) {
     case "workflow_error":
       if (desktopMode) $("routineStatus").textContent = data.text;
       notify(data.text);
+      break;
+    case "report_state":
+      if (desktopMode) reportState(data);
       break;
     case "routine_preview":
     case "routine_started":
@@ -1670,4 +1674,38 @@ if (desktopMode) {
   $("useLastRoutine").onclick = () => importRoutine(lastSteps);
   $("routineName").oninput = clearRoutinePreview;
   $("routineSteps").oninput = routineFields;
+}
+
+
+function reportFields() {
+  return [$("reportLabel"), $("reportDone"), $("reportNext")];
+}
+function reportBusy(busy) {
+  for (const field of reportFields()) field.disabled = busy;
+  $("reportDry").disabled = busy;
+  $("reportWrite").disabled = true;
+  $("reportStop").hidden = !busy;
+}
+function reportState(data) {
+  reportBusy(false);
+  if (data.clear) for (const field of reportFields()) field.value = "";
+  $("reportText").textContent = data.preview || data.draft || "";
+  $("reportText").hidden = !$("reportText").textContent;
+  $("reportWrite").disabled = !data.preview;
+  $("reportStatus").textContent = data.error || (data.preview ? "Preview only · " + data.path :
+    data.draft ? "Verified · Review draft below. Nothing sent. " + data.path : "");
+}
+function reportRequest(op) {
+  if (op !== "clear" && op !== "stop") {
+    reportBusy(true);
+    $("reportStatus").textContent = "Working…";
+  }
+  send({type:"report",op,label:$("reportLabel").value,done:$("reportDone").value,next:$("reportNext").value});
+}
+if (desktopMode) {
+  for (const field of reportFields()) field.oninput = () => reportState({});
+  $("reportDry").onclick = () => reportRequest("preview");
+  $("reportWrite").onclick = () => reportRequest("write");
+  $("reportStop").onclick = () => reportRequest("stop");
+  $("reportClear").onclick = () => reportRequest("clear");
 }

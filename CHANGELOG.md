@@ -4,6 +4,10 @@
 
 ## 0.7.0 preview candidate
 
+- Added a weekly report with explicit preview, verified creation, a
+  stop control and safe retries. The workflow database now stores report
+  fingerprints. Setup covers retry behavior and the new table.
+
 - Added [reviewed routines](docs/setup.md#07-reviewed-routines) with
   reusable launch steps, opt-in recording, path inputs and dry runs.
   Existing launch routines remain usable. No migration or new dependency.

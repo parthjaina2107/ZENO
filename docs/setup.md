@@ -2,6 +2,18 @@
 
 ## 0.7 reviewed routines
 
+In **Preferences → Weekly report**, enter a week or project, highlights
+and next steps. Enable **Files and folders**. Choose **Preview report**,
+check the path and text, then **Save or resume and verify**. The routine
+creates a plain text file in Documents and checks the bytes before showing
+the draft for review. Nothing is sent. Select **Stop** to interrupt it.
+A write already started may finish. Retry with identical inputs to check
+that file again. Use a new label for different content. Existing unrelated
+files are never overwritten. Leaving Preferences clears the form.
+
+The first write adds a report_runs table to desktop-workflows.sqlite3.
+Older versions ignore this table. No manual migration is needed.
+
 Open **Preferences → Routines**. Use **Save last launch as routine** to
 load the last eligible group of successful ZENO launch requests, or
 choose **Start recording**, ask ZENO to open supported apps, built-in

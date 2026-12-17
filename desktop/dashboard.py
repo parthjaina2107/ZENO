@@ -99,6 +99,8 @@ class DashboardBridge(QObject):
         from .assist import Assist
         self.assist = Assist(self)
         self.reviewed = None
+        from .reports import Reports
+        self.reports = Reports(self)
 
     @Slot(dict)
     def today_result(self, result):
@@ -148,6 +150,8 @@ class DashboardBridge(QObject):
             self.workflow_state()
             for event in getattr(island, 'recent_events', []):
                 self.publish(event)
+        elif kind == "report" and self.connected:
+            self.reports.request(data)
         elif kind == "assist" and self.connected:
             self.assist.request(data)
         elif kind == "day_plan" and self.connected:
@@ -258,6 +262,7 @@ class DashboardBridge(QObject):
                 if kind == 'set_app_access':
                     app_access.set_choice(data.get('feature'), data.get('enabled'))
                     self.planning.reset()
+                    self.reports.reset()
                     self.assist.request({"op": "clear"})
                     if data.get('feature') == 'local_ai' and data.get('enabled'):
                         from brain.ollama_runtime import start_local_runtime
@@ -357,6 +362,7 @@ class DashboardWindow(QWebEngineView):
             self.bridge.publish({'type': 'desktop_clear_approval'})
 
     def closeEvent(self, event):
+        self.bridge.reports.reset()
         self.bridge.publish(dict(type="routine_stop"))
         self.bridge.reviewed = None
         self.bridge.assist.request({"op": "clear"})
@@ -365,6 +371,7 @@ class DashboardWindow(QWebEngineView):
         event.ignore()
 
     def shutdown(self, finished):
+        self.bridge.reports.reset()
         self.bridge.assist.reset()
         self.hide()
         # WebEngine needs its event loop while destroying the page and its profile.

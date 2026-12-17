@@ -1,5 +1,10 @@
 # Data and privacy overview
 
+Weekly report text stays in the form and the Documents file. Documents
+may sync through your Windows account. The local workflow database retains
+hashes of the destination and contents and a verification flag so a retry
+can recognize the file. Clearing the form does not delete files or receipts.
+
 The desktop keeps the last supported launch group in memory. Opt-in
 recording collects eligible ZENO launch actions while its indicator is
 visible. It does not record global keystrokes, screen images, arbitrary
