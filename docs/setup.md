@@ -1,5 +1,15 @@
 # Windows setup guide
 
+## 0.7.1 voice and island
+
+For short English commands, choose **Preferences → Speech recognition →
+English** and save settings. Hindi is also available for transcription.
+Default keeps the existing STT_LANGUAGE setting or detects language
+automatically. This setting affects local faster-whisper on the desktop.
+Use Test microphone before trying a spoken command. Review uncertain
+transcripts before submitting. The small countdown next to the island
+microphone opens the reminder when clicked. No new model is required.
+
 ## 0.7 reviewed routines
 
 In **Preferences → Weekly report**, enter a week or project, highlights

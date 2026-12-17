@@ -12,6 +12,12 @@
     <select id="desktopMicrophone" aria-label="Input microphone"></select>
   </div>
   <div class="setting">
+    <div><h3>Speech recognition</h3><p>Choose English for short English commands. Default uses your local model configuration.</p></div>
+    <select id="speechLanguage" aria-label="Speech recognition language">
+      <option value="">Default</option><option value="en">English</option><option value="hi">Hindi</option>
+    </select>
+  </div>
+  <div class="setting">
     <div><h3>Pause before sending</h3><p>How long ZENO waits after you stop speaking.</p></div>
     <select id="desktopPause" aria-label="Pause before sending">
       <option value="0.6">Quick · 0.6 seconds</option>

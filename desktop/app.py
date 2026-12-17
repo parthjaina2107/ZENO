@@ -296,9 +296,10 @@ class DesktopApplication(QObject):
             spoken = data.get('spoken_replies')
             microphone = data.get('microphone')
             pause = data.get('pause_seconds')
+            language = data.get("speech_language", self.settings.speech_language)
             if (not isinstance(shortcut, str) or len(shortcut) > 64 or type(spoken) is not bool
                     or (microphone is not None and type(microphone) is not int)
-                    or pause not in (0.6, 0.9, 1.4)):
+                    or language not in ("", "en", "hi") or pause not in (0.6, 0.9, 1.4)):
                 self.publish_settings('Invalid settings. Please review your choices.')
                 return
             if microphone not in [item['id'] for item in self.microphones()]:
@@ -316,6 +317,7 @@ class DesktopApplication(QObject):
             self.settings.spoken_replies = spoken
             self.settings.microphone = microphone
             self.settings.pause_seconds = pause
+            self.settings.speech_language = language
             try:
                 self.settings.save(self.settings_path)
                 message = 'Saved. Changes apply to your next request.'
@@ -330,6 +332,7 @@ class DesktopApplication(QObject):
                 'type': 'desktop_settings', 'shortcut': self.settings.shortcut,
                 'spoken_replies': self.settings.spoken_replies,
                 'microphone': self.settings.microphone, 'pause_seconds': self.settings.pause_seconds,
+                'speech_language': self.settings.speech_language,
                 'microphones': self.microphones(), 'message': message,
             })
 

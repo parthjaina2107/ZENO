@@ -24,7 +24,8 @@ def test_countdown_yields_to_busy_approval(monkeypatch):
     island = ActivityOverlay()
     try:
         island.set_reminder({'due': 1090, 'text': 'review figures'})
-        assert '1:30' in island.reminder_button.text()
+        assert island.reminder_button.text() == '1:30'
+        assert island.reminder_button.isFlat() and island._compact_width() < 260
         island.busy = True
         island.set_approval('open', 'Open report?')
         assert island.reminder_button.isHidden()

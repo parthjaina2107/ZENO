@@ -161,7 +161,8 @@ class VoiceListener:
                 if config.STT_BACKEND == 'faster-whisper':
                     from .local_stt import transcribe
                     quality = {}
-                    text = transcribe(whisper_model, audio_data, quality)
+                    language = getattr(self, "desktop_language", "")
+                    text = transcribe(whisper_model, audio_data, quality, **({"language": language} if language else {}))
                     self.last_uncertain = quality.get('uncertain', False)
                     return text
                 import io

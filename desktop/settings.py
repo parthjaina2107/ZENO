@@ -10,6 +10,7 @@ class DesktopSettings:
     spoken_replies: bool = True
     microphone: int | None = None
     pause_seconds: float = 0.6
+    speech_language: str = ""
 
     @classmethod
     def load(cls, path):
@@ -22,6 +23,7 @@ class DesktopSettings:
                 spoken_replies=data.get("spoken_replies", True) is not False,
                 microphone=data.get("microphone") if type(data.get("microphone")) is int else None,
                 pause_seconds=data.get("pause_seconds", 0.6) if data.get("pause_seconds") in (0.6, 0.9, 1.4) else 0.6,
+                speech_language=data.get("speech_language") if data.get("speech_language") in ("en", "hi") else "",
             )
         except (OSError, ValueError):
             return cls()

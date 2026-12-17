@@ -99,6 +99,11 @@ class ActivityOverlay(QWidget):
         header.addWidget(self.title)
         header.addWidget(self.status, 1)
         self.reminder_button = QPushButton()
+        self.reminder_button.setFlat(True)
+        self.reminder_button.setStyleSheet(
+            "QPushButton { background: transparent; border: none; padding: 0 2px;"
+            "color: #c4c9db; font: 600 12px 'Segoe UI'; }"
+            "QPushButton:hover, QPushButton:focus { color: white; text-decoration: underline; }")
         self.reminder_button.setAccessibleName("Open reminder in Activity")
         self.reminder_button.clicked.connect(self.review_reminder)
         header.addWidget(self.reminder_button)
@@ -387,7 +392,9 @@ class ActivityOverlay(QWidget):
 
     def _compact_width(self):
         screen = self.screen() or QApplication.primaryScreen()
-        width = 360 if self.microphone_active or self.busy or self.next_reminder or self.today_count else self.idle_size[0]
+        width = 360 if self.microphone_active or self.busy else self.idle_size[0]
+        if not self.busy and not self.microphone_active and (self.next_reminder or self.today_count):
+            width = max(width, 150 + self.reminder_button.sizeHint().width())
         if self.showing_music():
             width = self.music_size[0]
         return min(width, screen.availableGeometry().width() - 24)
@@ -408,7 +415,7 @@ class ActivityOverlay(QWidget):
         label = f"Today · {self.today_count}" if self.today_count else ""
         if reminder:
             seconds = max(0, int(reminder['due'] - time.time()))
-            label = f"{label or 'Reminder'}  {seconds // 60}:{seconds % 60:02d}"
+            label = f"{seconds // 60}:{seconds % 60:02d}"
         self.reminder_button.setText(label)
         self.reminder_button.setAccessibleName("Open Today" if self.today_count or (reminder or {}).get("task")
                                                else "Open reminder in Activity")

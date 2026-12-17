@@ -80,7 +80,8 @@ class ZenoBrain:
                                 offline_reply, quick_routine, short_request_email)
         from .answers import constraints, guidance, direct_question, local_answer
         self.conversation_unavailable = False
-        if draft := short_request_email(user_text) or quick_routine(user_text) or local_answer(user_text):
+        from .everyday import answer
+        if draft := answer(user_text) or short_request_email(user_text) or quick_routine(user_text) or local_answer(user_text):
             return draft
         if reasoning_available(self.client):
             try:
@@ -93,7 +94,7 @@ class ZenoBrain:
                     options.update(answer_only=True, temperature=0)
                     options["system_instruction"] = instructions(self.memory, chat_only=True, examples=False)
                     options["system_instruction"] += "\n" + guidance(user_text)
-                    if not self.memory.get_recent_history(limit=1) and not self.memory.get_all_facts():
+                    if not re.search(r"\b(it|that|this|those|them|they|me|my|earlier|previous|again|same|more|above)\b", user_text, re.I):
                         prompt = re.sub(r"^remind me how to ", "How do I ", user_text, flags=re.I)
                     if requirements := constraints(user_text):
                         prompt += "\n" + requirements
@@ -272,9 +273,13 @@ class ZenoBrain:
                                 "review_send": request[0] == "review_send" and bool(self.gmail_mailbox.pending)})
 
         from .everyday import answer
-        if not self.pending_folder_location and not self.awaiting_clarification:
+        if re.fullmatch(r"(?:open|launch) (?:the )?(?:calculate|calculation|calculater)", lowered):
+            return BrainResponse(kind="chat", message="Did you mean Calculator? Say “Open Calculator” or type it.")
+        if not self.pending_folder_location or re.match(r"^(?:what|calculate|convert|how much)\b", clean_text, re.I):
             local_answer = answer(clean_text)
             if local_answer:
+                self.pending_folder_location = None
+                self.awaiting_clarification = False
                 self.memory.add_turn('user', clean_text)
                 self.memory.add_turn('zeno', local_answer)
                 return BrainResponse(kind='chat', message=local_answer)
@@ -303,9 +308,11 @@ class ZenoBrain:
         from .folder_intent import folder_name
         folder_text = next((part for part in task_match.groups() if part), clean_text) if task_match else clean_text
         from .workflows import compile_request
-        if not (self.awaiting_clarification or task_match or agent_mode):
+        if not (task_match or agent_mode) and (not self.awaiting_clarification or
+                re.match(r"^(?:open|launch)\s", clean_text, re.I)):
             local_plan = compile_request(clean_text)
             if local_plan:
+                self.awaiting_clarification = False
                 self.pending_folder_location = None
                 checked = self.nlu._sanitize_command(local_plan)
                 if not checked.get("understood"):

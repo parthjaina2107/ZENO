@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.7.1 preview candidate
+
+- Removed application and send-command hints from local speech decoding.
+  Added a desktop recognition language choice, stricter review of uncertain
+  speech, compact reminder times and direct handling of more spoken numbers,
+  units and application names. Existing profiles keep their language default.
+
 ## 0.7.0 preview candidate
 
 - Recorded [verification and remaining manual checks](docs/preview-07-verification.md).

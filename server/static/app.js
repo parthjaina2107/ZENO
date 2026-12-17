@@ -326,6 +326,7 @@ function handle(data) {
       $("desktopShortcut").value = data.shortcut || "";
       $("desktopSpoken").checked = data.spoken_replies;
       $("desktopPause").value = String(data.pause_seconds);
+      $("speechLanguage").value = data.speech_language || "";
       $("desktopMicrophone").replaceChildren();
       for (const device of data.microphones || []) {
         const option = document.createElement("option");
@@ -1060,7 +1061,7 @@ if (desktopMode) {
     send({type: "save_desktop_settings", shortcut: $("desktopShortcut").value,
       spoken_replies: $("desktopSpoken").checked,
       microphone: $("desktopMicrophone").value === "default" ? null : Number($("desktopMicrophone").value),
-      pause_seconds: Number($("desktopPause").value)});
+      speech_language: $("speechLanguage").value, pause_seconds: Number($("desktopPause").value)});
   });
   $("quitDesktop").addEventListener("click", () => send({type: "quit"}));
   document.querySelector(".brand").addEventListener("click", (event) => {

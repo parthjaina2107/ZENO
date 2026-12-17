@@ -208,6 +208,7 @@ class DesktopEngine:
             if audio is None:
                 return "I didn't hear a command. Check your mic in Preferences, then tap Talk and wait for Listening."
             emit("state", "Transcribing")
+            self.listener.desktop_language = getattr(settings, "speech_language", "")
             # Keep this serial: a cancelled recognizer must finish before it is reused.
             text = await control.call(self.listener._transcribe_audio, audio)
             control.check()

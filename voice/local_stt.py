@@ -12,17 +12,19 @@ def load_model(download=False):
     )
 
 
-def transcribe(model, audio_data, quality=None):
+def transcribe(model, audio_data, quality=None, *, language=None):
     audio = io.BytesIO(audio_data.get_wav_data(convert_rate=16000, convert_width=2))
-    segments, _ = model.transcribe(
-        audio, language=config.STT_LANGUAGE or None, beam_size=3,
-        vad_filter=True, condition_on_previous_text=False, hotwords="ZENO, Notepad, unmute, send draft",
+    language = language or config.STT_LANGUAGE or None
+    # Avoid biasing unrelated speech toward application names or command verbs.
+    segments, info = model.transcribe(
+        audio, language=language, beam_size=5, temperature=0.0,
+        vad_filter=True, condition_on_previous_text=False,
     )
     segments = list(segments)
     if quality is not None:
         # Decoder diagnostics are heuristics, not calibrated confidence percentages.
-        quality['uncertain'] = any(
-            getattr(segment, 'avg_logprob', 0) < -1.0
+        quality['uncertain'] = (not language and getattr(info, "language_probability", 1) < 0.45) or any(
+            getattr(segment, 'avg_logprob', 0) < -0.85
             or getattr(segment, 'no_speech_prob', 0) > 0.6
             or getattr(segment, 'compression_ratio', 0) > 2.4
             for segment in segments)

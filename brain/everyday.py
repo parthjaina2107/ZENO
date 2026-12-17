@@ -139,7 +139,13 @@ def answer(request, today=None):
         return None
     text = " ".join(request.lower().replace("’", "'").split()).rstrip("?! .")
     text = re.sub(r",? please$", "", text)
+    text = re.sub(r"^(?:can you |could you |please |tell me )+", "", text)
+    text = re.sub(r"\bper cent\b", "percent", text)
+    text = re.sub(r"\bk[. ]+m\.?(?=\s|$)", "km", text)
+    text = re.sub(r"\bkilo[ -]met(er|re)s?\b", "km", text)
+    text = re.sub(r",\s+(?=(?:to|into|of|in)\b)", " ", text)
     text = normalize_numbers(text)
+    text = re.sub(r"(?<=\d)\s*%of\b", "% of", text)
     result = calendar(text, today or date.today())
     if result:
         return result
