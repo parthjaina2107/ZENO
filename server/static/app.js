@@ -299,7 +299,15 @@ function handle(data) {
       renderWorkflows(data);
       break;
     case "workflow_error":
+      if (desktopMode) $("routineStatus").textContent = data.text;
       notify(data.text);
+      break;
+    case "routine_preview":
+    case "routine_started":
+    case "routine_saved":
+    case "routine_capture":
+    case "routine_stop":
+      if (desktopMode) routineEvent(data);
       break;
     case "desktop_step":
       if (currentRun) {
@@ -1168,13 +1176,15 @@ function chooseRoutine() {
   const name = $("routineChoice").value;
   $("routineName").value = name;
   $("routineSteps").value = (workflowSnapshot?.routines[name] || []).join("\n");
-  $("routineRun").disabled = $("routineDelete").disabled = !name;
+  $("routineDelete").disabled = !name;
+  routineFields();
 }
 
 function renderWorkflows(data) {
   if (!desktopMode) return;
   const previous = workflowSnapshot;
   workflowSnapshot = data;
+  if (data.reusable) lastLaunch(JSON.parse(data.reusable));
   $("screenshotRule").value = data.screenshots;
   if (!previous || JSON.stringify(previous.routines) !== JSON.stringify(data.routines)) {
     const select = $("routineChoice");
@@ -1231,7 +1241,8 @@ if (desktopMode) {
   $("routineSave").onclick = () => send({type:"save_routine", name:$("routineName").value.trim(),
     steps:$("routineSteps").value.split("\n").map(line => line.trim()).filter(Boolean)});
   $("routineDelete").onclick = () => send({type:"delete_routine", name:$("routineChoice").value});
-  $("routineRun").onclick = () => tryCommand("run routine " + $("routineChoice").value);
+  $("routineDry").onclick = () => routineRequest("dry_run");
+  $("routineRun").onclick = () => routineRequest("run_reviewed");
 }
 
 
@@ -1562,4 +1573,101 @@ if (desktopMode) {
     $("fileHits").replaceChildren();
     askAssist("search",{query:$("phrase").value,since:$("modifiedFrom").value,until:$("modifiedTo").value});
   };
+}
+
+
+let recorded = null, lastSteps = [];
+function clearRoutinePreview() {
+  $("routineRun").disabled = $("routinePreview").hidden = true;
+  $("routinePreview").textContent = "";
+}
+function routineFields() {
+  clearRoutinePreview();
+  const inputs = $("routineInputs");
+  inputs.replaceChildren();
+  const names = [...$("routineSteps").value.matchAll(/\{([a-z][a-z0-9_]{0,29})\}/g)].map(m => m[1]);
+  for (const name of new Set(names)) {
+    const field = taskElement(taskElement(inputs,"label",name),"input","");
+    field.name = name;
+    field.maxLength = 80;
+    field.oninput = clearRoutinePreview;
+  }
+}
+function routineRequest(type) {
+  clearRoutinePreview();
+  const values = Object.fromEntries([...$("routineInputs").querySelectorAll("input")].map(el=>[el.name,el.value.trim()]));
+  send({type, name:$("routineName").value.trim().toLowerCase(), values,
+    steps:$("routineSteps").value.split("\n").map(x=>x.trim()).filter(Boolean)});
+}
+function lastLaunch(steps) {
+  lastSteps = steps;
+  $("useLastRoutine").disabled = !steps.length;
+}
+function importRoutine(steps) {
+  $("routineChoice").value = "";
+  chooseRoutine();
+  $("routineSteps").value = steps.join("\n");
+  routineFields();
+  view("preferences");
+  $("routineName").focus();
+  $("routineStatus").textContent = "Review the commands, enter a name and save.";
+}
+function stopRecording() {
+  if (!recorded) return;
+  const steps = recorded;
+  recorded = null;
+  $("stopRecording").hidden = true;
+  $("recordRoutine").textContent = "Start recording";
+  if (steps.length) importRoutine(steps);
+  else $("routineStatus").textContent = "Recording stopped. No supported launches captured.";
+}
+function routineEvent(data) {
+  switch (data.type) {
+    case "routine_saved":
+      clearRoutinePreview();
+      $("routineStatus").textContent = "Saved. Fill any inputs and choose Dry run.";
+      break;
+    case "routine_preview":
+      $("routineStatus").textContent = "Preview only. Normal app permissions and approvals still apply.";
+      $("routinePreview").textContent = data.lines.map((line,i)=>(i+1)+". "+line).join("\n");
+      $("routinePreview").hidden = $("routineRun").disabled = false;
+      break;
+    case "routine_started":
+      clearRoutinePreview();
+      view("workspace");
+      break;
+    case "routine_capture":
+      lastLaunch(data.steps);
+      if (recorded) {
+        if (recorded.length + data.steps.length > 12) {
+          stopRecording();
+          notify("Limit reached. The last group was excluded.");
+          return;
+        }
+        recorded.push(...data.steps);
+        $("stopRecording").textContent = "Recording launches ("+recorded.length+") · Stop";
+      }
+      break;
+    case "routine_stop":
+      clearRoutinePreview();
+      stopRecording();
+      break;
+  }
+}
+if (desktopMode) {
+  const stop = taskElement(document.body,"button","Recording launches · Stop");
+  stop.id = "stopRecording";
+  stop.hidden = true;
+  stop.onclick = stopRecording;
+  $("recordRoutine").onclick = () => {
+    if (recorded) return stopRecording();
+    recorded = [];
+    stop.textContent = "Recording launches (0) · Stop";
+    stop.hidden = false;
+    $("recordRoutine").textContent = "Stop recording";
+    view("workspace");
+  };
+  $("useLastRoutine").onclick = () => importRoutine(lastSteps);
+  $("routineName").oninput = clearRoutinePreview;
+  $("routineSteps").oninput = routineFields;
 }

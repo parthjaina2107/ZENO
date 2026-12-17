@@ -17,12 +17,23 @@
 </section>
 <section class="settings glass workflow-settings">
   <h2>Routines</h2>
+  <p>Save a successful launch or record supported ZENO commands. Only known apps, built-in sites and standard folders qualify.</p>
+  <div class="routineActions">
+    <button id="useLastRoutine" type="button" disabled>Save last launch as routine</button>
+    <button id="recordRoutine" type="button">Start recording</button>
+  </div>
   <label>Saved routines <select id="routineChoice"></select></label>
   <label>Name <input id="routineName" maxlength="60" placeholder="Start work"></label>
   <label>One command per line <textarea id="routineSteps" rows="4" placeholder="open Notepad&#10;open https://github.com&#10;open folder Documents"></textarea></label>
-  <button id="routineSave" type="button">Save routine</button>
-  <button id="routineRun" type="button">Run saved routine</button>
-  <button id="routineDelete" type="button">Delete saved routine</button>
+  <p>For a changing folder, try open folder Documents/{project}</p>
+  <div id="routineInputs"></div>
+  <div class="routineActions">
+    <button id="routineSave" type="button">Save routine</button>
+    <button id="routineDry" type="button">Dry run</button>
+    <button id="routineDelete" type="button">Delete saved routine</button>
+  </div>
+  <pre id="routinePreview" hidden></pre>
+  <button id="routineRun" type="button" class="primary" disabled>Run reviewed steps</button>
   <p id="routineStatus" role="status"></p>
 </section>
 

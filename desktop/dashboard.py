@@ -98,6 +98,7 @@ class DashboardBridge(QObject):
         self.planning = Planning(self)
         from .assist import Assist
         self.assist = Assist(self)
+        self.reviewed = None
 
     @Slot(dict)
     def today_result(self, result):
@@ -113,6 +114,7 @@ class DashboardBridge(QObject):
         from executor.desktop_data import setting, routines
         from executor.desktop_organizer import cleanup_batches
         self.publish(dict(type="workflow_state", routines=routines(), batches=cleanup_batches(),
+                          reusable=getattr(self.island, "reusable", ""),
                           screenshots=setting("screenshots", "Desktop"), setup_seen=setting("setup_seen", False),
                           access={key: app_access.allowed(key) for key in ("microphone", "system", "local_ai")},
                           reminder=getattr(self.island, "next_reminder", None),
@@ -175,12 +177,34 @@ class DashboardBridge(QObject):
                     return
                 data["path"] = path
             self.today_worker.submit(data)
+        elif kind in {'dry_run', 'run_reviewed'} and self.connected:
+            from executor.desktop_data import routines
+            from .workflows import expand_steps
+            try:
+                previous, self.reviewed = self.reviewed, None
+                name = data["name"]
+                saved = routines()[name]
+                values = data.get("values", {})
+                if not isinstance(values, dict) or saved != data["steps"]:
+                    raise ValueError("Save the edited routine before reviewing it.")
+                lines = expand_steps(saved, values)
+                if kind == 'dry_run':
+                    self.reviewed = (name, saved, lines)
+                    self.publish(dict(type="routine_preview", lines=lines))
+                elif previous != (name, saved, lines) or not self.controller or self.controller.busy:
+                    raise ValueError("Wait for ZENO to be ready and review these steps again.")
+                else:
+                    self.controller.activate("run routine " + name, reviewed=(saved, lines))
+                    self.publish(dict(type="routine_started"))
+            except (ValueError, KeyError, TypeError, sqlite3.Error) as exc:
+                self.publish(dict(type="workflow_error", text=str(exc)))
         elif kind in {'workflows', 'save_routine', 'delete_routine', 'screenshot_rule', 'finish_setup'}:
             from executor.desktop_data import database, set_setting
             from .workflows import save_routine
             try:
                 if kind == 'save_routine':
                     save_routine(data.get('name'), data.get('steps'))
+                    self.publish(dict(type="routine_saved"))
                 elif kind == 'delete_routine':
                     with database() as db:
                         db.execute('DELETE FROM routines WHERE name=?', (data['name'],))
@@ -318,7 +342,9 @@ class DashboardWindow(QWebEngineView):
         self.dashboard_page.runJavaScript("if(typeof view === 'function') view('preferences');")
 
     def handle_event(self, kind, value):
-        if kind == 'state':
+        if kind == 'reusable':
+            self.bridge.publish(dict(type="routine_capture", steps=json.loads(value)))
+        elif kind == 'state':
             self.bridge.publish({'type': 'desktop_state', 'state': value})
         elif kind in {'transcript', 'reply', 'detail', 'draft', 'mail_review', 'service_error', 'microphone', 'level', 'step', 'outcome'}:
             self.bridge.publish({'type': 'desktop_' + kind, 'text': value})
@@ -331,6 +357,8 @@ class DashboardWindow(QWebEngineView):
             self.bridge.publish({'type': 'desktop_clear_approval'})
 
     def closeEvent(self, event):
+        self.bridge.publish(dict(type="routine_stop"))
+        self.bridge.reviewed = None
         self.bridge.assist.request({"op": "clear"})
         self.bridge.capture_changed.emit(False)
         self.hide()

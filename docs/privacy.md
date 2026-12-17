@@ -1,5 +1,12 @@
 # Data and privacy overview
 
+The desktop keeps the last supported launch group in memory. Opt-in
+recording collects eligible ZENO launch actions while its indicator is
+visible. It does not record global keystrokes, screen images, arbitrary
+URLs, private paths or typed content. Saving writes the reviewed commands
+to desktop-workflows.sqlite3. Avoid putting secrets in manual commands.
+The usual execution logs and permission checks still apply.
+
 Desktop Assist reads a single requested selection via Windows UI Automation.
 It skips password controls. Pasted text, selections and excerpts are sent
 to local Ollama only when you request a transformation. Review sensitive

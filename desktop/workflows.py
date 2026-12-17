@@ -34,15 +34,49 @@ def routine_step(line):
     raise ValueError(f"Unsupported routine step: {line}. Use open or close with a supported app, open https://…, or open folder PATH.")
 
 
+FIELD = re.compile(r"\{([a-z][a-z0-9_]{0,29})\}")
+
+
+def expand_steps(steps, values=None):
+    """Bind literal path components only. Inputs cannot change the verb or origin."""
+    expanded = []
+    if not isinstance(steps, list) or not 1 <= len(steps) <= 12:
+        raise ValueError("Enter 1 to 12 commands, one per line.")
+    for line in steps:
+        if not isinstance(line, str) or len(line) > 1000 or "\n" in line or "\r" in line:
+            raise ValueError("Use one command per line, up to 1000 characters.")
+        if "{" in line or "}" in line:
+            if not re.match(r"open (folder|note) (?:Desktop|Documents|Downloads)[\\/]", line, re.I):
+                raise ValueError("Use {inputs} inside a Desktop, Documents or Downloads path.")
+
+            def replace(match):
+                value = "sample" if values is None else values.get(match[1])
+                if not isinstance(value, str) or not re.fullmatch(r"[\w][\w -]{0,79}", value):
+                    raise ValueError(f"Enter {match[1]} using letters, digits, spaces, underscores or hyphens.")
+                return value
+            line = FIELD.sub(replace, line)
+            if "{" in line or "}" in line or len(line) > 1000:
+                raise ValueError("Use short lowercase input names like {project}.")
+        routine_step(line)
+        expanded.append(line)
+    return expanded
+
+
+def reusable_step(action):
+    """Only capture known launch targets. Never record arbitrary paths or URLs."""
+    kind, params = action.action_type, action.parameters
+    if kind == "open_app" and params.get("app_name") in APP_EXECUTABLE_MAP:
+        return "open " + params["app_name"]
+    if kind == "open_url" and params.get("url") in KNOWN_WEBSITES.values():
+        return "open " + params["url"]
+    if kind == "open_work_folder" and params.get("path") in ("Desktop", "Documents", "Downloads"):
+        return "open folder " + params["path"]
+
+
 def save_routine(name, steps):
     if not isinstance(name, str) or not re.fullmatch(r"[\w][\w -]{0,59}", name):
         raise ValueError("Choose a name of 1 to 60 letters, numbers, spaces, underscores or hyphens.")
-    if not isinstance(steps, list) or not 1 <= len(steps) <= 12:
-        raise ValueError("Enter 1 to 12 commands, one per line.")
-    for step in steps:
-        if not isinstance(step, str) or len(step) > 1000:
-            raise ValueError("Each command must be text of up to 1000 characters.")
-        routine_step(step)
+    expand_steps(steps)
     with database() as db:
         db.execute("INSERT OR REPLACE INTO routines VALUES (?,?)", (name.lower(), json.dumps(steps)))
 
@@ -62,7 +96,7 @@ async def model_check():
     return f"Ollama is running. Download the configured model with ollama pull {config.OLLAMA_MODEL}."
 
 
-def workflow_actions(text, brain):
+def workflow_actions(text, brain, reviewed=None):
     """Return a list of real planned actions, or None for ordinary routing."""
     from executor.desktop_organizer import cleanup_batches
     value = text.strip().lower().rstrip(".!?")
@@ -83,6 +117,12 @@ def workflow_actions(text, brain):
         if not match:
             return None
         raise ValueError("This routine is unavailable. Open Preferences to create or edit it.")
+    if reviewed:
+        saved, steps = reviewed
+        if routines().get(name) != saved:
+            raise ValueError("The routine changed. Review it again.")
+    elif any("{" in line for line in steps):
+        raise ValueError("Open Preferences → Routines to fill in the inputs and review this routine.")
     actions = []
     for line in steps:
         step = routine_step(line)

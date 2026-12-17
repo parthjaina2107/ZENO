@@ -1,5 +1,22 @@
 # Windows setup guide
 
+## 0.7 reviewed routines
+
+Open **Preferences → Routines**. Use **Save last launch as routine** to
+load the last eligible group of successful ZENO launch requests, or
+choose **Start recording**, ask ZENO to open supported apps, built-in
+sites or a standard folder, then click the red **Stop** control. Only
+complete eligible groups count, up to 12 steps. A launch means the tool
+accepted the request. Check that the app actually opened. Recording
+stops when you close the dashboard. Review, name and save the commands.
+
+For a changing path, enter `open note Documents/{project}/{week}.md`.
+Use lowercase input names, fill the fields with letters, digits, spaces,
+underscores or hyphens, choose **Dry run** and check each expanded step
+before **Run reviewed steps**. Edit and save again to change the template.
+Voice shortcuts still work for saved commands without inputs. Each launch
+uses the normal App access and approval rules.
+
 ## 0.6 desktop Assist
 
 Enable **Local Ollama** and install the local text model described below
@@ -981,7 +998,7 @@ before sending.
 
 - In **Preferences → Desktop cleanup**, choose where screenshots should go. Say “always put screenshots in Pictures” to save that choice. Use the dashboard approval to deselect individual files. The island's Allow approves the displayed batch. In **Activity**, select **Undo cleanup** to restore a batch. ZENO skips files that changed, disappeared or would overwrite another file.
 - Expand a request in **Activity** to see its steps and their outcomes. If preparing email is unconfirmed after creating a folder, check Gmail Drafts and use **Review email step** to edit that step before submitting again.
-- In **Preferences → Routines**, name a routine and enter one command per line. Examples include “open Notepad”, “open https://github.com”, “open folder Documents” and “open note Documents/Notes.txt”. Save and run it there or say “run routine” followed by its name. A routine named “Start work” also responds to that phrase. Each step uses normal permissions and approvals.
+- In **Preferences → Routines**, name a routine and enter one command per line. Examples include “open Notepad”, “open https://github.com”, “open folder Documents” and “open note Documents/Notes.txt”. Save and [review it](#07-reviewed-routines) or say “run routine” followed by its name. A routine named “Start work” also responds to that phrase.
 - Pending reminders show a countdown on the island while ZENO is running. Click it for the reminder in Activity. Use **View task** for the current request. An approval stays expanded until answered or expired.
 - Saved rules, routine definitions, setup status and cleanup recovery paths live in desktop-workflows.sqlite3 in the ZENO data folder. Activity conversations are session-only.
 - To update, quit ZENO and run the newer EXE. To roll back this preview, quit ZENO and choose **ZENO → Restore previous preview** in Start. The shortcut downloads and checks the previous installer before opening its wizard. Both versions use the same user profile. Assist is unavailable after rollback.

@@ -300,3 +300,8 @@ body.reduce-motion .workspace-swirl { transition: none; }
 #assist input, #assist textarea { background:#8882; color:inherit; border:1px solid #8886; min-width:0; }
 #assist article { padding:14px 0; border-top:1px solid #8884; user-select:text; }
 #assist blockquote { margin:8px 0; padding-left:12px; border-left:3px solid #9986fc; }
+
+
+.routineActions { display:flex; flex-wrap:wrap; gap:8px; }
+.workflow-settings pre { white-space:pre-wrap; overflow-wrap:anywhere; padding:14px; margin:0; background:#8882; border-radius:12px; user-select:text; }
+#stopRecording:not([hidden]) { position:fixed; top:12px; right:16px; z-index:120; padding:10px 16px; color:white; background:#982441; border-radius:24px; }

@@ -173,6 +173,8 @@ class DesktopApplication(QObject):
         if kind == 'state' and self.controller.control and self.controller.control.cancelled.is_set() and value not in {'Ready', 'Stopping'}:
             return
         self.overlay.handle_event(kind, value)
+        if kind == 'reusable':
+            self.overlay.reusable = value
         if kind == 'state' and value == 'Preparing':
             self.overlay.recent_events = []
         if kind in {'transcript', 'step', 'outcome', 'reply'} or (kind == 'state' and value == 'Ready'):

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.7.0 preview candidate
+
+- Added [reviewed routines](docs/setup.md#07-reviewed-routines) with
+  reusable launch steps, opt-in recording, path inputs and dry runs.
+  Existing launch routines remain usable. No migration or new dependency.
+
 ## 0.6.0 preview candidate
 
 - Recorded [Assist verification](docs/preview-06-verification.md) and

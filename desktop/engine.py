@@ -55,7 +55,7 @@ class DesktopEngine:
             await control.call(set_setting, "screenshots", location)
             return f"Saved. Future cleanup previews group screenshots in {location}/Screenshots."
         try:
-            workflow = workflow_actions(routing_text, self.brain)
+            workflow = workflow_actions(routing_text, self.brain, getattr(control, "reviewed", None))
         except ValueError as error:
             emit("outcome", "blocked")
             return str(error)
@@ -132,12 +132,20 @@ class DesktopEngine:
                 self.permissions.log_result(action, result, source="desktop")
                 records.append(action_record(action, result))
                 self.report_step(emit, describe_action(action), result.message, result.success, records[-1].get("verified"))
+                if workflow and result.success and records[-1].get("verified") is False:
+                    emit("outcome", "unverified")
+                    return "Could not verify this step. No further routine steps were run."
                 if not result.success:
                     emit("outcome", "failed")
                 control.check()
                 emit("detail", result.message)
                 if not result.success:
                     break
+            if records and all(r["success"] and r.get("verified") is not False for r in records):
+                from .workflows import reusable_step
+                reusable = [reusable_step(action) for action in response.actions]
+                if all(reusable) and len(reusable) <= 12:
+                    emit("reusable", json.dumps(reusable))
             if (response.data or {}).get("personal_task"):
                 return result.message
             reply = await control.wait(outcome_reply(self.brain, text, records))
