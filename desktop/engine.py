@@ -184,6 +184,12 @@ class DesktopEngine:
     async def run(self, text, control, approve, emit, settings):
         microphone_test = isinstance(text, str) and text.casefold() == "test my microphone"
         from_microphone = text is None or microphone_test
+        def retry():
+            if microphone_test:
+                emit("voice_retry", "test")
+            elif not getattr(control, "chat_only", False) and not getattr(control, "coding_workspace", ""):
+                emit("voice_retry", "command")
+
         if from_microphone:
             import app_access
             if not app_access.allowed("microphone"):
@@ -217,25 +223,40 @@ class DesktopEngine:
                         "in Preferences, then choose Test microphone.")
             control.check()
             if audio is None:
-                return "I didn't hear a command. Check your mic in Preferences, then tap Talk and wait for Listening."
+                retry()
+                return "I didn't hear a command. Check the selected microphone and wait for Listening."
             emit("state", "Transcribing")
             self.listener.desktop_language = getattr(settings, "speech_language", "")
             # Keep this serial: a cancelled recognizer must finish before it is reused.
             text = await control.call(self.listener._transcribe_audio, audio)
             control.check()
             if not text:
-                return self.listener.transcription_error or "I couldn't make that out. Tap Talk and say it again."
+                retry()
+                return self.listener.transcription_error or "I heard audio but could not recognize the words."
+            truncated = getattr(audio, "capture_truncated", False) is True
             if microphone_test:
-                return f'Microphone test heard “{text}”.'
+                if truncated or self.listener.last_uncertain:
+                    retry()
+                note = " Recording reached the time limit." if truncated else (
+                    " Uncertain transcription." if self.listener.last_uncertain else "")
+                return f'Microphone test heard “{text}”.{note}'
         # Bind the mode selected at microphone activation, including on uncertain drafts.
         if getattr(control, 'chat_only', False):
             text = 'Chat: ' + text
         elif from_microphone and getattr(control, 'coding_workspace', ''):
             text = f'Coding task in "{control.coding_workspace}": {text}'
         emit("transcript", text)
-        if from_microphone and self.listener.last_uncertain:
+        ambiguous = from_microphone and re.fullmatch(
+            r"(?:hey zeno[, ]+)?(?:please )?(?:open|launch) (?:the )?(?:calculate|calculation|calculater)[.!?]?",
+            text.strip(), re.I)
+        if from_microphone and (truncated or self.listener.last_uncertain or ambiguous):
+            retry()
             emit("draft", text)
-            return "I'm not confident I heard that correctly. Tap Talk to repeat it, or review the draft before sending."
+            if truncated:
+                return "Recording reached the time limit. Review the incomplete request before sending."
+            if ambiguous:
+                return "Did you mean Calculator? Edit the words or say Open Calculator again."
+            return "I'm not confident I heard that correctly. Review the words before sending."
         reply = await self.command(text, control, approve, emit)
         control.check()
         emit("reply", reply)

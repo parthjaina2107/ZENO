@@ -819,3 +819,30 @@ async def test_voice_respects_selected_mode_without_running_tools(monkeypatch, m
     await engine.run(None, control, approve, emit, DesktopSettings(spoken_replies=False))
     engine.command.assert_awaited_once_with(expected, control, approve, emit)
     emit.assert_any_call('transcript', expected)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("words,cut", [("open calculate", False), ("open Notepad", True)])
+async def test_review_required_for_ambiguous_or_cut_speech(monkeypatch, words, cut):
+    from desktop import audio
+    monkeypatch.setattr(audio, "capture", lambda *a, **kw: SimpleNamespace(capture_truncated=cut))
+    engine = fake_engine()
+    engine.listener.last_uncertain = False
+    engine.listener._transcribe_audio.return_value = words
+    emit = MagicMock()
+    await engine.run(None, RunControl(), AsyncMock(), emit, DesktopSettings())
+    emit.assert_any_call("draft", words)
+    emit.assert_any_call("voice_retry", "command")
+    engine.brain.think.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_retry_silence_in_test_mode(monkeypatch):
+    from desktop import audio
+    monkeypatch.setattr(audio, "capture", lambda *a, **kw: None)
+    engine = fake_engine()
+    emit = MagicMock()
+    await engine.run("test my microphone", RunControl(), AsyncMock(), emit, DesktopSettings())
+    emit.assert_any_call("voice_retry", "test")
+    engine.listener._transcribe_audio.assert_not_called()
+    engine.brain.think.assert_not_awaited()

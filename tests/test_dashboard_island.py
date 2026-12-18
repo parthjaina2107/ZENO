@@ -537,3 +537,34 @@ def test_workspace_construction_failure_is_visible_and_retryable(monkeypatch, tm
             desktop.dashboard.hide()
             desktop.dashboard.dashboard_page.deleteLater()
         QTest.qWait(50)
+
+
+def test_island_edit_and_test_retry_stay_distinct():
+    app = QApplication.instance() or QApplication([])
+    island = ActivityOverlay()
+    sent = []
+    island.text_requested.connect(sent.append)
+    try:
+        island.handle_event("state", "Preparing")
+        island.handle_event("voice_retry", "test")
+        island.handle_event("state", "Ready")
+        island.start.click()
+        assert sent == ["test my microphone"]
+        island.handle_event("state", "Preparing")
+        island.handle_event("state", "Opening microphone")
+        island.handle_event("transcript", "open calculate")
+        island.handle_event("voice_retry", "command")
+        island.handle_event("draft", "open calculate")
+        island.handle_event("state", "Ready")
+        assert island.start.text() == "Retry" and island.type_button.text() == "Edit"
+        island.type_button.click()
+        assert island.entry.text() == "open calculate"
+        island.entry.setText("open calculator")
+        island.submit()
+        assert sent == ["test my microphone", "open calculator"]
+        island.handle_event("state", "Preparing")
+        island.handle_event("state", "Ready")
+        assert island.start.text() == "Talk" and not island.entry.text()
+    finally:
+        island.close()
+        app.processEvents()

@@ -164,6 +164,8 @@ class ActivityOverlay(QWidget):
         body.addWidget(self.bars)
         self.eyebrow = QLabel('ASK ZENO')
         self.heard = ""
+        self.retry_mode = ""
+        self.voice_draft = False
         self.eyebrow.setTextFormat(Qt.TextFormat.PlainText)
         self.eyebrow.setStyleSheet('color: #a1a1aa; font-size: 9px; letter-spacing: 1.8px; padding-top: 4px;')
         body.addWidget(self.eyebrow)
@@ -509,6 +511,8 @@ class ActivityOverlay(QWidget):
     def activate(self):
         if self.busy:
             self.stop_requested.emit()
+        elif self.retry_mode == "test":
+            self.text_requested.emit("test my microphone")
         else:
             self.start_requested.emit()
 
@@ -657,6 +661,13 @@ class ActivityOverlay(QWidget):
             self.bars.level = 0
             if value == 'Preparing':
                 self.service_error = False
+                self.retry_mode = ""
+                if self.voice_draft:
+                    self.entry.clear()
+                    self.voice_draft = False
+                self.type_button.setText("Type a request")
+                self.type_button.setAccessibleName("Type a request")
+                self.type_button.subtitle = "Use the keyboard instead"
                 self.voice_turn = False
                 self.heard = ""
                 self.eyebrow.setText("ASK ZENO")
@@ -669,7 +680,7 @@ class ActivityOverlay(QWidget):
             self.send_draft.setEnabled(not self.busy)
             self.status.setText('AI unavailable' if value == 'Ready' and self.service_error else value)
             self.set_playback(self.playback)
-            self.start.setText("Stop" if self.busy else "Talk")
+            self.start.setText("Stop" if self.busy else "Retry" if self.retry_mode else "Talk")
             self.start.setAccessibleName(self.start.text())
             self.start.glyph = "square" if self.busy else "mic"
             self.start.setEnabled(value != "Stopping")
@@ -732,9 +743,15 @@ class ActivityOverlay(QWidget):
             self.send_draft.setVisible(bool(value))
             self.send_draft.setEnabled(not self.busy)
             self.expand()
+        elif kind == "voice_retry":
+            self.retry_mode = value
         elif kind == "draft":
+            self.voice_draft = True
             self.entry.setText(value)
-            self.caption.setText("Tap Talk to say that again, or review the draft under Type a request.")
+            self.type_button.setText("Edit")
+            self.type_button.setAccessibleName("Edit transcript")
+            self.type_button.subtitle = "Review what I heard"
+            self.caption.setText("Edit the transcript and press Enter to submit.")
 
     def enterEvent(self, event):
         if not self.microphone_active:

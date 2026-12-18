@@ -9,6 +9,9 @@
 
 ## 0.7.2 preview candidate
 
+- Added Edit and Retry for uncertain desktop voice commands and a
+  review step when recording reaches the time limit. Retrying a microphone
+  test stays in test mode. No speech model download is required to upgrade.
 - Verify app launches against the foreground window, including Calculator.
   Bind planned Notepad typing to the observed editor and tab. Desktop
   installs include pywinauto and the installer updates av to 18.1.1.

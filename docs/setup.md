@@ -1,6 +1,13 @@
 # Windows setup guide
 
-## 0.7.2 app verification
+## 0.7.2 voice and app verification
+
+After an uncertain or cut-off command, select **Edit** in the island,
+check the text and press Enter to submit, or choose **Retry** to speak
+again. Retry records a new phrase. In Test microphone it repeats only
+the test. A successful test returns to Talk. For silence check your input
+device. For a wrong transcript try the language selector below.
+The local speech model and language defaults are unchanged.
 
 Windows desktop setup now includes pywinauto 0.6.9 and the packaged
 speech decoder uses av 18.1.1. For a source upgrade, reinstall
