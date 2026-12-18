@@ -9,6 +9,8 @@
 
 ## 0.7.2 preview candidate
 
+- Added [verification results and a Windows retest](docs/preview-072-verification.md).
+  Reviewed setup. Recording these checks adds no installation steps.
 - Updated the Windows installer and pinned Restore previous preview to 0.7.1.
 
 - Added Edit and Retry for uncertain desktop voice commands and a
