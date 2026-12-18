@@ -4,6 +4,9 @@
 
 ## 0.7.1 preview candidate
 
+- Recorded [verification and remaining manual checks](docs/preview-071-verification.md).
+  Reviewed setup. The report changes no installation steps.
+
 - Updated Windows setup. Restore previous preview returns to 0.7.0.
 
 - Added Home actions and Shortcuts for routine proposals, saved launches
