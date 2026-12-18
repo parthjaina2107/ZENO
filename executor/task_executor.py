@@ -8,7 +8,7 @@ import logging
 from typing import Dict, Any
 import app_access
 from brain.planner import PlannedAction, ActionResult
-from .system_ops import SystemOps, wait_for_opened_window, check_input_target
+from .system_ops import SystemOps, check_input_target
 from .browser_ops import BrowserOps
 from .file_ops import FileOps
 from .ui_inspector import UIInspector
@@ -75,7 +75,19 @@ class TaskExecutor:
             # === APPLICATION MANAGEMENT ===
             if act_type == "open_app":
                 app_name = params.get("app_name", "")
-                return self.system.open_app(app_name)
+                result = self.system.open_app(app_name)
+                binding = action.launch
+                bind_editor = binding.get("bind_editor")
+                binding.clear()
+                if result.success and isinstance(result.output, dict) and result.output.get("verified"):
+                    target = result.output.get("window")
+                    binding["window"] = target
+                    if (target and bind_editor and app_name.lower() in {"notepad", "notepad.exe"}
+                            and app_access.allowed("input")):
+                        from .notepad_input import NotepadInput
+                        check_input_target(target)
+                        binding["editor"] = NotepadInput().current_id(target)
+                return result
 
             elif act_type == "close_app":
                 proc_name = params.get("process_name", "")
@@ -97,12 +109,16 @@ class TaskExecutor:
 
             # === KEYBOARD & MOUSE ===
             if act_type in {"type_text", "keyboard_shortcut", "mouse_click"}:
-                target = wait_for_opened_window(action.input_app) if action.input_app else action.input_target
+                target = action.launch.get("window") if action.input_app else action.input_target
                 if target is None:
                     return ActionResult(False, "Focus the intended application and retry.", error="FOCUS_CHANGED")
                 check_input_target(target)
             if act_type == "type_text":
                 text = params.get("text", "")
+                if action.input_app in {"notepad", "notepad.exe"}:
+                    if not action.launch.get("editor") or not app_access.allowed("notepad"):
+                        return ActionResult(False, "Cannot confirm the Notepad editor.", error="FOCUS_CHANGED")
+                    return self.system.type_text(text, target, editor_id=action.launch["editor"])
                 return self.system.type_text(text, target)
 
             elif act_type == "keyboard_shortcut":

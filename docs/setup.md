@@ -1,5 +1,15 @@
 # Windows setup guide
 
+## 0.7.2 app verification
+
+Windows desktop setup now includes pywinauto 0.6.9 and the packaged
+speech decoder uses av 18.1.1. For a source upgrade, reinstall
+`requirements-desktop.txt` and update `av` to 18.1.1 in the project environment.
+Enable Notepad and Windows utilities under App access for launch tests.
+For typing, also enable Keyboard and mouse. Keep the target window and
+tab in focus until the result appears. If ZENO cannot confirm a launch
+or paste, check the actual window before trying again.
+
 ## 0.7.1 voice and island
 
 Use **Home → New routine** or say “Every morning open Notepad and
@@ -397,7 +407,7 @@ If you already use [uv](https://docs.astral.sh/uv/), the equivalents are
 `uv pip install --python .venv/Scripts/python.exe -r requirements.txt -r requirements-desktop.txt -r requirements-speech.txt -r requirements-awareness.txt -r requirements-coding.txt`.
 Use either installation method in the same `.venv`.
 
-For optional Windows accessibility tools, install `pywinauto`:
+For CLI-only Windows accessibility tools, install `pywinauto`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install "pywinauto>=0.6.8"

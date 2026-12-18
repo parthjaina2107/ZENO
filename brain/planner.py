@@ -162,6 +162,8 @@ class PlannedAction:
 
     input_target: Optional[tuple] = None
     input_app: str = ""
+    # Shared only by an opening step and its dependent inputs in this plan.
+    launch: dict = field(default_factory=dict, repr=False, compare=False)
 
     def __post_init__(self):
         if not self.action_id:
@@ -280,14 +282,18 @@ class ActionPlanner:
 
     def plan(self, nlu_response: Dict[str, Any]) -> List[PlannedAction]:
         actions = self._plan(nlu_response)
-        opened = ""
+        opened = None
         for action in actions:
             if action.action_type == "open_app":
-                opened = action.parameters["app_name"].lower()
+                opened = action
             elif action.action_type in {"type_text", "keyboard_shortcut", "mouse_click"}:
                 from executor.system_ops import foreground_target
-                action.input_app = opened
-                if not opened:
+                if opened:
+                    action.input_app = opened.parameters["app_name"].lower()
+                    action.launch = opened.launch
+                    if action.action_type == "type_text":
+                        opened.launch["bind_editor"] = True
+                else:
                     action.input_target = foreground_target()
         return actions
 

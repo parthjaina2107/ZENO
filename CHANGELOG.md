@@ -7,6 +7,13 @@
   guide. This planning change leaves installation, controls, permissions,
   storage and upgrade behavior unchanged.
 
+## 0.7.2 preview candidate
+
+- Verify app launches against the foreground window, including Calculator.
+  Bind planned Notepad typing to the observed editor and tab. Desktop
+  installs include pywinauto and the installer updates av to 18.1.1.
+  Existing settings and data require no migration.
+
 ## 0.7.1 preview candidate
 
 - Recorded [verification and remaining manual checks](docs/preview-071-verification.md).

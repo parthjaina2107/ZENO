@@ -67,7 +67,7 @@ async def test_local_compound_request_speaks_only_one_outcome(brain):
     app.permissions = MagicMock()
     app.planner = MagicMock()
     app.planner.execute_action.side_effect = [
-        ActionResult(True, 'Launched notepad successfully'),
+        ActionResult(True, 'Launched notepad successfully', output={'verified': True}),
         ActionResult(True, 'Typed and verified 10 characters in Notepad.', output={'verified': True}),
     ]
     await app.process_user_command('Open Notepad and type Hello ZENO')

@@ -127,7 +127,7 @@ async def outcome_reply(brain, request, records, status=None, detail=''):
     elif any(r['action'] == 'type_text' for r in records):
         reply = 'The text is in Notepad.'
     elif len(records) == 1 and records[0]['action'] == 'open_app':
-        reply = 'Opened ' + str(records[0].get('parameters', {}).get('app_name', 'the app')) + '.'
+        reply = records[0]["message"]
     else:
         reply = 'Done.'
 
@@ -164,6 +164,8 @@ def action_record(action, result):
     record = {'action': action.action_type, 'parameters': action.parameters,
               'success': result.success, 'message': result.message[:2000],
               'error': result.error, 'output': str(output)[:4000]}
+    if action.action_type == "open_app":
+        record["verified"] = False
     if isinstance(output, dict) and 'verified' in output:
         record['verified'] = output['verified']
     return record
