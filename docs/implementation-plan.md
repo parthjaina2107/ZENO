@@ -1,5 +1,12 @@
 # ZENO Desktop implementation plan
 
+**Next build proposal for 0.7.1 users** • [Natural requests and optional
+saved actions](assistant-implementation-plan.md) sets the proposed order
+for 0.7.2 through 0.8.2. It brings everyday language, speech correction
+and verified app launches ahead of broader document export. See the
+[baseline and acceptance cases](assistant-acceptance.md) for the test plan.
+The earlier estimates and priorities below remain for historical context.
+
 Proposed on 14 December 2026 against `3fcc59e`. Version numbers are planning
 labels. The [Today setup guide](setup.md#today-tasks-in-the-04-source-preview)
 describes the 0.4.0 candidate. The 0.3.1 installer predates this work.

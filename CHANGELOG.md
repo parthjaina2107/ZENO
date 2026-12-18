@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added a [proposed plan for natural requests](docs/assistant-implementation-plan.md)
+  and [acceptance cases](docs/assistant-acceptance.md). Reviewed the setup
+  guide. This planning change leaves installation, controls, permissions,
+  storage and upgrade behavior unchanged.
+
 ## 0.7.1 preview candidate
 
 - Recorded [verification and remaining manual checks](docs/preview-071-verification.md).

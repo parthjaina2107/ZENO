@@ -169,7 +169,8 @@ checkout, dependencies, API configuration, microphone setup, first use and updat
 | --- | --- |
 | [Windows setup](docs/setup.md) | Install, configure, run, update and troubleshoot |
 | [Desktop guide](docs/desktop.md) | Custom shortcut, microphone and cancellation |
-| [Implementation plan](docs/implementation-plan.md) | Proposed everyday workflows, engineering milestones and acceptance tests |
+| [Next implementation plan](docs/assistant-implementation-plan.md) | Proposed natural requests, optional saved actions and [acceptance cases](docs/assistant-acceptance.md) |
+| [Earlier implementation plan](docs/implementation-plan.md) | Everyday workflows, milestone history and longer-term proposals |
 | [Awareness and accounts](docs/awareness.md) | Work updates, Gmail/Outlook and voice |
 | [Privacy overview](docs/privacy.md) | Data flows, storage and removal |
 | [Launch readiness](docs/launch-readiness.md) | Remaining commercial release requirements |
