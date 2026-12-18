@@ -1,5 +1,27 @@
 """Target Notepad's editable document and verify pasted text through accessibility."""
 import time
+import sys
+from contextlib import contextmanager
+
+
+@contextmanager
+def automation_thread():
+    """Initialize COM on each executor thread, including reused pool workers."""
+    if sys.platform != "win32":
+        yield
+        return
+    import pythoncom
+    try:
+        pythoncom.CoInitializeEx(pythoncom.COINIT_MULTITHREADED)
+    except pythoncom.com_error as error:
+        if error.hresult != -2147417850:  # RPC_E_CHANGED_MODE, already initialized as STA
+            raise
+        yield
+        return
+    try:
+        yield
+    finally:
+        pythoncom.CoUninitialize()
 
 
 class NotepadInput:
@@ -57,12 +79,14 @@ class NotepadInput:
             return ids, tab_id
         return ids, ()
 
+    @automation_thread()
     def current_id(self, target):
         window, editor = self.find_editor(timeout=2)
         if window.handle != target[0]:
             raise ValueError("The selected Notepad window changed.")
         return self.identity(window, editor)
 
+    @automation_thread()
     def paste(self, text, clipboard, keyboard, target=None, editor_id=None):
         from .system_ops import check_input_target
         window, editor = self.find_editor()

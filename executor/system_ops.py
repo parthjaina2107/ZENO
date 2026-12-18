@@ -150,7 +150,9 @@ def wait_for_opened_window(app):
         target = foreground_target()
         try:
             if target and psutil.Process(target[1]).name().casefold() in names:
-                return target
+                import win32gui
+                if win32gui.IsWindowVisible(target[0]) and not win32gui.IsIconic(target[0]):
+                    return target
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
         time.sleep(0.05)

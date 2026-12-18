@@ -14,6 +14,8 @@ from executor.task_executor import TaskExecutor
 @pytest.mark.parametrize("name", ["CalculatorApp.exe", "calc.exe"])
 def test_delayed_calculator(monkeypatch, name):
     monkeypatch.setattr(system_ops, "foreground_target", Mock(side_effect=[None, (21, 42)]))
+    monkeypatch.setattr("win32gui.IsWindowVisible", lambda hwnd: True)
+    monkeypatch.setattr("win32gui.IsIconic", lambda hwnd: False)
     process = Mock()
     process.name.return_value = name
     monkeypatch.setattr(system_ops.psutil, "Process", Mock(return_value=process))
@@ -67,3 +69,26 @@ def test_tab_change_no_paste():
     with pytest.raises(ValueError, match="document changed"):
         helper.paste("text", clipboard, keyboard, target=(10, 20), editor_id=((1,), (2,)))
     assert not clipboard.mock_calls and not keyboard.mock_calls
+
+
+def test_tab_identity_requires_unique_selection():
+    window, editor, a, b = Mock(), Mock(), Mock(), Mock()
+    window.descendants.return_value = [a, b]
+    editor.element_info.runtime_id = [11]
+    a.element_info.runtime_id = [12]
+    b.element_info.runtime_id = [13]
+    a.iface_selection_item.CurrentIsSelected = True
+    b.iface_selection_item.CurrentIsSelected = False
+    assert NotepadInput.identity(window, editor) == ((11,), (12,))
+    b.iface_selection_item.CurrentIsSelected = True
+    with pytest.raises(ValueError):
+        NotepadInput.identity(window, editor)
+
+
+def test_direct_plan_shares_target_only_inside_one_launch():
+    source = {"understood": True, "action": "multi_step", "parameters": {"steps": [
+        {"action": "open_app", "parameters": {"app_name": "notepad"}},
+        {"action": "type_text", "parameters": {"text": "hello"}}]}}
+    opening, typing = ActionPlanner().plan(source)
+    assert opening.launch is typing.launch and opening.launch["bind_editor"]
+    assert ActionPlanner().plan(source)[0].launch is not opening.launch
