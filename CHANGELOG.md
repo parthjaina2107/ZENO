@@ -9,6 +9,8 @@
 
 ## 0.7.2 preview candidate
 
+- Updated the Windows installer and pinned Restore previous preview to 0.7.1.
+
 - Added Edit and Retry for uncertain desktop voice commands and a
   review step when recording reaches the time limit. Retrying a microphone
   test stays in test mode. No speech model download is required to upgrade.

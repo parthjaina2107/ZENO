@@ -7,7 +7,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'
 $expected = (Get-Content "$exe.sha256").Split(' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Installer checksum mismatch.' }
-if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.7.1.0') { throw 'Expected the 0.7.1 installer.' }
+if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.7.2.0') { throw 'Expected the 0.7.2 installer.' }
 if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1') {
     throw 'Use a separate Windows account to avoid changing the existing installation.'
 }
@@ -25,6 +25,8 @@ if ($p.ExitCode) { throw "Setup failed. See $scratch\install.log and $env:TEMP\Z
 try {
     Push-Location $appDir
     try {
+        & '.\.venv\Scripts\python.exe' -c "import pywinauto, av; assert pywinauto.__version__ == '0.6.9' and av.__version__ == '18.1.1'"
+        if ($LASTEXITCODE) { throw 'Missing desktop automation or audio dependencies.' }
         if ($WithModels) {
             & '.\.venv\Scripts\python.exe' -c "from voice.local_stt import load_model; load_model()"
             if ($LASTEXITCODE) { throw 'Installed speech model could not load offline.' }
@@ -70,7 +72,8 @@ try {
             if ((Get-FileHash $envFile).Hash -ne $before -or !(Test-Path 'user-note.txt')) { throw 'Rollback lost settings or user data.' }
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Restored preview dashboard did not open.' }
-            if (Select-String -Path 'desktop\dashboard.py' -SimpleMatch 'desktop/shortcuts.html') { throw 'Rollback did not restore 0.7.0.' }
+            $installed = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1'
+            if ($installed.DisplayVersion -ne '0.7.1-preview+722168591470') { throw 'Rollback did not restore 0.7.1.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
             if ($LASTEXITCODE) { throw 'Previous preview cannot read the saved task.' }
             $p = Start-Process $exe -ArgumentList "$argsList /DIR=""$appDir""" -WindowStyle Hidden -PassThru -Wait
