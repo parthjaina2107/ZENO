@@ -37,7 +37,7 @@ async def prepare(actions, control):
         if action.action_type == "open_app" and action.parameters["app_name"].lower() in APP_EXECUTABLE_MAP:
             titles.append("Open " + action.parameters["app_name"])
         elif action.action_type == "type_text" and action.input_app == "notepad":
-            titles.append("Append to Notepad")
+            titles.append("Append to Notepad: " + action.parameters["text"])
         else:
             return None, ""
         groups.append(app_access.action_feature(action))

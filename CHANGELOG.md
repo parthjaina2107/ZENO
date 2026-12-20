@@ -9,6 +9,9 @@
 
 ## 0.8.0 preview candidate
 
+- Clarify a missing number or conditional launch target, then check a
+  supported file before launching. Setup lists the permitted locations.
+
 - Moved shortcuts under Home → Saved actions and added an optional work
   preference in the existing workflow database. Previous versions ignore
   this setting. Existing routines and variables remain compatible.

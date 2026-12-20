@@ -29,6 +29,7 @@ class Plan:
     work: bool = False
     save_work: bool = False
     forget_work: bool = False
+    condition: str = ""
 
     def actions(self, planner):
         steps = [{"action": "open_app", "parameters": {"app_name": app}} for app in self.apps]
@@ -86,6 +87,8 @@ class Dialogue:
         self.work = None
         self.remaining = ()
         self.repeat = ""
+        self.conditional_app = ""
+        self.folder = ""
 
     def remember(self, **fields):
         self.clear()
@@ -107,8 +110,25 @@ class Dialogue:
             return Plan(reply="No actions taken.")
         if re.fullmatch(r"how (?:do|can) i open (?:the )?(calculator|notepad)", text):
             return Plan(reply="Press the Windows key, type " + text.split()[-1].title() + " and press Enter.")
-        if re.match(r"^(?:open|start|launch|pull up|bring up|get) .*\b(?:if|unless|provided|only when)\b", text):
-            return Plan(reply="Which file should I check? I can’t launch apps conditionally yet.")
+        conditional = re.fullmatch(r"(open|start|launch) ([\w ]+?) (?:only )?if (.+) exists", text)
+        if conditional and (names := app_names(conditional[1] + " " + conditional[2])) and len(names) == 1:
+            self.remember(conditional_app=names[0])
+            return Plan(reply=f"Which file should I check before opening {names[0]}? Give a path like Documents/Report.txt.")
+        if previous["conditional_app"]:
+            name = previous["conditional_app"]
+            if change := re.fullmatch(r"(?:actually,? )?use (documents|desktop|downloads)", text):
+                self.remember(conditional_app=name, folder=change[1].title())
+                return Plan(reply=f"Which file in {self.folder} should I check before opening {name}?")
+            path = re.sub(r"^(?:actually,? )?use ", "", body.strip(), flags=re.I).strip('"')
+            if previous["folder"] and "/" not in path and "\\" not in path:
+                path = previous["folder"] + "/" + path
+            if re.fullmatch(r"(?:documents|desktop|downloads)[\\/][\w -]{1,120}\.(?:txt|md|pdf|docx|csv|xlsx)", path, re.I):
+                return Plan((name,), condition=path)
+            if "/" in path or "\\" in path:
+                return Plan(reply="Please use a supported file directly in Documents, Desktop or Downloads.")
+        if (re.match(r"^(?:open|start|launch|pull up|bring up|get) .*\b(?:if|unless|provided|only when)\b", text)
+                and not re.match(r"^open notepad (?:and|then) type ", text)):
+            return Plan(reply="I can only check whether a named file exists before opening an app.")
         if excludes_execution(text):
             return None
         if text == "resume launches":
@@ -157,7 +177,10 @@ class Dialogue:
         if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) (?:number|answer|result)) (?:in|into|on) note ?pad", text):
             if previous["number"]:
                 return Plan(("notepad",), value=previous["number"])
+            self.remember(pending="number")
             return Plan(reply="Which number should I put in Notepad?")
+        if previous["pending"] == "number" and re.fullmatch(r"-?\d{1,32}(?:\.\d{1,12})?", text):
+            return Plan(("notepad",), value=text)
         follow = re.fullmatch(r"(?:and|also) (.+?)(?: too| as well)?", text)
         if follow and (apps := app_names("open " + follow[1])):
             return Plan(apps) if previous["launched"] else Plan(reply="What would you like me to open?")
@@ -177,10 +200,14 @@ class Dialogue:
             if apps := app_names("open " + names.split(" ", 2)[2]):
                 return Plan(apps)
         # Limit model exposure to short, app-related requests with no payload.
-        if (len(text) <= 120 and re.fullmatch(r"(?:i need|i want|give me|let's use|bring|pull|get|open up) [a-z ,]+", text)
-                and re.search(r"\b(?:calculator|notepad|note pad|chrome)\b", text)
+        if (len(text) <= 120 and re.fullmatch(
+                r"(?:i need|i want|i could (?:really )?use|give me|let's use|bring|pull|get|open up|fire up|load) [a-z ,]+", text)
                 and not re.search(r"\b(?:type|write|file|send|save|search|delete|close|if|without|except|not)\b", text)):
-            candidates = tuple(dict.fromkeys(re.findall(r"\b(?:calculator|notepad|chrome)\b", text.replace("note pad", "notepad"))))
+            from executor.system_ops import APP_EXECUTABLE_MAP
+            aliases = "|".join(re.escape(app) for app in sorted(APP_EXECUTABLE_MAP, key=len, reverse=True))
+            candidates = tuple(dict.fromkeys(re.findall(rf"\b(?:{aliases})\b", text.replace("note pad", "notepad"))))
+            if not candidates or len(candidates) > 8:
+                return None
             if await suggest(text, candidates):
                 self.remember(proposal=candidates)
                 return Plan(reply="Open " + " and ".join(candidates) + "?")

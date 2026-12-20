@@ -10,6 +10,13 @@ or use Clear conversation to discard the reference. Short unfamiliar
 app requests can use the enabled local model to suggest named apps for
 confirmation. No additional model or account is required.
 
+For “Open Notepad only if my report exists”, respond with a direct
+file path like Documents/Report.txt. “Actually, use Downloads” changes
+the pending folder before you provide the filename. Enable Files and
+folders first. ZENO checks for the file without reading its contents.
+This condition supports TXT, Markdown, PDF, DOCX, CSV and XLSX files
+directly under Desktop, Documents or Downloads.
+
 For first-time named launches and associated Notepad input, the island
 can ask for all missing groups together. **Allow once** applies to the
 listed actions only. **Always allow** enables each named group for future

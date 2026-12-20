@@ -4,7 +4,12 @@ This optional Windows interface uses the existing ZENO brain, tools, permissions
 voice settings and awareness sources. It does not start the remote-control server.
 CLI, text and wake-word modes remain available separately.
 
-In [Shortcuts](setup.md#071-voice-and-island), review routines before
+Talk or type on Home. Try “Open Calculator and tell me what 18% of 750
+is”. The native island offers **Allow once**, **Always allow** and
+**Cancel** for supported launches when you have not chosen access yet.
+See [natural requests](setup.md#080-natural-desktop-requests).
+
+In **Home → Saved actions**, review routines before
 running them with new inputs. **Weekly report** can include two product
 sources, verifies a new text file and stops for draft review.
 

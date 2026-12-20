@@ -160,6 +160,15 @@ class DesktopEngine:
         else:
             records = []
             from .access import prepare
+            def condition_met():
+                import app_access
+                if not app_access.allowed("files"):
+                    return False
+                ok, path, _ = self.brain.planner.executor.file._resolve_and_validate_path(intent.condition)
+                return ok and path.is_file()
+
+            if intent and intent.condition and not await control.call(condition_met):
+                return "File missing or outside Files and folders access. Nothing opened."
             permit, blocked = await prepare(response.actions, control)
             if blocked:
                 emit("outcome", "blocked")
@@ -179,6 +188,8 @@ class DesktopEngine:
                 control.check()
                 emit("state", "Working")
                 emit("detail", describe_action(action))
+                if intent and intent.condition and not await control.call(condition_met):
+                    return "File or access changed. Nothing opened."
                 if permit:
                     result = await control.call(permit.execute, self.brain.planner.execute_action, action)
                 else:
@@ -188,7 +199,7 @@ class DesktopEngine:
                 if not result.success and result.error == "ACCESS_DISABLED" and action.action_type == "open_app":
                     import app_access
                     feature = app_access.action_feature(action)
-                    if permit and intent and not intent.value:
+                    if permit and intent and not intent.value and not intent.condition:
                         self.dialogue.remember(remaining=intent.apps[len(records)-1:])
                         self.report_step(emit, describe_action(action), result.message, False)
                         emit("outcome", "blocked")
@@ -198,6 +209,10 @@ class DesktopEngine:
                     emit("shortcut_offer", json.dumps(dict(target="permission", feature=feature,
                          label=app_access.LABELS[feature])))
                 self.report_step(emit, describe_action(action), result.message, result.success, records[-1].get("verified"))
+                if (intent and intent.value and action.action_type == "open_app"
+                        and records[-1].get("verified") is not True):
+                    emit("outcome", "unverified" if result.success else "failed")
+                    return "I couldn't confirm Notepad. No text was sent."
                 if workflow and result.success and records[-1].get("verified") is False:
                     emit("outcome", "unverified")
                     return "Could not verify this step. No further routine steps were run."

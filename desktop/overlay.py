@@ -491,7 +491,7 @@ class ActivityOverlay(QWidget):
         if self.expanded and not self.reduced_motion:
             self.bars.phase += .018
         for button in (self.start, self.quit_button, self.type_button, self.dashboard_button,
-                       self.settings_button, self.collapse_button, self.allow, self.deny):
+                       self.settings_button, self.collapse_button, self.allow, self.deny, self.always):
             button.reduced_motion = self.reduced_motion
             button.pointer = QPointF(button.mapFrom(self, self._pointer.toPoint()))
             button.presence = self._glow if not self.reduced_motion else 0

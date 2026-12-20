@@ -152,7 +152,7 @@ class DashboardBridge(QObject):
             if island.mail_code:
                 self.publish({'type': 'desktop_reply', 'text': island.caption.text()})
                 self.publish({'type': 'desktop_mail_review', 'text': island.mail_code})
-            if island.request_id:
+            if island.request_id and not island.request_id.startswith("access-"):
                 self.publish({'type': 'permission_request', 'request_id': island.request_id, 'message': island.caption.text(),
                               'moves': getattr(island, 'cleanup_choices', None)})
             self.workflow_state()
@@ -254,7 +254,8 @@ class DashboardBridge(QObject):
         elif kind == 'send_reviewed_draft' and data.get('code') == island.mail_code:
             island.submit_reviewed_draft()
         elif kind == 'permission_response':
-            if data.get('request_id') == island.request_id and isinstance(data.get('approved'), bool) and island.allow.isEnabled():
+            if (data.get('request_id') == island.request_id and not island.request_id.startswith("access-")
+                    and isinstance(data.get('approved'), bool) and island.allow.isEnabled()):
                 if data['approved'] and 'selected' in data:
                     if isinstance(data['selected'], list):
                         self.selected_approval.emit(island.request_id, True, data['selected'])

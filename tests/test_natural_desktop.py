@@ -160,3 +160,53 @@ async def test_work_once_then_opt_in(desk):
     assert desk.execute.call_count == 2
     await desk.say("Forget my work preference")
     assert not setting("work_apps")
+
+
+@pytest.mark.asyncio
+async def test_conditional_launch_correction_and_stale_target(desk):
+    check = desk.brain.planner.executor.file._resolve_and_validate_path
+    path = Mock()
+    check.return_value = (True, path, "")
+    assert "Which file" in await desk.say("Open Notepad only if my report exists")
+    assert "Downloads" in await desk.say("Actually, use Downloads")
+    desk.execute.assert_not_called()
+    path.is_file.side_effect = [True, False]
+    assert "changed" in await desk.say("Report.txt")
+    check.assert_called_with("Downloads/Report.txt")
+    desk.execute.assert_not_called()
+    path.is_file.side_effect = [True, True]
+    await desk.say("Open Notepad only if my report exists")
+    await desk.say("Documents/Report.txt")
+    desk.execute.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_missing_number_followup(desk):
+    assert "Which number" in await desk.say("Put that number in Notepad")
+    await desk.say("125")
+    assert desk.execute.call_args.args[0].parameters == {"text": "125"}
+
+
+@pytest.mark.asyncio
+async def test_unverified_editor_stops_before_paste(desk):
+    desk.execute.return_value = ActionResult(True, "Requested", {"verified": False})
+    await desk.say("18% of 750")
+    assert "No text" in await desk.say("Put that in Notepad")
+    desk.execute.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_native_controller_stale_access_answer(monkeypatch):
+    from desktop.controller import DesktopController
+    controller = DesktopController(None)
+    controller.control = RunControl()
+    monkeypatch.setattr("server.remote_access.desktop_unlocked", lambda: True)
+
+    def respond(key, prompt):
+        if key:
+            controller.answer_approval("access-expired", "always")
+            controller.answer_approval(key, True)
+            controller.answer_approval(key, "always")
+    controller.approval.connect(respond)
+    assert await controller._request_access("Open Notepad", ("notepad",)) == "once"
+    assert controller.pending_id is None

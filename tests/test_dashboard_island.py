@@ -571,3 +571,25 @@ def test_island_edit_and_test_retry_stay_distinct():
     finally:
         island.close()
         app.processEvents()
+
+
+def test_access_choices_are_limited_to_native_access_prompt():
+    app = QApplication.instance() or QApplication([])
+    island = ActivityOverlay()
+    replies = []
+    island.persistent_access.connect(replies.append)
+    try:
+        island.set_approval("access-example", "Open Notepad?")
+        assert not island.always.isHidden()
+        assert island.allow.text() == "Allow once"
+        assert island.deny.text() == "Cancel"
+        island.always.click()
+        assert replies == ["access-example"]
+        island.set_approval("ordinary", "Open a reviewed file?")
+        assert island.always.isHidden() and not island.always.isEnabled()
+        assert island.allow.text() == "Approve action"
+        island.always.click()
+        assert replies == ["access-example"]
+    finally:
+        island.close()
+        app.processEvents()
