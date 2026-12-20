@@ -7,6 +7,13 @@
   guide. This planning change leaves installation, controls, permissions,
   storage and upgrade behavior unchanged.
 
+## 0.8.0 preview candidate
+
+- Added desktop follow-ups for app launches, numerical answers and
+  verified Notepad input. Combined questions retain their calculation
+  when a launch fails. Conditional app launches no longer run a prefix.
+  Setup includes examples. Existing settings remain compatible.
+
 ## 0.7.2 preview candidate
 
 - Added [verification results and a Windows retest](docs/preview-072-verification.md).

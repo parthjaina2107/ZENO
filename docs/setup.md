@@ -1,5 +1,15 @@
 # Windows setup guide
 
+## 0.8.0 natural desktop requests
+
+In desktop command mode try “Can you pull up Note Pad and the calculator
+for me?” or “Open Notepad” followed by “And Calculator too”. Try “What’s
+18% of 750?” followed by “Put that number in Notepad”. Follow-ups use
+the preceding relevant turn for up to 90 seconds. Ask a fresh question
+or use Clear conversation to discard the reference. Short unfamiliar
+app requests can use the enabled local model to suggest named apps for
+confirmation. No additional model or account is required.
+
 ## 0.7.2 voice and app verification
 
 After an uncertain or cut-off command, select **Edit** in the island,

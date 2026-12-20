@@ -1,0 +1,144 @@
+"""Native desktop turns. Proposals carry literal values, never executable prose."""
+from dataclasses import dataclass, field
+import json
+import re
+import time
+from uuid import uuid4
+
+from brain.everyday import answer
+from brain.workflows import controls
+from brain.companion import request_body
+from brain.nlu import excludes_execution
+
+
+@dataclass(frozen=True)
+class Request:
+    original: str
+    source: str = "typed"
+    mode: str = "command"
+    speech: str = "none"
+    turn: str = field(default_factory=lambda: uuid4().hex)
+
+
+@dataclass(frozen=True)
+class Plan:
+    apps: tuple = ()
+    value: str = ""
+    reply: str = ""
+    today: bool = False
+    work: bool = False
+
+    def actions(self, planner):
+        steps = [{"action": "open_app", "parameters": {"app_name": app}} for app in self.apps]
+        if self.value:
+            steps.append({"action": "type_text", "parameters": {"text": self.value}})
+        return planner.plan({"understood": True, "action": "multi_step", "parameters": {"steps": steps}})
+
+
+def app_names(text):
+    value = re.sub(r"(?:,? please| for me| for us| up)$", "", text.strip())
+    value = re.sub(r"^(?:get|bring|fire up|pop open|load|run the app) ", "open ", value)
+    value = re.sub(r"\b(?:a blank |a |my )(?=note ?pad|calculator)", "", value)
+    steps = controls(value)
+    if steps and len(steps) <= 8 and all(s["action"] == "open_app" for s in steps):
+        return tuple(s["parameters"]["app_name"] for s in steps)
+    return ()
+
+
+async def suggest(text, candidates):
+    """Local model can only propose a question about explicitly mentioned apps."""
+    import app_access
+    from config import config
+    from brain.local_llm import generate_local
+    if not config.LOCAL_LLM_ENABLED or not app_access.allowed("local_ai"):
+        return ()
+    schema = {"type": "object", "additionalProperties": False, "required": ["apps"],
+              "properties": {"apps": {"type": "array", "maxItems": len(candidates),
+                                      "items": {"type": "string", "enum": list(candidates)}}}}
+    try:
+        result = await generate_local(json.dumps({"request": text, "choices": candidates}),
+                                      {"response_schema": schema, "response_mime_type": "application/json",
+                                       "temperature": 0, "system_instruction":
+                                       "Select requested app launches in order. For questions, conditions, "
+                                       "negation or other actions return an empty list."})
+        data = json.loads(result.text)
+        if (isinstance(data, dict) and set(data) == {"apps"} and isinstance(data["apps"], list)
+                and tuple(data["apps"]) == candidates):
+            return candidates
+    except Exception:
+        pass
+    return ()
+
+
+class Dialogue:
+    """Only the immediately preceding relevant turn can supply a reference."""
+    def __init__(self):
+        self.clear()
+
+    def clear(self):
+        self.expires = 0
+        self.number = ""
+        self.launched = False
+        self.proposal = ()
+        self.pending = ""
+        self.work = None
+        self.remaining = ()
+
+    def remember(self, **fields):
+        self.clear()
+        self.expires = time.monotonic() + 90
+        for key, value in fields.items():
+            setattr(self, key, value)
+
+    async def resolve(self, request, body):
+        if time.monotonic() >= self.expires:
+            self.clear()
+        previous = vars(self).copy()
+        self.clear()
+        if request.mode != "command" or request.speech == "uncertain":
+            return None
+        text = " ".join(request_body(body).casefold().replace("’", "'").split()).rstrip("!?. ")
+        if len(text) > 512 or not text or text.startswith(("chat:", "just talk:", "coding task", "task:")):
+            return None
+        if re.match(r"^(?:don't|do not|never|just talk about)\b", text):
+            return Plan(reply="No actions taken.")
+        if re.fullmatch(r"how (?:do|can) i open (?:the )?(calculator|notepad)", text):
+            return Plan(reply="Press the Windows key, type " + text.split()[-1].title() + " and press Enter.")
+        if re.match(r"^(?:open|start|launch|pull up|bring up|get) .*\b(?:if|unless|provided|only when)\b", text):
+            return Plan(reply="Which file should I check? I can’t launch apps conditionally yet.")
+        if excludes_execution(text):
+            return None
+        if previous["proposal"] and text in {"yes", "yes please", "open them", "go ahead"}:
+            return Plan(previous["proposal"])
+        if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) (?:number|answer|result)) (?:in|into|on) note ?pad", text):
+            if previous["number"]:
+                return Plan(("notepad",), value=previous["number"])
+            return Plan(reply="Which number should I put in Notepad?")
+        follow = re.fullmatch(r"(?:and|also) (.+?)(?: too| as well)?", text)
+        if follow and (apps := app_names("open " + follow[1])):
+            return Plan(apps) if previous["launched"] else Plan(reply="What would you like me to open?")
+        if result := answer(text):
+            if re.fullmatch(r"-?\d+(?:\.\d+)?\.", result):
+                self.remember(number=result[:-1])
+            return Plan(reply=result)
+        mixed = re.fullmatch(r"(.+?),? (?:and|then|and then) (?:tell me |calculate |work out )?(.+)", text)
+        if mixed and (apps := app_names(mixed[1])):
+            question = re.sub(r"^what (.+) is$", r"\1", mixed[2])
+            if result := answer(question):
+                return Plan(apps, reply=result)
+        if apps := app_names(text):
+            return Plan(apps)
+        if re.fullmatch(r"i (?:need|want) (.+?)[,.]? (?:bring|pull|get) them both up", text):
+            names = re.sub(r"[,.]? (?:bring|pull|get) them both up$", "", text)
+            if apps := app_names("open " + names.split(" ", 2)[2]):
+                return Plan(apps)
+        # Limit model exposure to short, app-related requests with no payload.
+        if (len(text) <= 120 and re.fullmatch(r"(?:i need|i want|give me|let's use|bring|pull|get|open up) [a-z ,]+", text)
+                and re.search(r"\b(?:calculator|notepad|note pad|chrome)\b", text)
+                and not re.search(r"\b(?:type|write|file|send|save|search|delete|close|if|without|except|not)\b", text)):
+            candidates = tuple(dict.fromkeys(re.findall(r"\b(?:calculator|notepad|chrome)\b", text.replace("note pad", "notepad"))))
+            if await suggest(text, candidates):
+                self.remember(proposal=candidates)
+                return Plan(reply="Open " + " and ".join(candidates) + "?")
+            return Plan(reply="Which apps should I open? Try “Open Notepad and Calculator”.")
+        return None

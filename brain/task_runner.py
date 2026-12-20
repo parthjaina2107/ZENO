@@ -180,7 +180,15 @@ class TaskRunner:
         literal_match = re.search(r'with exactly (?:this |the )?text\s*:\s*"([^"]*)"', goal, re.IGNORECASE)
         expected_literal = literal_match.group(1) if literal_match else None
         # Preserve an explicit opening instruction instead of letting the model skip it.
-        initial_open = re.match(r"^(?:open|launch|start)\s+([\w ]+?)(?=,|\s+(?:and|then)\b|$)", goal, re.IGNORECASE)
+        initial_open = re.fullmatch(
+            r"(?:open|launch|start)\s+([\w ]+?)(?:,? then report the result)?[.!]?", goal, re.I)
+        from .workflows import controls
+        if initial_open and not controls("open " + initial_open[1]):
+            initial_open = None
+        if re.match(r"^(?:open|launch|start)\s", goal, re.I) and re.search(
+                r"\b(?:if|unless|provided|except|only when|don't|do not)\b", goal, re.I):
+            report.status, report.message = "blocked", "Conditional launches need clarification."
+            return report
         initial_decision = None
         if initial_open:
             from .nlu import NLUEngine

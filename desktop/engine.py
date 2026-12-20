@@ -41,6 +41,23 @@ class DesktopEngine:
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
         routing_text = request_body(getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text))
+        from .requests import Dialogue, Request
+        if not hasattr(self, "dialogue"):
+            self.dialogue = Dialogue()
+        voice = getattr(control, "from_microphone", False)
+        mode = "chat" if getattr(control, "chat_only", False) else (
+            "coding" if getattr(control, "coding_workspace", "") else "command")
+        request = Request(text, "voice" if voice else "typed", mode, "final" if voice else "none")
+        intent = await control.wait(self.dialogue.resolve(request, routing_text))
+        if intent:
+            self.coding_intent.pending_goal = ""
+            self.brain.pending_folder_location = None
+            self.brain.selected_task = None
+            self.brain.awaiting_clarification = False
+            if getattr(self.brain, "gmail_mailbox", None):
+                self.brain.gmail_mailbox.composing = None
+            if not intent.apps:
+                return intent.reply
         personal = task_commands.parse(routing_text)
         if not personal:
             self.brain.selected_task = None
@@ -65,7 +82,7 @@ class DesktopEngine:
         except ValueError as error:
             emit("outcome", "blocked")
             return str(error)
-        if (personal or workflow or DRAFT.fullmatch(routing_text) or conversation_text(routing_text) is not None or social_opening(routing_text)
+        if (intent or personal or workflow or DRAFT.fullmatch(routing_text) or conversation_text(routing_text) is not None or social_opening(routing_text)
                 or mail_request(routing_text) is not None or folder_request(routing_text)
                 or is_direct_command(routing_text) or ScreenVision.is_vision_query(routing_text)
                 or (getattr(self.brain, 'gmail_mailbox', None) and self.brain.gmail_mailbox.composing)
@@ -90,7 +107,9 @@ class DesktopEngine:
         emit("state", "Thinking")
         mailbox = getattr(self.brain, 'gmail_mailbox', None)
         previous_draft = mailbox.pending if mailbox else None
-        if workflow:
+        if intent:
+            response = BrainResponse(kind="action", actions=intent.actions(self.brain.planner), message=text)
+        elif workflow:
             response = BrainResponse(kind="action", actions=workflow, message=text)
         else:
             options = {"task_control": control} if personal else {}
@@ -155,11 +174,15 @@ class DesktopEngine:
             if records and all(r["success"] and r.get("verified") is not False for r in records):
                 from .workflows import reusable_step
                 reusable = [reusable_step(action) for action in response.actions]
+                if intent and not intent.value:
+                    self.dialogue.remember(launched=True)
                 if all(reusable) and len(reusable) <= 12:
                     emit("reusable", json.dumps(reusable))
             if (response.data or {}).get("personal_task"):
                 return result.message
             reply = await control.wait(outcome_reply(self.brain, text, records))
+            if intent and intent.reply:
+                reply = intent.reply + " " + reply
             following = (response.data or {}).get('following_mail')
             if following and records and all(record['success'] for record in records):
                 mail_reply = await control.wait(self.brain.respond_to_mail(following))
@@ -257,6 +280,7 @@ class DesktopEngine:
             if ambiguous:
                 return "Did you mean Calculator? Edit the words or say Open Calculator again."
             return "I'm not confident I heard that correctly. Review the words before sending."
+        control.from_microphone = from_microphone
         reply = await self.command(text, control, approve, emit)
         control.check()
         emit("reply", reply)
