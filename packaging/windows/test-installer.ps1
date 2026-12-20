@@ -7,7 +7,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'
 $expected = (Get-Content "$exe.sha256").Split(' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Installer checksum mismatch.' }
-if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.8.0.0') { throw 'Expected the 0.8.0 installer.' }
+if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.8.1.0') { throw 'Expected the 0.8.1 installer.' }
 if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1') {
     throw 'Use a separate Windows account to avoid changing the existing installation.'
 }
@@ -42,7 +42,7 @@ try {
         if ($LASTEXITCODE) { throw 'Unable to create a Today task.' }
         & '.\.venv\Scripts\python.exe' -c "from desktop.workflows import save_routine; from executor.desktop_data import set_setting; import app_access; app_access.set_choice('utilities',False); set_setting('work_apps',dict(apps=['chrome'],today=True)); save_routine('Install check',['open note Documents/{week}.md'])"
         if ($LASTEXITCODE) { throw 'Unable to save a routine.' }
-        & '.\.venv\Scripts\python.exe' -c "from awareness.day_plan import plan; from desktop.dashboard import dashboard_html; assert not plan()['blocks'] and all(x in dashboard_html(intro=False) for x in ('eveningPlan','findPassage','pickRegion','applyPreview','recordRoutine','routineDry','reportWrite','compareProducts','shortcutShelf','launchPicker','speechLanguage','Saved actions'))"
+        & '.\.venv\Scripts\python.exe' -c "from desktop.documents import parse_lookup; from executor.report_notes import read_notes; from awareness.gmail import reply_request; assert reply_request('Draft a reply') and parse_lookup('find files containing invoice in documents', None); from awareness.day_plan import plan; from desktop.dashboard import dashboard_html; assert not plan()['blocks'] and all(x in dashboard_html(intro=False) for x in ('eveningPlan','findPassage','pickRegion','applyPreview','recordRoutine','routineDry','reportWrite','reportNotes','compareProducts','shortcutShelf','launchPicker','speechLanguage','Saved actions'))"
         if ($LASTEXITCODE) { throw 'Dashboard features missing or proposed time without access.' }
         Set-Content 'user-note.txt' 'installer test marker'
         # A failed dependency update must leave the usable environment in place.
@@ -73,7 +73,7 @@ try {
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Restored preview dashboard did not open.' }
             $installed = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1'
-            if ($installed.DisplayVersion -ne '0.7.2-preview+6f59d44ed0c1') { throw 'Rollback did not restore 0.7.2.' }
+            if ($installed.DisplayVersion -ne '0.8.0-preview+f67a6e8873f6') { throw 'Rollback did not restore 0.8.0.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
             if ($LASTEXITCODE) { throw 'Previous preview cannot read the saved task.' }
             $p = Start-Process $exe -ArgumentList "$argsList /DIR=""$appDir""" -WindowStyle Hidden -PassThru -Wait

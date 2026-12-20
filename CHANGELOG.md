@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.8.1 preview candidate
+
+- Updated Windows setup and installer checks. Restore previous preview
+  returns to 0.8.0 and keeps the existing local data.
 
 - Added local reply previews without an account and invalidated pending
   send reviews on a new local reply or desktop lock. No new OAuth scopes.
@@ -15,7 +18,6 @@
 - Desktop commands can search a named folder, cite an invoice due date
   and set a local reminder on request. Uses existing file permissions
   and awareness storage. No migration or additional provider is required.
-  The Windows installer remains on 0.8.0 while testing continues.
 
 - Added a [proposed plan for natural requests](docs/assistant-implementation-plan.md)
   and [acceptance cases](docs/assistant-acceptance.md). Reviewed the setup
