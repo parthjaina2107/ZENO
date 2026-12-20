@@ -217,9 +217,11 @@ async def test_screen_request_interrupts_a_coding_clarification(desktop_engine, 
     engine.coding_intent.pending_goal = 'Fix the script in "C:/Project".'
     analyze = AsyncMock(return_value={"message": "Screen checked."})
     monkeypatch.setattr(engine.brain.vision, "analyze_screen", analyze)
-    assert await engine.command("read my screen", RunControl(), AsyncMock(), MagicMock()) == "Screen checked."
+    emit = MagicMock()
+    assert "Capture region" in await engine.command("read my screen", RunControl(), AsyncMock(), emit)
     assert engine.coding_intent.pending_goal == ""
-    analyze.assert_awaited_once()
+    emit.assert_called_once_with("assist_offer", "")
+    analyze.assert_not_awaited()
 
 @pytest.mark.asyncio
 async def test_folder_correction_and_cancel(desktop_engine):

@@ -76,6 +76,7 @@
 .desktop-island #assist .task-panel, .desktop-island #today .task-panel { margin:0 0 16px; padding:20px; }
 .desktop-island #assist .assistActions { gap:10px; }
 .desktop-island #assist .assistActions h2 { margin-right:auto; }
+.desktop-island #assist #targetLanguage { flex:1; min-width:110px; }
 .desktop-island #assist :is(label, input, textarea, #folderName) { font-size:14px; line-height:1.45; }
 .desktop-island #assist #folderName { margin-left:10px; }
 .desktop-island #assist #findPassage .assistActions { align-items:end; }

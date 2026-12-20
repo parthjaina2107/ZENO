@@ -49,9 +49,23 @@ class DesktopEngine:
         mode = "chat" if getattr(control, "chat_only", False) else (
             "coding" if getattr(control, "coding_workspace", "") else "command")
         request = Request(text, "voice" if voice else "typed", mode, "final" if voice else "none")
+
+        def clear_pending():
+            self.coding_intent.pending_goal = ""
+            self.brain.pending_folder_location = None
+            self.brain.selected_task = None
+            self.brain.awaiting_clarification = False
+            if getattr(self.brain, "gmail_mailbox", None):
+                self.brain.gmail_mailbox.composing = None
+
         if mode == "command":
             from .guidance import point, target_label
+            if re.fullmatch(r"where (?:do|should|can) i click[ ?!.]*", routing_text, re.I):
+                clear_pending()
+                self.dialogue.clear()
+                return "Which control should I look for? Try “Where is the Export button?”"
             if label := target_label(routing_text):
+                clear_pending()
                 self.dialogue.clear()
                 import app_access
                 if not app_access.allowed("screen"):
@@ -60,6 +74,7 @@ class DesktopEngine:
             from .assist import from_selection, selection_request
             selection = selection_request(routing_text)
             if selection or ScreenVision.is_vision_query(routing_text):
+                clear_pending()
                 self.dialogue.clear()
                 if selection:
                     result = await from_selection(selection, control)
@@ -76,12 +91,7 @@ class DesktopEngine:
         if saving_repeat:
             routing_text = repeat
         if intent:
-            self.coding_intent.pending_goal = ""
-            self.brain.pending_folder_location = None
-            self.brain.selected_task = None
-            self.brain.awaiting_clarification = False
-            if getattr(self.brain, "gmail_mailbox", None):
-                self.brain.gmail_mailbox.composing = None
+            clear_pending()
             if intent.lookup:
                 from .documents import lookup_document
                 reply, invoice = await control.call(
@@ -353,13 +363,18 @@ class DesktopEngine:
         ambiguous = from_microphone and re.fullmatch(
             r"(?:hey zeno[, ]+)?(?:please )?(?:open|launch) (?:the )?(?:calculate|calculation|calculater)[.!?]?",
             text.strip(), re.I)
-        if from_microphone and (truncated or self.listener.last_uncertain or ambiguous):
+        unclear_export = from_microphone and re.fullmatch(
+            r"(?:hey zeno[, ]+)?where(?: is|['’]s) (?:the )?x[- ]?sport(?: button)?[.!?]?",
+            text.strip(), re.I)
+        if from_microphone and (truncated or self.listener.last_uncertain or ambiguous or unclear_export):
             retry()
             emit("draft", text)
             if truncated:
                 return "Recording reached the time limit. Review the incomplete request before sending."
             if ambiguous:
                 return "Did you mean Calculator? Edit the words or say Open Calculator again."
+            if unclear_export:
+                return "Did you mean Export? Try saying “Where do I click to export this?”"
             return "I'm not confident I heard that correctly. Review the words before sending."
         control.from_microphone = from_microphone
         reply = await self.command(text, control, approve, emit)

@@ -2,7 +2,9 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
-**0.8.1 preview** · [Invoice reminders, reports from notes and local replies](docs/setup.md#081-desktop-workflows).
+**0.8.2 preview** · [Find a visible button or rewrite selected text](docs/setup.md#082-screen-help).
+
+[Invoice reminders, reports from notes and local replies](docs/setup.md#081-desktop-workflows).
 
 [Ask naturally on the desktop](docs/setup.md#080-natural-desktop-requests).
 Try “Get me ready for work” or “Open Calculator and tell me what 18% of 750 is”.
@@ -84,7 +86,7 @@ See [test details, speech replay and open-ended misses](docs/everyday-evaluation
 The island now opens with a brief glow. The first time you open the dashboard,
 the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
 
-[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.8.1/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.8.2/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
 
 ![ZENO’s island expanding to show a sample Desktop file move and its approval controls](docs/desktop-organizer-demo.gif)
 
@@ -92,7 +94,7 @@ the ZENO logo settles into the sidebar. [Opening animations and reduced motion](
 
 ## Install ZENO Desktop for Windows
 
-**[Download ZENO Setup for Windows x64](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.8.1/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
+**[Download ZENO Setup for Windows x64](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.8.2/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
 
 Run the unsigned preview installer on Windows 10 or 11 with an internet
 connection. It installs Python and the desktop dependencies for your Windows

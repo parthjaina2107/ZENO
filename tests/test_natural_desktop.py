@@ -84,6 +84,7 @@ async def test_guidance_does_not_fall_through(desk, monkeypatch):
     inspect = Mock()
     monkeypatch.setattr("desktop.guidance.inspect_control", inspect)
     assert "App access" in await desk.say("Where is Export?")
+    assert "Which control" in await desk.say("Where should I click?")
     inspect.assert_not_called()
     desk.execute.assert_not_called()
 

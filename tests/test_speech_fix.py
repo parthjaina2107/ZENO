@@ -63,3 +63,8 @@ async def test_spoken_launch_dispatch_and_disabled_group(tmp_path, monkeypatch):
         allowed.add("utilities")
     assert any(k == "shortcut_offer" and "utilities" in v for k,v in events)
     assert executor.system.open_app.call_count == 3
+    engine.listener._transcribe_audio.return_value = "Where is X-Sport?"
+    reply = await engine.run(None, RunControl(), AsyncMock(),
+                             lambda k,v: events.append((k,v)), DesktopSettings(spoken_replies=False))
+    assert "Did you mean Export?" in reply and ("draft", "Where is X-Sport?") in events
+    assert not any(k == "guide" for k,v in events)

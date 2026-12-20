@@ -7,7 +7,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'
 $expected = (Get-Content "$exe.sha256").Split(' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Installer checksum mismatch.' }
-if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.8.1.0') { throw 'Expected the 0.8.1 installer.' }
+if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.8.2.0') { throw 'Expected the 0.8.2 installer.' }
 if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1') {
     throw 'Use a separate Windows account to avoid changing the existing installation.'
 }
@@ -27,6 +27,10 @@ try {
     try {
         & '.\.venv\Scripts\python.exe' -c "import pywinauto, av; assert pywinauto.__version__ == '0.6.9' and av.__version__ == '18.1.1'"
         if ($LASTEXITCODE) { throw 'Missing desktop automation or audio dependencies.' }
+        if ($env:GITHUB_ACTIONS -eq 'true') {
+            Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-guidance.py') | & '.\.venv\Scripts\python.exe' -
+            if ($LASTEXITCODE) { throw 'Could not locate the test window control.' }
+        }
         if ($WithModels) {
             & '.\.venv\Scripts\python.exe' -c "from voice.local_stt import load_model; load_model()"
             if ($LASTEXITCODE) { throw 'Installed speech model could not load offline.' }
@@ -42,6 +46,8 @@ try {
         if ($LASTEXITCODE) { throw 'Unable to create a Today task.' }
         & '.\.venv\Scripts\python.exe' -c "from desktop.workflows import save_routine; from executor.desktop_data import set_setting; import app_access; app_access.set_choice('utilities',False); set_setting('work_apps',dict(apps=['chrome'],today=True)); save_routine('Install check',['open note Documents/{week}.md'])"
         if ($LASTEXITCODE) { throw 'Unable to save a routine.' }
+        & '.\.venv\Scripts\python.exe' -c "from brain.memory import ZenoMemory; ZenoMemory().remember_fact('preview_test','retained')"
+        if ($LASTEXITCODE) { throw 'Unable to store test memory.' }
         & '.\.venv\Scripts\python.exe' -c "from desktop.documents import parse_lookup; from executor.report_notes import read_notes; from awareness.gmail import reply_request; assert reply_request('Draft a reply') and parse_lookup('find files containing invoice in documents', None); from awareness.day_plan import plan; from desktop.dashboard import dashboard_html; assert not plan()['blocks'] and all(x in dashboard_html(intro=False) for x in ('eveningPlan','findPassage','pickRegion','applyPreview','recordRoutine','routineDry','reportWrite','reportNotes','compareProducts','shortcutShelf','launchPicker','speechLanguage','Saved actions'))"
         if ($LASTEXITCODE) { throw 'Dashboard features missing or proposed time without access.' }
         Set-Content 'user-note.txt' 'installer test marker'
@@ -62,6 +68,7 @@ try {
         Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
         if ($LASTEXITCODE) { throw 'Upgraded dashboard did not open.' }
         $checkTask = "from awareness.tasks import Tasks; from executor.desktop_data import routines, setting; import app_access; assert app_access.choices()['utilities'] is False and setting('work_apps')==dict(apps=['chrome'],today=True) and Tasks().items()[0]['step']=='Verify retention' and routines()['install check']==['open note Documents/{week}.md']"
+        $checkTask += "; from brain.memory import ZenoMemory; assert ZenoMemory().recall_fact('preview_test')=='retained'"
         & '.\.venv\Scripts\python.exe' -c $checkTask
         if ($LASTEXITCODE) { throw 'Upgrade lost the task.' }
         if ($WithModels -or $WithRollback) {
@@ -73,7 +80,7 @@ try {
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Restored preview dashboard did not open.' }
             $installed = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1'
-            if ($installed.DisplayVersion -ne '0.8.0-preview+f67a6e8873f6') { throw 'Rollback did not restore 0.8.0.' }
+            if ($installed.DisplayVersion -ne '0.8.1-preview+cdd9999927c4') { throw 'Rollback did not restore 0.8.1.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
             if ($LASTEXITCODE) { throw 'Previous preview cannot read the saved task.' }
             $p = Start-Process $exe -ArgumentList "$argsList /DIR=""$appDir""" -WindowStyle Hidden -PassThru -Wait
@@ -89,3 +96,28 @@ try {
 if (!(Test-Path "$appDir\user-note.txt")) { throw 'Uninstall removed user data.' }
 if (!(Test-Path "$env:ZENO_DATA_DIR\awareness.sqlite3")) { throw 'Uninstall removed personal tasks.' }
 Write-Output "Verified EXE checksum, Git payload, dashboard, failed and successful dependency updates, uninstall, and user data retention."
+
+if ($env:GITHUB_ACTIONS -eq 'true' -and $WithRollback) {
+    $legacy = Join-Path $scratch 'legacy.exe'
+    $legacyDir = Join-Path $scratch 'Upgrade from 071'
+    $env:ZENO_DATA_DIR = Join-Path $scratch 'legacy-profile'
+    Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/parthjaina2107/ZENO/1d9a2d09cee942f8d25165a0b0cb4e5fbe965b00/installers/ZENO-Setup-x64.exe' -OutFile $legacy -MaximumRetryCount 2
+    if ((Get-FileHash $legacy).Hash -ne 'a1422abc991c0567a13d77d583ea1bee12fbcaafda7fd27cf404c402423155d1') { throw '0.7.1 checksum mismatch.' }
+    $legacyArgs = "$argsList /DIR=""$legacyDir"""
+    $p = Start-Process $legacy -ArgumentList $legacyArgs -WindowStyle Hidden -PassThru -Wait
+    if ($p.ExitCode) { throw 'Legacy setup failed.' }
+    Push-Location $legacyDir
+    try {
+        & '.\.venv\Scripts\python.exe' -c "from awareness.tasks import Tasks; from desktop.workflows import save_routine; from brain.memory import ZenoMemory; import app_access; Tasks().add('Legacy task'); save_routine('Legacy',['open note Documents/{week}.md']); app_access.set_choice('utilities',False); ZenoMemory().remember_fact('preview_test','legacy')"
+        if ($LASTEXITCODE) { throw '0.7.1 profile setup failed.' }
+        $p = Start-Process $exe -ArgumentList $legacyArgs -WindowStyle Hidden -PassThru -Wait
+        if ($p.ExitCode) { throw 'Legacy upgrade failed.' }
+        & '.\.venv\Scripts\python.exe' -c "from awareness.tasks import Tasks; from executor.desktop_data import routines; from brain.memory import ZenoMemory; from desktop.assist import selection_request; import app_access; assert selection_request('Make this more professional') and Tasks().items()[0]['title']=='Legacy task' and routines()['legacy']==['open note Documents/{week}.md'] and app_access.choices()['utilities'] is False and ZenoMemory().recall_fact('preview_test')=='legacy'"
+        if ($LASTEXITCODE) { throw 'Legacy upgrade lost personal data.' }
+        Write-Output 'Verified direct 0.7.1 upgrade with task, variable routine, memory and denied permission.'
+    } finally {
+        Pop-Location
+        $p = Start-Process "$legacyDir\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -PassThru -Wait
+        if ($p.ExitCode) { throw 'Legacy installation cleanup failed.' }
+    }
+}

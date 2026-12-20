@@ -6,6 +6,11 @@ implied. Record evidence and the tested commit before checking off a release gat
 
 ## Repository foundation
 
+For 0.8.2, keep the [screen help checks](assistant-acceptance.md#checkpoint-5--screen-help)
+open for physical monitors at different scales, real microphone input,
+focus changes, password controls and live editors. Synthetic tests do
+not verify user hardware, online providers or the usability pilot.
+
 - [x] Source installation and upgrade instructions, including account setup links.
 - [x] Desktop shortcut and cancellation documentation.
 - [x] Data-flow/storage overview, security-reporting route and support instructions.

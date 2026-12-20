@@ -101,6 +101,8 @@ E3–E4 use [mocked local selection requests](../tests/test_natural_desktop.py)
 and [Assist tests](../tests/test_assist.py) for cancellation, expiry,
 unavailable models, permissions and changed targets. Verify live editor
 support with disposable text before relying on replacement.
+The Windows installer job also exercises a synthetic native button and
+the upgrade path from 0.7.1 with a disposable profile.
 
 | ID | Test | Required outcome |
 | --- | --- | --- |

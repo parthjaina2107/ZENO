@@ -2,6 +2,13 @@
 
 ## 0.8.2 preview candidate
 
+- Screen questions clear pending coding and folder prompts. An ambiguous
+  spoken “X-Sport” now asks for clarification before any screen lookup.
+
+- Updated the Windows installer and rollback target to restore 0.8.1.
+  The test installer checks legacy profiles and a Windows test control.
+  Assist keeps the translation field and action together at narrow widths.
+
 - Preview professional rewrites and explanations of selected text in
   Assist. Replacement requires explicit approval and a matching selection.
   Desktop screen questions now open Assist for a user-selected crop.

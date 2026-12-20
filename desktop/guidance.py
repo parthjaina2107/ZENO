@@ -53,9 +53,15 @@ def logical_rect(bounds, monitor, origin, scale):
 def inspect_control(window, label):
     """Only return a unique, enabled UIA action with a stable runtime ID."""
     from pywinauto.uia_defines import IUIA
-    from pywinauto.uia_element_info import UIAElementInfo
     if foreground() != window or IUIA().get_focused_element().CurrentIsPassword:
         return None
+    match = named_control(window, label)
+    return match if foreground() == window else None
+
+
+def named_control(window, label):
+    from pywinauto.uia_defines import IUIA
+    from pywinauto.uia_element_info import UIAElementInfo
     root = UIAElementInfo(window[0])
     ui = IUIA()
     # UIA NameProperty and IgnoreCase. Filter in the provider, not by reading every label.
@@ -64,7 +70,7 @@ def inspect_control(window, label):
         other = ui.iuia.CreatePropertyConditionEx(30005, label + suffix, 1)
         condition = ui.iuia.CreateOrCondition(condition, other)
     elements = root.element.FindAll(ui.tree_scope["descendants"], condition)
-    return unique_control(window, elements, UIAElementInfo) if foreground() == window else None
+    return unique_control(window, elements, UIAElementInfo)
 
 
 def unique_control(window, elements, wrap):
