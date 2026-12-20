@@ -2,6 +2,9 @@
 
 ## 0.8.1 preview candidate
 
+- Added [retest instructions and fictional samples](docs/preview-081-verification.md).
+  Reviewed setup. The examples use existing controls and permissions.
+
 - Updated Windows setup and installer checks. Restore previous preview
   returns to 0.8.0 and keeps the existing local data.
 
