@@ -6,7 +6,8 @@ These commands are in the source branch. The 0.8.0 installer is unchanged.
 In desktop command mode, enable **App access → Files and folders**.
 Try “Find files containing invoice in Documents”. Search checks file names
 and supported text, Markdown, CSV and PDF contents. It lists up to five
-paths. Desktop and Downloads are also supported.
+paths. Desktop and Downloads are also supported. After an invoice search,
+ask “When is the newest one due?” to check the folder again.
 
 Try “Find the latest invoice in Documents and tell me when it’s due”.
 Latest means last modified. If several files tie, reply with the number

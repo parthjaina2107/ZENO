@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Follow up an invoice search by asking when the newest match is due.
+  Choose tied results by spoken number. Reviewed setup and added an example.
+
 - Desktop commands can search a named folder, cite an invoice due date
   and set a local reminder on request. Uses existing file permissions
   and awareness storage. No migration or additional provider is required.

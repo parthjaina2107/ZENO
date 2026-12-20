@@ -24,6 +24,11 @@ class Choices:
 
 
 @dataclass(frozen=True)
+class SearchContext:
+    folder: str
+
+
+@dataclass(frozen=True)
 class Lookup:
     folder: str = ""
     query: str = ""
@@ -35,14 +40,23 @@ class Lookup:
 
 def parse_lookup(text, source):
     text = text.replace("’", "'")
+    if isinstance(source, SearchContext):
+        if re.fullmatch(r"(?:when(?: is|'s) (?:the )?(?:latest|newest)(?: invoice| one)? due|"
+                        r"what(?: is|'s) the due date (?:on|for|of) the (?:latest|newest)(?: invoice| one)?)", text):
+            return Lookup(source.folder, "invoice", newest=True)
+        source = None
     if isinstance(source, Choices):
-        choice = re.fullmatch(r"(?:use |choose |number )?([1-5])", text)
-        if choice and int(choice[1]) <= len(source.files):
-            return Lookup(selection=(source.root, *source.files[int(choice[1])-1]))
+        choice = re.fullmatch(r"(?:(?:use|choose) )?(?:number )?([1-5]|one|two|three|four|five)", text)
+        if choice:
+            index = int(choice[1]) if choice[1].isdigit() else "one two three four five".split().index(choice[1]) + 1
+            if index <= len(source.files):
+                return Lookup(selection=(source.root, *source.files[index-1]))
         source = None
     folder = r"(?:my )?(documents|desktop|downloads)"
     if match := re.fullmatch(r'(?:find|search for) files containing (.{1,160}) (?:in|on) ' + folder, text):
-        return Lookup(match[2], match[1].strip(' "“”'))
+        query = match[1].strip(' "“”')
+        if query:
+            return Lookup(match[2], query)
     if match := re.fullmatch(
             r"(?:find|show me) (?:the |my )?(?:latest|newest) invoice in " + folder +
             r" and (?:tell me|show me) (?:when it(?:'s| is) due|(?:its |the )?due date)", text):
@@ -69,17 +83,27 @@ def read_invoice(path, control):
     for page, body in passages(path, [LIMIT]):
         control.check()
         for match in re.finditer(
-                r"\b(?:due date|payment due|due)(?:\s+on)?\s*[:\-]?\s*"
-                r"(\d{4}-\d{2}-\d{2}|\d{1,2} [a-z]{3,9} \d{4}|[a-z]{3,9} \d{1,2},? \d{4})\b",
+                r"\b(?:due date|payment due|due)\b(?:\s{1,8}on)?(?:\s{0,8}[:\-])?\s{0,16}"
+                r"(\d{4}-\d{2}-\d{2}|\d{1,2} [a-z]{3,9} \d{4}|[a-z]{3,9} \d{1,2},? \d{4}"
+                r"|\d{1,4}[./-]\d{1,2}[./-]\d{1,4})\b",
                 body, re.I):
+            control.check()
+            if re.search(r"\b(?:not|no longer|previous|original)\s+$", body[max(0, match.start()-24):match.start()], re.I):
+                return None
             for fmt in ("%Y-%m-%d", "%d %B %Y", "%d %b %Y", "%B %d %Y", "%b %d %Y"):
                 try:
                     due = datetime.strptime(match[1].replace(",", ""), fmt).date()
                 except ValueError:
                     continue
+                if due in found:
+                    break
+                if found:
+                    return None
                 location = f"page {page}" if page else f"line {body.count(chr(10), 0, match.start()) + 1}"
                 found[due] = location + ' — “' + ' '.join(match[0].split()) + '”'
                 break
+            else:
+                return None
     if before != revision(path) or not app_access.allowed("files"):
         raise PermissionError
     if len(found) != 1:
@@ -141,7 +165,8 @@ def lookup_document(request, control, awareness):
             names = [str(Path(row["path"]).relative_to(root)) for row in rows[:5]]
             prefix = "Incomplete search. " if incomplete else ""
             message = f"Found {len(rows)} in {request.folder.title()}."
-            return prefix + message + (" " + ", ".join(names) if names else ""), None
+            context = SearchContext(request.folder) if rows and request.query == "invoice" else None
+            return prefix + message + (" " + ", ".join(names) if names else ""), context
         if incomplete:
             return "Search incomplete. I can't verify which invoice is newest. Please check Assist.", None
         if not rows:
@@ -156,4 +181,5 @@ def lookup_document(request, control, awareness):
             return f"Same modification time. Which number? {options}", Choices(root, tuple(winners))
         return selected_invoice(root, *winners[0], control)
     except Exception:
+        control.check()
         return "I couldn't verify the file or reminder. Check access and your reminder list before retrying.", None

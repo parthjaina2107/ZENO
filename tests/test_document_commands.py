@@ -96,7 +96,25 @@ async def test_choose_tied_invoice(office):
     options = await office.say(ASK)
     assert "Which number?" in options
     number = 1 if "1. invoice2.txt" in options else 2
-    assert "2040-03-02" in await office.say(f"Use {number}")
+    assert "2040-03-02" in await office.say("Use number " + ("one" if number == 1 else "two"))
+
+
+@pytest.mark.asyncio
+async def test_search_followup(office):
+    file = office.folder / "invoice.txt"
+    file.write_text("Due 2041-05-01")
+    await office.say("Find files containing invoice in Documents")
+    file.write_text("Due 2041-05-03")
+    assert "2041-05-03" in await office.say("When is the newest one due?")
+    assert "2041-05-02" in await office.say(REMIND)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("line", ["Not due 2040-03-01", "Due 3/1/2040", "Due 2040-02-31"])
+async def test_ambiguous_date(office, line):
+    (office.folder / "invoice.txt").write_text("Due 2040-01-01\n" + line)
+    assert "couldn't verify" in await office.say(ASK)
+    assert "Which invoice" in await office.say(REMIND)
 
 
 @pytest.mark.asyncio
