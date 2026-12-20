@@ -1,5 +1,13 @@
 # Data and privacy overview
 
+Native desktop follow-ups keep short-lived references to the previous
+number, launch, work selection or pending question. They expire after
+90 seconds or clear on a new unrelated turn. One-time app permissions
+exist only during approved steps. Always allow changes the named groups
+in app-access.json. A saved work preference stores app names and whether
+to show Today in desktop-workflows.sqlite3. Say “Forget my work preference”
+to clear it. It contains no permission grants.
+
 The optional Weekly report comparison uses Web browser access to request
 two selected URLs directly, once on comparison and again when saving.
 Sites see your IP address and request path. No browser cookies, scripts

@@ -103,7 +103,7 @@
 @media(max-width:740px){
   .desktop-island .shell { padding:12px 14px 98px; }
   .desktop-island .shell .rail { position:fixed; top:auto; bottom:10px; left:12px; right:12px; height:64px; padding:5px; }
-  .desktop-island .rail nav { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+  .desktop-island .rail nav { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; }
   .desktop-island .rail .nav { padding:4px 1px; margin:0; font-size:11px; gap:5px; justify-content:center; }
   .desktop-island .shell .side-column { grid-template-columns:1fr; }
   .desktop-island .shell #preferences .setting:not([hidden]) { grid-template-columns:minmax(0,1fr) minmax(150px,40%); }

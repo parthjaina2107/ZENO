@@ -5,7 +5,7 @@ A voice and keyboard assistant for Windows that lives in a Dynamic Island at the
 **0.7.2 preview** · [Review uncertain speech and verify app launches](docs/setup.md#072-voice-and-app-verification).
 Quit ZENO before upgrading. The previous preview can be restored from the Start menu.
 
-[Home and Shortcuts](docs/setup.md#071-voice-and-island) bring routine creation, reports and file search together. Choose a speech recognition language in Preferences.
+[Home and Saved actions](docs/setup.md#080-natural-desktop-requests) bring routine creation, reports and file search together. Choose a speech recognition language in Preferences.
 
 [Review routines](docs/setup.md#07-reviewed-routines), reuse launch steps and save a verified weekly report with an optional product comparison.
 

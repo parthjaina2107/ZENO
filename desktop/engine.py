@@ -1,6 +1,7 @@
 """Desktop command pipeline. Reuses the existing brain, tools and permission policy."""
 import asyncio
 import json
+import time
 import re
 
 from brain.interaction import action_record, outcome_reply
@@ -48,7 +49,12 @@ class DesktopEngine:
         mode = "chat" if getattr(control, "chat_only", False) else (
             "coding" if getattr(control, "coding_workspace", "") else "command")
         request = Request(text, "voice" if voice else "typed", mode, "final" if voice else "none")
+        repeat = self.dialogue.repeat if self.dialogue.expires > time.monotonic() else ""
         intent = await control.wait(self.dialogue.resolve(request, routing_text))
+        saving_repeat = repeat and mode == "command" and routing_text.casefold().strip(" .!?") in {
+            "save it", "save for later", "save the routine"}
+        if saving_repeat:
+            routing_text = repeat
         if intent:
             self.coding_intent.pending_goal = ""
             self.brain.pending_folder_location = None
@@ -56,7 +62,18 @@ class DesktopEngine:
             self.brain.awaiting_clarification = False
             if getattr(self.brain, "gmail_mailbox", None):
                 self.brain.gmail_mailbox.composing = None
+            if intent.save_work or intent.forget_work:
+                from executor.desktop_data import set_setting
+                data = dict(apps=list(intent.apps), today=intent.today) if intent.save_work else None
+                await control.call(set_setting, "work_apps", data)
+                if not data:
+                    return "Forgot the work preference."
+                return "Saved for work: " + ", ".join(intent.apps + (("Today",) if intent.today else ())) + "."
             if not intent.apps:
+                if intent.today:
+                    emit("show_today", "")
+                    self.dialogue.remember(work=intent)
+                    return "Opening Today."
                 return intent.reply
         personal = task_commands.parse(routing_text)
         if not personal:
@@ -73,6 +90,10 @@ class DesktopEngine:
             return f"Saved. Future cleanup previews group screenshots in {location}/Screenshots."
         try:
             offer = shortcut_request(routing_text)
+            if offer and offer["target"] == "routine" and routing_text.lower().startswith("every ") and not saving_repeat:
+                self.dialogue.remember(repeat=routing_text)
+                return ("Do you want to save those steps for later? Say Save for later or ask for a one-time "
+                        "reminder. Automatic launches aren’t scheduled.")
             if offer:
                 emit("shortcut_offer", json.dumps(offer))
                 return {"routine": "Review and save your shortcut. It runs only when you ask.",
@@ -190,7 +211,9 @@ class DesktopEngine:
                 from .workflows import reusable_step
                 reusable = [reusable_step(action) for action in response.actions]
                 if intent and not intent.value:
-                    self.dialogue.remember(launched=True)
+                    self.dialogue.remember(launched=True, work=intent if intent.work else None)
+                    if intent.today:
+                        emit("show_today", "")
                 if all(reusable) and len(reusable) <= 12:
                     emit("reusable", json.dumps(reusable))
             if (response.data or {}).get("personal_task"):

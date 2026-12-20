@@ -47,7 +47,6 @@ def dashboard_html(*, intro=True):
     html = html.replace('>Workspace<', '>Home<')
     html = html.replace('<button class="nav" data-view="activity">',
                         '<button class="nav" data-view="today"><i data-lucide="calendar-check"></i>Today</button>'
-                        '<button class="nav" data-view="shortcuts"><i data-lucide="zap"></i>Shortcuts</button>'
                         '<button class="nav" data-view="assist"><i data-lucide="scan-text"></i>Assist</button>'
                         '<button class="nav" data-view="activity">', 1)
     html = html.replace('</nav>', '<button class="nav" data-view="access"><i data-lucide="shield-check"></i>App access</button></nav>', 1)

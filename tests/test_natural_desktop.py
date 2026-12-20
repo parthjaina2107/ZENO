@@ -142,3 +142,21 @@ async def test_permit_mutation_and_replay(monkeypatch):
     action.parameters["app_name"] = "notepad"
     assert not grant.execute(execute, action).success
     execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_work_once_then_opt_in(desk):
+    from executor.desktop_data import setting
+    assert "What do you want" in await desk.say("Get me ready for work")
+    await desk.say("Chrome and today’s tasks")
+    desk.events.assert_any_call("show_today", "")
+    assert desk.execute.call_count == 1
+    assert not setting("work_apps")
+    assert "Saved" in await desk.say("Remember that for next time")
+    assert setting("work_apps") == {"apps": ["chrome"], "today": True}
+    await desk.say("Today skip Chrome")
+    assert desk.execute.call_count == 1
+    await desk.say("start work")
+    assert desk.execute.call_count == 2
+    await desk.say("Forget my work preference")
+    assert not setting("work_apps")

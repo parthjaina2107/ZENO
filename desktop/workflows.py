@@ -138,13 +138,13 @@ def workflow_actions(text, brain, reviewed=None):
     if not steps:
         if not match:
             return None
-        raise ValueError("This routine is unavailable. Open Shortcuts to create or edit it.")
+        raise ValueError("This routine is unavailable. Open Saved actions on Home to create or edit it.")
     if reviewed:
         saved, steps = reviewed
         if routines().get(name) != saved:
             raise ValueError("The routine changed. Review it again.")
     elif any("{" in line for line in steps):
-        raise ValueError("Open Shortcuts to fill in the inputs and review this routine.")
+        raise ValueError("Open Saved actions on Home to fill in the inputs and review this routine.")
     actions = []
     for line in steps:
         step = routine_step(line)

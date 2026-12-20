@@ -134,6 +134,7 @@ function view(name) {
   if (name === "activity") renderActivity();
   if (desktopMode) {
     if (name === "workspace") $("pageTitle").textContent = "Home";
+    if (name === "shortcuts") $("pageTitle").textContent = "Saved actions";
     document.querySelector(".workspace-scroll")?.scrollTo(0,0);
   }
 }
@@ -1822,16 +1823,13 @@ if (desktopMode) {
   quick.replaceChildren();
   quick.className = "homeShortcuts";
   const tools = taskElement(quick,"div","","routineActions");
-  const save = taskElement(tools,"button","Save last launch as routine","primary");
+  const save = taskElement(tools,"button","Save for later","primary");
   save.id = "saveLastLaunch";
   save.hidden = true;
   save.onclick = () => importRoutine(lastSteps);
-  taskElement(tools,"button","New routine").onclick = () => {
-    view("shortcuts");
-    $("routineChoice").value = "";
-    chooseRoutine();
-    $("routineName").focus();
-  };
+  const saved = taskElement(tools,"button","Saved actions");
+  saved.id = "savedActions";
+  saved.onclick = () => view("shortcuts");
   taskElement(tools,"button","Weekly report").onclick = showReport;
   taskElement(tools,"button","Find a file").onclick = () => {
     view("assist");

@@ -101,7 +101,10 @@ async def send(desk, request):
 @pytest.mark.asyncio
 async def test_home_shortcut_requires_review(desk):
     events = []
-    await desk.command("Every morning open Notepad and Gmail", RunControl(), AsyncMock(),
+    reply = await desk.command("Every morning open Notepad and Gmail", RunControl(), AsyncMock(),
+                               lambda kind, text: events.append((kind, text)))
+    assert "Save for later" in reply and not events
+    await desk.command("Save for later", RunControl(), AsyncMock(),
                        lambda kind, text: events.append((kind, text)))
     assert events[0][0] == "shortcut_offer"
     assert json.loads(events[0][1])["steps"][0] == "open notepad"

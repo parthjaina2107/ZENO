@@ -9,6 +9,10 @@
 
 ## 0.8.0 preview candidate
 
+- Moved shortcuts under Home → Saved actions and added an optional work
+  preference in the existing workflow database. Previous versions ignore
+  this setting. Existing routines and variables remain compatible.
+
 - Request access inside the native island for named app launches and linked
   Notepad input. One-time access leaves saved permissions unchanged.
   Explicit denials remain in effect. Setup covers the choices and retry.

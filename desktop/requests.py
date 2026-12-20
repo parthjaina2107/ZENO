@@ -27,6 +27,8 @@ class Plan:
     reply: str = ""
     today: bool = False
     work: bool = False
+    save_work: bool = False
+    forget_work: bool = False
 
     def actions(self, planner):
         steps = [{"action": "open_app", "parameters": {"app_name": app}} for app in self.apps]
@@ -83,6 +85,7 @@ class Dialogue:
         self.pending = ""
         self.work = None
         self.remaining = ()
+        self.repeat = ""
 
     def remember(self, **fields):
         self.clear()
@@ -110,6 +113,45 @@ class Dialogue:
             return None
         if text == "resume launches":
             return Plan(previous["remaining"]) if previous["remaining"] else Plan(reply="No pending launches.")
+        if text in {"save it", "save for later", "save the routine"}:
+            if previous["repeat"]:
+                return None  # Explicit saving is handled by the routine editor.
+            if text != "save it":
+                return Plan(reply="Choose a verified launch on Home or ask me to save a routine.")
+        if text in {"get me ready for work", "start work", "prepare for work", "today skip chrome",
+                    "show my work preference", "forget my work preference"}:
+            from executor.desktop_data import setting, routines
+            if text == "start work" and text in routines():
+                return None
+            if text == "forget my work preference":
+                return Plan(forget_work=True)
+            saved = setting("work_apps")
+            if isinstance(saved, dict) and isinstance(saved.get("apps"), list):
+                from executor.system_ops import APP_EXECUTABLE_MAP
+                apps = tuple(saved["apps"])
+                if len(apps) > 8 or not all(isinstance(a, str) and a in APP_EXECUTABLE_MAP for a in apps):
+                    return Plan(reply="Please forget the invalid work preference and choose apps again.")
+                today = saved.get("today") is True
+                if text == "show my work preference":
+                    return Plan(reply="Saved for work: " + ", ".join(apps + (("Today",) if today else ())) + ".")
+                if text == "today skip chrome":
+                    apps = tuple(a for a in apps if a not in {"chrome", "google chrome"})
+                return Plan(apps, today=today, work=True, reply="" if apps else "No apps to open.")
+            if text == "show my work preference":
+                return Plan(reply="No work preference saved.")
+            self.remember(pending="work")
+            return Plan(reply="What do you want open? For example, Chrome and today’s tasks.")
+        if previous["pending"] == "work":
+            part = re.sub(r"(?:,? and |, )?(?:today's tasks|today|my tasks)$", "", text)
+            today = part != text
+            if not part and today:
+                return Plan(today=True, work=True)
+            if apps := app_names(re.sub(r"^(?:open )?", "open ", part, count=1)):
+                return Plan(apps, today=today, work=True)
+        if text in {"remember that for next time", "remember this for next time", "save my work preference"}:
+            if previous["work"]:
+                return Plan(previous["work"].apps, today=previous["work"].today, save_work=True)
+            return Plan(reply="Ask me to get ready for work first, then tell me what to remember.")
         if previous["proposal"] and text in {"yes", "yes please", "open them", "go ahead"}:
             return Plan(previous["proposal"])
         if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) (?:number|answer|result)) (?:in|into|on) note ?pad", text):

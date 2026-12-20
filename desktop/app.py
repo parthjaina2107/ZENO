@@ -188,6 +188,9 @@ class DesktopApplication(QObject):
         self.overlay.handle_event(kind, value)
         if kind == 'reusable':
             self.overlay.reusable = value
+        if kind == "show_today":
+            self.open_today()
+            return
         if kind == "shortcut_offer":
             self.overlay.shortcut_offer = value
             self.open_dashboard()

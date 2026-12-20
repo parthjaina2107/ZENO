@@ -228,6 +228,9 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         assert js("!document.getElementById('workspace-intro')")
         assert not island.isVisible()
         assert js("document.getElementById('statusText').textContent") == 'Connected'
+        assert js("!!$('savedActions') && !document.querySelector('.nav[data-view=shortcuts]')")
+        js("$('savedActions').click();true")
+        assert js("!$('shortcuts').hidden && $('pageTitle').textContent==='Saved actions'")
         js("$('recordRoutine').click();true")
         assert js("!$('stopRecording').hidden")
         dashboard.handle_event("reusable", '["open notepad"]')
