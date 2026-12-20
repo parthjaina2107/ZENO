@@ -27,6 +27,16 @@ def desk(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_guidance_does_not_fall_through(desk, monkeypatch):
+    monkeypatch.setattr("app_access.allowed", lambda key: False)
+    inspect = Mock()
+    monkeypatch.setattr("desktop.guidance.inspect_control", inspect)
+    assert "App access" in await desk.say("Where is Export?")
+    inspect.assert_not_called()
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_local_reply_only(desk):
     reply = await desk.say("Draft a reply, don’t send it")
     assert "Local reply preview" in reply and "Nothing saved or sent" in reply

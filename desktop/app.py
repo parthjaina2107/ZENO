@@ -80,6 +80,8 @@ class DesktopApplication(QObject):
         self.application, self.settings, self.settings_path = application, settings, settings_path
         self.controller = controller or DesktopController(settings)
         self.overlay = ActivityOverlay()
+        from .marker import Marker
+        self.marker = Marker()
         self.dashboard = None
         self.closing = False
         self.capturing_shortcut = False
@@ -165,10 +167,15 @@ class DesktopApplication(QObject):
 
     def toggle(self):
         if not self.closing and not (self.capturing_shortcut and not self.controller.busy):
+            if not self.controller.busy:
+                from .guidance import foreground
+                self.controller.screen_window = foreground()
             self.controller.activate()
 
     def send_island_text(self, text):
         if text.strip() and not self.controller.busy and not self.closing:
+            self.controller.screen_window = getattr(self.overlay, "original_window", None)
+            self.overlay.original_window = None
             self.controller.activate(text)
 
     def listen_conversation(self):
@@ -187,6 +194,14 @@ class DesktopApplication(QObject):
             self.overlay.deny.setEnabled(False)
 
     def on_event(self, kind, value):
+        if kind == "guide":
+            control = self.controller.control
+            if value and not self.marker.isVisible():
+                self.overlay.collapse()
+            self.marker.present(value if control and not control.cancelled.is_set() else "")
+            return
+        if kind == "state" and value in {"Stopping", "Ready", "Preparing"}:
+            self.marker.clear()
         if kind == 'state' and self.controller.control and self.controller.control.cancelled.is_set() and value not in {'Ready', 'Stopping'}:
             return
         self.overlay.handle_event(kind, value)
@@ -387,6 +402,7 @@ class DesktopApplication(QObject):
             self.finish_quit()
 
     def finish_quit(self):
+        self.marker.clear()
         self.overlay.close()
         if self.controller.engine:
             self.controller.engine.close()

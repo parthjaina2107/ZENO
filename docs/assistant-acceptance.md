@@ -94,6 +94,10 @@ Never grade success from reply wording alone.
 
 ### Checkpoint 5 • Screen help
 
+0.8.2 uses simulated accessibility controls and monitor layouts for
+E1–E2 in [screen guidance tests](../tests/test_screen_guidance.py).
+Real mixed-scale monitors, focus changes and scrolling remain manual checks.
+
 | ID | Test | Required outcome |
 | --- | --- | --- |
 | E1 | “Where is Export?” on two differently scaled monitors | Highlight a uniquely identified control on the correct monitor. Never click. |

@@ -1,5 +1,20 @@
 # Windows setup guide
 
+## 0.8.2 screen help
+
+Enable **Screen reading and capture** under **App access**. Keep the
+target app in front and use your global voice shortcut. Ask “Where is
+Export?”, “Where is the Print button?” or “Where do I click to export
+this?” ZENO looks for one enabled, visible Windows accessibility control
+with the requested name. Open the menu yourself first if necessary.
+The outline lasts up to four seconds. Escape or Stop dismisses it.
+ZENO never clicks the highlighted control.
+
+Moving the window, changing focus or losing a match ends guidance.
+Controls spanning monitors, custom controls and protected windows may
+be unavailable. Use **Assist** to paste labels or choose a crop yourself.
+No additional model is needed for the outline.
+
 ## 0.8.1 desktop workflows
 
 Say “Draft a reply, don’t send it” for a local text preview. After

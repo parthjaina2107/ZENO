@@ -49,6 +49,14 @@ class DesktopEngine:
         mode = "chat" if getattr(control, "chat_only", False) else (
             "coding" if getattr(control, "coding_workspace", "") else "command")
         request = Request(text, "voice" if voice else "typed", mode, "final" if voice else "none")
+        if mode == "command":
+            from .guidance import point, target_label
+            if label := target_label(routing_text):
+                self.dialogue.clear()
+                import app_access
+                if not app_access.allowed("screen"):
+                    return app_access.denial("screen") + " You can also paste text in Assist."
+                return await point(getattr(control, "screen_window", None), label, control, emit)
         repeat = self.dialogue.repeat if self.dialogue.expires > time.monotonic() else ""
         intent = await control.wait(self.dialogue.resolve(request, routing_text))
         saving_repeat = repeat and mode == "command" and routing_text.casefold().strip(" .!?") in {

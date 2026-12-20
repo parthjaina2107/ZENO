@@ -537,6 +537,8 @@ class ActivityOverlay(QWidget):
             self.stop_requested.emit()
         elif self.busy:
             return
+        from .guidance import foreground
+        self.original_window = foreground()
         self.typing = True
         self.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus, False)
         self.entry.show()

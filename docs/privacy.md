@@ -34,6 +34,12 @@ Weekly report note imports read only selected text and Markdown files
 locally. The saved report includes the reviewed text. Copying task or
 calendar titles from Today uses the displayed plan without another fetch.
 
+With screen access enabled, the island records the foreground window
+handle, process, thread and bounds for the current request. Explicit
+pointing requests check matching accessibility controls locally for
+up to eight seconds. No screenshot, pointer input or cloud model is
+used to draw the outline.
+
 Desktop invoice commands search locally. File names and the matching due
 date may appear in replies or be spoken. A requested alert stores the
 filename, file identifier and reminder time in the local awareness database.

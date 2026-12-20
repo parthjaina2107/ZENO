@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2 preview candidate
+
+- Ask where a visible control is using the desktop voice shortcut.
+  A temporary click-through outline uses existing screen access and
+  Windows UI Automation. No new dependencies or data migration.
+
 ## 0.8.1 preview candidate
 
 - Added [retest instructions and fictional samples](docs/preview-081-verification.md).

@@ -39,6 +39,8 @@ class DesktopController(QObject):
             return
         self.busy = True
         self.control = RunControl()
+        self.control.screen_window = getattr(self, "screen_window", None)
+        self.screen_window = None
         self.control.request_access = self._request_access
         self.control.reviewed = reviewed
         self.control.chat_only = bool(chat_only)
