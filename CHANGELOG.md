@@ -9,6 +9,9 @@
 
 ## 0.8.0 preview candidate
 
+- Updated Windows setup. Restore previous preview returns to 0.7.2.
+  The older preview ignores the work preference but retains its data.
+
 - Clarify a missing number or conditional launch target, then check a
   supported file before launching. Setup lists the permitted locations.
 
