@@ -9,6 +9,9 @@
 
 ## 0.8.0 preview candidate
 
+- Added the [Windows retest checklist](docs/preview-080-verification.md).
+  Reviewed setup. The checklist uses the existing preview upgrade steps.
+
 - Expanded the island access prompt to show persistent permission groups.
   Reviewed setup. The choices and their scope are unchanged.
 
