@@ -2,6 +2,18 @@
 
 ## 0.8.1 development preview
 
+Ask “Prepare my weekly report from these notes and save it”. In the
+report form choose **Choose notes** with Files and folders enabled.
+Select up to five UTF-8 TXT or Markdown files, each up to 128 KB.
+Plain lines and checked items become editable highlights. Unchecked
+items and lines under “Next steps” become proposed next steps. Add a
+project name and fill in missing details. Preview, then save. If a note
+changes, clear the form and select the notes again.
+
+Alternatively, review your plan in Today and expand **Use items in a
+weekly report**. Select task or connected calendar titles to copy as
+editable next steps. These are snapshots. Check them before saving.
+
 These commands are in the source branch. The 0.8.0 installer is unchanged.
 In desktop command mode, enable **App access → Files and folders**.
 Try “Find files containing invoice in Documents”. Search checks file names

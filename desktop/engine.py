@@ -105,7 +105,7 @@ class DesktopEngine:
             if offer:
                 emit("shortcut_offer", json.dumps(offer))
                 return {"routine": "Review and save your shortcut. It runs only when you ask.",
-                        "report": "Fill in the highlights and next steps, then preview your report.",
+                        "report": "Choose notes or enter highlights and next steps. Preview before saving.",
                         "search": "Choose a permitted folder and select Search."}[offer["target"]]
             workflow = workflow_actions(routing_text, self.brain, getattr(control, "reviewed", None))
         except ValueError as error:

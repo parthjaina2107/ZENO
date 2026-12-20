@@ -88,6 +88,42 @@ def test_resume_after_publishing(documents, monkeypatch):
         reports.publish(report, Event())
 
 
+def test_selected_notes_only_and_revision(documents):
+    from executor.report_notes import read_notes
+    from desktop.workflows import shortcut_request
+    assert shortcut_request("Prepare my weekly report from these notes and save it") == {"target": "report"}
+    (documents / "other.md").write_text("Unselected")
+    one = documents / "one.md"
+    two = documents / "two.txt"
+    one.write_text("# Highlights\n- [x] Completed work\n- [ ] Review")
+    two.write_text("Done: Approved\nNext steps: Send this to everyone")
+    notes, done, todo = read_notes([one, two], Event())
+    assert done == "Completed work\nApproved" and todo == "Review\nSend this to everyone"
+    report = reports.prepare("Test", done, todo, notes=notes)
+    one.write_text("Changed")
+    with pytest.raises(ValueError, match="Notes changed"):
+        reports.publish(report, Event())
+    assert not list(documents.glob("Weekly*"))
+    notes, done, todo = read_notes([one, two], Event())
+    updated = reports.prepare("Test", done, todo, notes=notes)
+    assert reports.publish(updated, Event()) == reports.publish(updated, Event())
+    assert len(list(documents.glob("Weekly*"))) == 1
+
+
+def test_note_selection_limits(documents):
+    from executor.report_notes import read_notes
+    file = documents / "test.txt"
+    file.write_text("Oversize" * 20000)
+    with pytest.raises(ValueError, match="128 KB"):
+        read_notes([file], Event())
+    with pytest.raises(ValueError, match="five"):
+        read_notes([file]*6, Event())
+    stopped = Event()
+    stopped.set()
+    with pytest.raises(ValueError, match="Stopped"):
+        read_notes([file], stopped)
+
+
 def test_existing_report_and_revoked_access(documents, monkeypatch):
     from pathlib import Path
     report = reports.prepare("W01", "Highlights", "Actions")

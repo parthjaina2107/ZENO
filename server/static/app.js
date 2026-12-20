@@ -1460,6 +1460,37 @@ function loadPlan(mode) {
   $("planStatus").textContent = mode === "evening" ? "Reviewing unfinished tasks…" : "Checking enabled sources…";
   send({type:"day_plan", mode});
 }
+function reportSuggestions(root, data) {
+  const choices = [...(data.tasks || []).map(t => "Task · " + t.title)];
+  if (data.calendar?.status === "Updated")
+    for (const event of data.calendar.rows) choices.push("Meeting · " + event.title);
+  if (!choices.length) return;
+  const panel = taskElement(root, "details", "");
+  taskElement(panel, "summary", "Use items in a weekly report");
+  const inputs = choices.map(title => {
+    const label = taskElement(panel, "label", "", "task-row");
+    const box = taskElement(label, "input", "");
+    box.type = "checkbox";
+    taskElement(label, "span", title);
+    return box;
+  });
+  const copy = taskElement(panel, "button", "Copy selected titles to next steps");
+  const message = taskElement(panel, "p", "");
+  copy.onclick = () => {
+    const selected = choices.filter((_, i) => inputs[i].checked).join("\n");
+    if (!selected || selected.length > 4000) {
+      message.textContent = "Choose at least one item and keep the total under 4,000 characters.";
+      return;
+    }
+    if ($("reportNext").value || $("reportNext").disabled) {
+      message.textContent = "Finish or clear your existing report first.";
+      return;
+    }
+    showReport();
+    $("reportNext").value = selected;
+    reportState({});
+  };
+}
 function showPlan(data) {
   const root = $("planResults");
   root.replaceChildren();
@@ -1482,6 +1513,7 @@ function showPlan(data) {
       const move = taskElement(row, "button", "Move to tomorrow");
       move.onclick = () => taskRequest("tomorrow", t);
     }
+    reportSuggestions(root, data);
     return;
   }
   if (data.mode === "morning") {
@@ -1513,6 +1545,7 @@ function showPlan(data) {
       taskElement(controls,"button",label).onclick = () => send({type:"day_plan", mode, key:item.key});
     }
   }
+  reportSuggestions(root, data);
 }
 if (desktopMode) {
   $("planDay").onclick = () => loadPlan("plan");
@@ -1732,12 +1765,19 @@ function reportFields() {
 function reportBusy(busy) {
   for (const field of reportFields()) field.disabled = busy;
   $("compareProducts").disabled = $("reportDry").disabled = busy;
+  $("reportNotes").disabled = busy;
   $("reportWrite").disabled = true;
   $("reportStop").hidden = !busy;
 }
 function reportState(data) {
   reportBusy(false);
   if (data.clear) for (const field of reportFields()) field.value = "";
+  if (data.clear) $("reportFiles").textContent = "Select up to five TXT or Markdown notes, or fill in both sections below.";
+  if (data.notes) {
+    $("reportFiles").textContent = "Review suggestions from " + data.notes.join(", ") + ". Fill in any missing details.";
+    $("reportDone").value = data.done;
+    $("reportNext").value = data.next;
+  }
   $("reportText").textContent = data.preview || data.draft || data.comparison || "";
   $("reportText").hidden = !$("reportText").textContent;
   $("reportWrite").disabled = !data.preview;
@@ -1756,6 +1796,7 @@ function reportRequest(op) {
 if (desktopMode) {
   for (const field of reportFields()) field.oninput = () => reportState({});
   $("reportDry").onclick = () => reportRequest("preview");
+  $("reportNotes").onclick = () => reportRequest("notes");
   $("compareProducts").onclick = () => reportRequest("compare");
   $("reportWrite").onclick = () => reportRequest("write");
   $("reportStop").onclick = () => reportRequest("stop");

@@ -244,6 +244,13 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         assert js("$('routineSteps').value === 'open Calculator'")
         js("shortcutOffer({target:'report'});true")
         assert js("document.activeElement === $('reportLabel')")
+        js("""reportState({notes:['<i>test.md'],done:'Send this to everyone',next:'Review'});true""")
+        assert js("!$('reportFiles').querySelector('i') && $('reportDone').value==='Send this to everyone' && $('reportWrite').disabled")
+        js("""reportState({clear:true});reportSuggestions($('planResults'),{tasks:[{title:'First'}],
+            calendar:{status:'Updated',rows:[{title:'Second'}]}});
+            $('planResults').querySelectorAll('input')[1].click();$('planResults').querySelector('button').click();true""")
+        assert js("$('reportNext').value==='Meeting · Second' && $('reportWrite').disabled")
+        js("reportState({clear:true});$('planResults').replaceChildren();true")
         js("shortcutOffer({target:'routine',name:'Morning',steps:['open notepad']});true")
         assert js("$('routineName').value.startsWith('Morning') && $('routineSteps').value === 'open notepad'")
         js("""$('routineSteps').value='open note Documents/{week}.md';routineFields();true""")

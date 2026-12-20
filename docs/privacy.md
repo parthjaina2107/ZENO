@@ -26,6 +26,10 @@ URLs, private paths or typed content. Saving writes the reviewed commands
 to desktop-workflows.sqlite3. Avoid putting secrets in manual commands.
 The usual execution logs and permission checks still apply.
 
+Weekly report note imports read only selected text and Markdown files
+locally. The saved report includes the reviewed text. Copying task or
+calendar titles from Today uses the displayed plan without another fetch.
+
 Desktop invoice commands search locally. File names and the matching due
 date may appear in replies or be spoken. A requested alert stores the
 filename, file identifier and reminder time in the local awareness database.

@@ -14,9 +14,10 @@ class Report:
     path: str
     text: str
     sources: tuple = ()
+    notes: tuple = ()
 
 
-def prepare(label, done, next_steps, sources=()):
+def prepare(label, done, next_steps, sources=(), notes=()):
     if not app_access.allowed("files"):
         raise ValueError(app_access.denial("files"))
     if not isinstance(label, str) or not re.fullmatch(r"[\w][\w -]{0,59}", label):
@@ -31,7 +32,7 @@ def prepare(label, done, next_steps, sources=()):
     text = f"Weekly report — {label}\n\nHighlights\n{done.strip()}\n\nNext steps\n{next_steps.strip()}\n"
     if sources:
         text += "\nProduct comparison\n" + "\n".join(item.summary for item in sources) + "\n"
-    return Report(str(target), text, sources)
+    return Report(str(target), text, sources, notes)
 
 
 def publish(report, cancelled):
@@ -54,6 +55,12 @@ def publish(report, cancelled):
     raw = report.text.encode("utf-8")
     digest = sha256(raw).hexdigest()
     key = sha256(str(target).casefold().encode("utf-8")).hexdigest()
+    if report.notes:
+        from .report_notes import read_notes
+        current, _, _ = read_notes([note.path for note in report.notes], cancelled)
+        if current != report.notes:
+            raise ValueError("Notes changed. Clear the form and select the notes again.")
+        check()
     with database() as db:
         db.execute("""CREATE TABLE IF NOT EXISTS report_runs
                    (destination TEXT PRIMARY KEY, digest TEXT NOT NULL, verified INTEGER NOT NULL)""")

@@ -40,7 +40,8 @@ FIELD = re.compile(r"\{([a-z][a-z0-9_]{0,29})\}")
 def shortcut_request(text):
     """Offer a review only. Never dispatch a schedule or a model-generated command."""
     value = text.strip().rstrip(".!?")
-    if re.fullmatch(r"(?:(?:prepare|make|create|write) )?(?:my |a )?weekly report", value, re.I):
+    if re.fullmatch(r"(?:(?:prepare|make|create|write) )?(?:my |a )?weekly report"
+                    r"(?: from (?:these |my |the )?notes)?(?: and save it)?", value, re.I):
         return {"target": "report"}
     find = re.fullmatch(r"(?:find|search) (?:my )?files (?:for|containing) (.{1,160})", value, re.I)
     if find:

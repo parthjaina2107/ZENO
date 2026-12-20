@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Prepare weekly reports from chosen notes or copy selected task and
+  calendar titles from Today. Check note contents again before saving.
+  Uses existing file access, plan connections and report receipts.
+
 - Follow up an invoice search by asking when the newest match is due.
   Choose tied results by spoken number. Reviewed setup and added an example.
 
