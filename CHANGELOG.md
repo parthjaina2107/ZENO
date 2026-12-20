@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Desktop commands can search a named folder, cite an invoice due date
+  and set a local reminder on request. Uses existing file permissions
+  and awareness storage. No migration or additional provider is required.
+  The Windows installer remains on 0.8.0 while testing continues.
+
 - Added a [proposed plan for natural requests](docs/assistant-implementation-plan.md)
   and [acceptance cases](docs/assistant-acceptance.md). Reviewed the setup
   guide. This planning change leaves installation, controls, permissions,

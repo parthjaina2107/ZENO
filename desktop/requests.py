@@ -9,6 +9,7 @@ from brain.everyday import answer
 from brain.workflows import controls
 from brain.companion import request_body
 from brain.nlu import excludes_execution
+from .documents import Lookup, parse_lookup
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,7 @@ class Plan:
     save_work: bool = False
     forget_work: bool = False
     condition: str = ""
+    lookup: Lookup | None = None
 
     def actions(self, planner):
         steps = [{"action": "open_app", "parameters": {"app_name": app}} for app in self.apps]
@@ -89,6 +91,7 @@ class Dialogue:
         self.repeat = ""
         self.conditional_app = ""
         self.folder = ""
+        self.invoice = None
 
     def remember(self, **fields):
         self.clear()
@@ -131,6 +134,8 @@ class Dialogue:
             return Plan(reply="I can only check whether a named file exists before opening an app.")
         if excludes_execution(text):
             return None
+        if lookup := parse_lookup(text, previous["invoice"]):
+            return Plan(lookup=lookup)
         if text == "resume launches":
             return Plan(previous["remaining"]) if previous["remaining"] else Plan(reply="No pending launches.")
         if text in {"save it", "save for later", "save the routine"}:

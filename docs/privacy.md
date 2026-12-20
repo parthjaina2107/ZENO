@@ -26,6 +26,11 @@ URLs, private paths or typed content. Saving writes the reviewed commands
 to desktop-workflows.sqlite3. Avoid putting secrets in manual commands.
 The usual execution logs and permission checks still apply.
 
+Desktop invoice commands search locally. File names and the matching due
+date may appear in replies or be spoken. A requested alert stores the
+filename, file identifier and reminder time in the local awareness database.
+Document text never supplies commands or recipients.
+
 Desktop Assist reads a single requested selection via Windows UI Automation.
 It skips password controls. Pasted text, selections and excerpts are sent
 to local Ollama only when you request a transformation. Review sensitive

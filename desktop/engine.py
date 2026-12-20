@@ -62,6 +62,14 @@ class DesktopEngine:
             self.brain.awaiting_clarification = False
             if getattr(self.brain, "gmail_mailbox", None):
                 self.brain.gmail_mailbox.composing = None
+            if intent.lookup:
+                from .documents import lookup_document
+                reply, invoice = await control.call(
+                    lookup_document, intent.lookup, control, self.awareness)
+                control.check()
+                if invoice:
+                    self.dialogue.remember(invoice=invoice)
+                return reply
             if intent.save_work or intent.forget_work:
                 from executor.desktop_data import set_setting
                 data = dict(apps=list(intent.apps), today=intent.today) if intent.save_work else None

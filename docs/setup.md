@@ -1,5 +1,24 @@
 # Windows setup guide
 
+## 0.8.1 development preview
+
+These commands are in the source branch. The 0.8.0 installer is unchanged.
+In desktop command mode, enable **App access → Files and folders**.
+Try “Find files containing invoice in Documents”. Search checks file names
+and supported text, Markdown, CSV and PDF contents. It lists up to five
+paths. Desktop and Downloads are also supported.
+
+Try “Find the latest invoice in Documents and tell me when it’s due”.
+Latest means last modified. If several files tie, reply with the number
+shown. An incomplete search blocks automatic selection. Check the quoted
+date against the file. Use explicit labels such as “Due date 2040-03-01”
+or “Payment due 1 March 2040”. Scanned images require searchable text.
+
+With awareness enabled, say “Remind me the day before at 9 AM” within
+90 seconds. This saves a local alert immediately after checking the
+source again. Say “List reminders” to verify it. Keep ZENO running and
+the PC awake. Quiet hours and polling can delay alerts.
+
 ## 0.8.0 natural desktop requests
 
 In desktop command mode try “Can you pull up Note Pad and the calculator
