@@ -2,6 +2,11 @@
 
 ## 0.8.2 preview candidate
 
+- Preview professional rewrites and explanations of selected text in
+  Assist. Replacement requires explicit approval and a matching selection.
+  Desktop screen questions now open Assist for a user-selected crop.
+  Uses existing local models and access settings.
+
 - Ask where a visible control is using the desktop voice shortcut.
   A temporary click-through outline uses existing screen access and
   Windows UI Automation. No new dependencies or data migration.

@@ -222,7 +222,12 @@ handler keeps numbered search results in session memory and returns replies to t
 interface and configured speaker. These results bypass action planning and saved
 conversation memory. Background Gmail polling continues to collect metadata only.
 
-On-demand screen reading captures one primary-monitor screenshot. Local vision
+Desktop command mode opens Assist for screen questions. Only the region
+you choose is captured. The local rewrite command sends the selected
+passage to local Ollama and keeps the preview in Assist. Clear session
+to discard it. Approval to replace the exact selection expires after 90
+seconds. In the CLI, on-demand screen reading captures one primary-monitor
+screenshot. Local vision
 sends it to Ollama on loopback. Opt-in cloud vision can send it to Gemini.
 Screen replies are displayed or spoken and bypass saved assistant memory.
 

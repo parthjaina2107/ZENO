@@ -4,6 +4,11 @@ This optional Windows interface uses the existing ZENO brain, tools, permissions
 voice settings and awareness sources. It does not start the remote-control server.
 CLI, text and wake-word modes remain available separately.
 
+For [screen help](setup.md#082-screen-help), keep your app in front
+and use the global voice shortcut. Ask “Where is Export?” or select text
+and say “Make this sound professional”. Assist opens for review before
+any replacement. Desktop screen questions now offer a user-selected crop.
+
 Talk or type on Home. Try “Open Calculator and tell me what 18% of 750
 is”. The native island offers **Allow once**, **Always allow** and
 **Cancel** for supported launches when you have not chosen access yet.

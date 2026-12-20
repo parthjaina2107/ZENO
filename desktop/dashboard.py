@@ -159,6 +159,7 @@ class DashboardBridge(QObject):
             for event in getattr(island, 'recent_events', []):
                 self.publish(event)
             self.show_offer()
+            self.assist.show_offer()
         elif kind == "report" and self.connected:
             self.reports.request(data)
         elif kind == "assist" and self.connected:

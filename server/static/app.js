@@ -1566,6 +1566,7 @@ function askAssist(op, values = {}) {
   send({type:"assist", op, ...values});
 }
 function renderAssist(data) {
+  if (data.show) view("assist");
   if (data.clear || data.image) {
     $("regionImage").hidden = $("transcribeRegion").hidden = !data.image;
     if (data.image) $("regionImage").src = "data:image/png;base64," + data.image;
@@ -1616,7 +1617,7 @@ if (desktopMode) {
     $("applyPreview").hidden = true;
     $("assistPreview").value = "";
   };
-  for (const op of ["pick","transcribe","read","apply","explain","rewrite","translate"]) {
+  for (const op of ["pick","transcribe","read","apply","explain","rewrite","professional","translate"]) {
     const id = {pick:"pickRegion",transcribe:"transcribeRegion",read:"readSelection",apply:"applyPreview"}[op] || op;
     $(id).onclick = () => {
       if ($("assist").hasAttribute("aria-busy")) return;

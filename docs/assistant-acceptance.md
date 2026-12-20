@@ -97,6 +97,10 @@ Never grade success from reply wording alone.
 0.8.2 uses simulated accessibility controls and monitor layouts for
 E1–E2 in [screen guidance tests](../tests/test_screen_guidance.py).
 Real mixed-scale monitors, focus changes and scrolling remain manual checks.
+E3–E4 use [mocked local selection requests](../tests/test_natural_desktop.py)
+and [Assist tests](../tests/test_assist.py) for cancellation, expiry,
+unavailable models, permissions and changed targets. Verify live editor
+support with disposable text before relying on replacement.
 
 | ID | Test | Required outcome |
 | --- | --- | --- |

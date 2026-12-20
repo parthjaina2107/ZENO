@@ -155,7 +155,10 @@ class DesktopApplication(QObject):
         from server.remote_access import desktop_unlocked
         engine = self.controller.engine
         dialogue = getattr(engine, "dialogue", None)
-        if sys.platform == "win32" and (dialogue or self.controller.busy) and not desktop_unlocked():
+        assist = self.dashboard.bridge.assist if self.dashboard else None
+        if sys.platform == "win32" and (dialogue or self.controller.busy or assist) and not desktop_unlocked():
+            if assist and (assist.busy or assist.pending or assist.source or assist.preview or assist.image):
+                assist.request({"op": "clear"})
             if dialogue:
                 dialogue.clear()
             mailbox = getattr(getattr(engine, "brain", None), "gmail_mailbox", None)
@@ -194,6 +197,15 @@ class DesktopApplication(QObject):
             self.overlay.deny.setEnabled(False)
 
     def on_event(self, kind, value):
+        if kind == "assist_offer":
+            control = self.controller.control
+            result = getattr(control, "assist_result", None)
+            if result and not control.cancelled.is_set():
+                control.assist_result = None
+                self.open_dashboard()
+                if self.dashboard:
+                    self.dashboard.bridge.assist.offer(result)
+            return
         if kind == "guide":
             control = self.controller.control
             if value and not self.marker.isVisible():

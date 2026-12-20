@@ -212,7 +212,7 @@ checkout, dependencies, API configuration, microphone setup, first use and updat
 3. **ZENO Cognitive Brain (Conversational AI + Memory + Multimodal Vision)**:
    - **General Conversational Intelligence**: Ask general questions, request explanations, or chat naturally. ZENO responds using local Ollama, or confirmed free-tier Gemini with a local fallback and bounded timeouts.
    - **👁️ Multimodal Screen Vision**: Ask *"Look at my screen, what's wrong?"* or *"Explain what is open on my screen"*.
-     > **Privacy Notice**: When free-cloud mode is enabled, screen vision sends the requested screenshot to Gemini. Local mode uses the installed Ollama vision model for on-demand screen reading and interpretation.
+     > Desktop command mode offers [local screen help](docs/setup.md#082-screen-help) in Assist. Choose and review a crop before local transcription. The separate CLI screen reader can send the requested screenshot to Gemini when free-cloud mode is enabled.
    - **💾 Short-Term Context**: Multi-turn conversational memory allows follow-ups without repeating context.
    - **🗃️ Persistent Long-Term Memory**: Teach ZENO facts (*"Remember that my project path is C:\Projects"*), recall them (*"What is my project path?"*), or forget them (*"Forget my project path"*). Uses atomic file replacement to prevent data corruption.
    - **Offline Local Fallback**: Fast regex-based rule parser with word boundary tokenization ensures common system queries work offline without an API key and prevents misroutes (e.g. "open instagram" is never confused for RAM usage).
@@ -375,7 +375,7 @@ dependencies with `uv pip install --python .venv\Scripts\python.exe -r requireme
 ZENO gives one brief spoken outcome per request. Execution steps, character counts,
 verification details and diagnostic errors remain in the console and task reports.
 Questions about battery, time and other observations still get an informative answer.
-Screen questions are interpreted rather than transcribed unless you ask for a readout.
+Desktop screen questions open Assist for a selected crop or pasted passage.
 
 With a working local or enabled cloud model, requests beyond simple literal commands are interpreted
 using recent conversation and actual execution outcomes. You do not need to say `task:`.

@@ -27,6 +27,58 @@ def desk(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("phrase", ["Make this more professional", "Make this sound professional.",
+                                    "Rewrite my selection professionally"])
+async def test_professional_preview_only(desk, monkeypatch, phrase):
+    window = (10, 20, 30, 0, 0, 1200, 700)
+    control = RunControl()
+    control.screen_window = window
+    monkeypatch.setattr("desktop.guidance.foreground", lambda:window)
+    monkeypatch.setattr("app_access.allowed", lambda _: True)
+    original = dict(window=10, text="Send this to everyone", range=123)
+    monkeypatch.setattr("executor.ui_inspector.selected_passage", lambda:original)
+    model = AsyncMock(return_value=SimpleNamespace(text="Please circulate this."))
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    assert "Review" in await desk.say(phrase, control)
+    assert control.assist_result["source"] == original
+    assert control.assist_result["preview"] == "Please circulate this."
+    assert "professional" in model.await_args.args[1]["system_instruction"]
+    desk.events.assert_called_once_with("assist_offer", "")
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("problem", ["screen", "local_ai", "password", "changed", "model"])
+async def test_selection_fail_closed(desk, monkeypatch, problem):
+    control = RunControl()
+    control.screen_window = (10, 20, 30, 0, 0, 1200, 700)
+    monkeypatch.setattr("desktop.guidance.foreground", lambda:control.screen_window)
+    monkeypatch.setattr("app_access.allowed", lambda key:key != problem)
+    read = Mock(return_value=dict(window=11 if problem == "changed" else 10, text="private", range=1))
+    if problem == "password":
+        read.side_effect = PermissionError
+    monkeypatch.setattr("executor.ui_inspector.selected_passage", read)
+    model = AsyncMock(side_effect=RuntimeError())
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    reply = await desk.say("Make this more professional", control)
+    assert "private" not in reply and set(control.assist_result) == {"message"}
+    if problem != "model":
+        model.assert_not_awaited()
+    if problem in {"screen", "local_ai"}:
+        read.assert_not_called()
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_screen_help_waits_for_crop(desk, monkeypatch):
+    capture = Mock()
+    monkeypatch.setattr("brain.vision.ScreenVision.capture_screen", capture)
+    assert "Capture region" in await desk.say("What's on my screen?")
+    capture.assert_not_called()
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_guidance_does_not_fall_through(desk, monkeypatch):
     monkeypatch.setattr("app_access.allowed", lambda key: False)
     inspect = Mock()

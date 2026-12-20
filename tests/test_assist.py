@@ -81,6 +81,34 @@ def test_discard_after_revoke(folder, monkeypatch):
     assert assist.folder is None and "rows" not in bridge.messages[-1]
 
 
+def test_review_cancel_and_expiry(folder, monkeypatch):
+    bridge = Bridge()
+    bridge.connected = False
+    assist = Assist(bridge)
+    source = dict(text="original", range=1)
+    request = dict(op="apply", text="original")
+    result = dict(source=source, preview="revised")
+    assist.offer(result)
+    assert not bridge.messages
+    bridge.connected = True
+    assist.show_offer()
+    assert bridge.messages[-1]["canApply"] and bridge.messages[-1]["show"]
+    assert "source" not in bridge.messages[-1]
+    timers = []
+    monkeypatch.setattr("desktop.assist.QTimer.singleShot", lambda delay, fn: timers.append(fn))
+    monkeypatch.setattr(assist, "run", lambda fn: pytest.fail("cancelled edit"))
+    assist.request(request)
+    assist.request(dict(op="clear"))
+    timers.pop()()
+    for changed in (True, False):
+        assist.offer(result)
+        if not changed:
+            assist.expires = 0
+        assist.request(dict(request, text="edited" if changed else "original"))
+        assert "expired" in bridge.messages[-1]["error"]
+        assert not timers
+
+
 @pytest.mark.parametrize("changed", ["window", "range", "text", "handle", "pid", "runtime", None])
 def test_replace_only_same_selection(folder, monkeypatch, changed):
     import win32gui

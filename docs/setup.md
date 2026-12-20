@@ -15,6 +15,18 @@ Controls spanning monitors, custom controls and protected windows may
 be unavailable. Use **Assist** to paste labels or choose a crop yourself.
 No additional model is needed for the outline.
 
+For a rewrite, enable **Local Ollama** and keep a selection of up to
+4,000 characters in focus. Use the global shortcut and say “Make this
+more professional” or “Explain my selection”. Assist shows the original
+and local preview. You can also paste text and choose **Make professional**.
+Choose **Clear session** to cancel. For a supported writable Windows Edit
+control, enable **Keyboard and mouse** and choose **Replace original
+selection in 4s** within 90 seconds. Return to the unchanged selection
+before the countdown ends. For other editors, copy the preview manually.
+
+Desktop command mode opens Assist for “Read my screen”. Choose a region
+and review it before using local vision. See [Assist](#06-desktop-assist).
+
 ## 0.8.1 desktop workflows
 
 Say “Draft a reply, don’t send it” for a local text preview. After
@@ -583,8 +595,9 @@ validation and permission checks. Qwen3 4B handles text requests. To enable loca
 `ollama pull qwen3-vl:2b` with the installed Ollama runtime. If you installed the
 portable runtime under `%LOCALAPPDATA%\ZENO\ollama`, use its `ollama.exe`.
 Set `OLLAMA_VISION_MODEL` to select a different installed vision-capable model.
-Start ZENO and ask “read my screen” or “explain the error on my screen”. ZENO
-captures one primary-monitor image per request. Local mode sends the image to
+In desktop command mode, ask “read my screen” and choose a crop in Assist.
+The separate CLI screen reader captures one primary-monitor image per
+request. Local mode sends the image to
 the loopback Ollama service for inference. Cloud vision
 requires the explicitly enabled free-cloud mode. Free-tier cloud requests can
 send conversation context, requested file contents or explicitly requested screen

@@ -264,6 +264,10 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         assert js("document.querySelectorAll('#today').length === 1 && !!$('workspaceDate').textContent")
         js("document.querySelector('[data-view=assist]').click();true")
         assert js("!$('assist').hidden && $('applyPreview').hidden")
+        js("""renderAssist({show:true,clear:true,passage:'First',preview:'Second',canApply:true});true""")
+        assert js("!$('applyPreview').hidden && $('assistPreview').value==='Second' && !!$('professional')")
+        js("renderAssist({clear:true});true")
+        assert js("$('applyPreview').hidden && !$('assistPreview').value")
         js("""renderAssist({rows:[{path:'invoice.txt',modified:'2026-12-16',excerpt:'<b>Paid</b>'}]});
               $('fileHits').querySelector('button').click();true""")
         assert js("$('passage').value === '<b>Paid</b>' && !$('fileHits').querySelector('b')")

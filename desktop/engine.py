@@ -57,6 +57,18 @@ class DesktopEngine:
                 if not app_access.allowed("screen"):
                     return app_access.denial("screen") + " You can also paste text in Assist."
                 return await point(getattr(control, "screen_window", None), label, control, emit)
+            from .assist import from_selection, selection_request
+            selection = selection_request(routing_text)
+            if selection or ScreenVision.is_vision_query(routing_text):
+                self.dialogue.clear()
+                if selection:
+                    result = await from_selection(selection, control)
+                else:
+                    result = dict(message="Choose Capture region, then read the crop locally, or paste text here.")
+                control.check()
+                control.assist_result = result
+                emit("assist_offer", "")
+                return "Review the preview in Assist." if "preview" in result else result["message"]
         repeat = self.dialogue.repeat if self.dialogue.expires > time.monotonic() else ""
         intent = await control.wait(self.dialogue.resolve(request, routing_text))
         saving_repeat = repeat and mode == "command" and routing_text.casefold().strip(" .!?") in {
