@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added local reply previews without an account and invalidated pending
+  send reviews on a new local reply or desktop lock. No new OAuth scopes.
+
 - Prepare weekly reports from chosen notes or copy selected task and
   calendar titles from Today. Check note contents again before saving.
   Uses existing file access, plan connections and report receipts.

@@ -27,6 +27,13 @@ def desk(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_local_reply_only(desk):
+    reply = await desk.say("Draft a reply, don’t send it")
+    assert "Local reply preview" in reply and "Nothing saved or sent" in reply
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_natural_apps_and_number(desk):
     await desk.say("Can you pull up Note Pad and the calculator for me?")
     await desk.say("And Calculator too")

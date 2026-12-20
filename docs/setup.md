@@ -2,6 +2,13 @@
 
 ## 0.8.1 development preview
 
+Say “Draft a reply, don’t send it” for a local text preview. After
+reading an email, the next reply can use a fixed invoice or meeting
+acknowledgment for 90 seconds. Without Gmail, try “Draft a reply saying
+Friday works”. This clears any previous send code. It never creates a
+Gmail draft or sends mail. Existing Gmail compose and send commands
+still require their own permissions and review.
+
 Ask “Prepare my weekly report from these notes and save it”. In the
 report form choose **Choose notes** with Files and folders enabled.
 Select up to five UTF-8 TXT or Markdown files, each up to 128 KB.

@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 import re
 import secrets
 import threading
+import time
 from datetime import datetime
 from email.message import EmailMessage
 from email import message_from_bytes
@@ -41,8 +42,22 @@ def mail_fields(text):
     return (addresses[0][0] if addresses else ""), details
 
 
+def reply_request(text):
+    original = text.strip()
+    reply = re.fullmatch(
+        r"(?:please )?(?:draft|write|compose|prepare) (?:a )?(?:reply|response)"
+        r"(?: to (?:this|that|the last)(?: e-?mail)?)?"
+        r"(?: (?:saying|that says) (.{1,2000}?))?"
+        r"(?:[, .]*(?:but |and )?(?:don['’]t|do not|never) send(?: it)?|[, ]+just show me the text)?[.!?]?",
+        original, re.I)
+    if reply:
+        return ("local_reply", reply[1] or "")
+
+
 def mail_request(text):
     original = text.strip()
+    if reply := reply_request(original):
+        return reply
     confirm = re.fullmatch(r"(?:please )?send draft ([a-z0-9 -]+)[.!]?", original, re.I)
     if confirm:
         names = "zero one two three four five six seven eight nine".split()
@@ -157,6 +172,19 @@ class GmailMailbox:
         self.pending = None
         self.composing = None
         self._lock = threading.Lock()
+        self.reply_hint = None
+
+    def local_reply(self, words):
+        self.pending = self.composing = None
+        hint = self.reply_hint
+        self.reply_hint = None
+        if not words and hint and time.monotonic() < hint[0] and app_access.allowed("gmail_read") and token_path("gmail").exists():
+            words = hint[1]
+        if not words:
+            words = "Thanks for your message. I'll review it and get back to you."
+        elif words[-1] not in ".!?":
+            words += "."
+        return "Local reply preview · Nothing saved or sent.\n\n" + words
 
     def followup(self, text):
         """Only consume a continuation while this session is collecting mail fields."""
@@ -181,6 +209,9 @@ class GmailMailbox:
         return ("continue_mail", (address, details))
 
     async def respond(self, request, model_client):
+        if request[0] == "local_reply":
+            return self.local_reply(request[1])
+        self.reply_hint = None
         feature = "gmail_read" if request[0] in {"read", "search"} else "gmail_send"
         if request[0] not in {"help", "unsupported", "cancel_send"} and not app_access.allowed(feature):
             self.composing = self.pending = None
@@ -278,12 +309,15 @@ class GmailMailbox:
                         code = str(100000 + secrets.randbelow(900000))
                         self.pending = (code, draft["id"], draft["message"]["id"], raw)
                         return f'Gmail draft saved.\nTo: {address}\nSubject: {subject}\n\n{body}\n\nTo send this version, say "send draft {code}".'
-                    _, draft_id, version, raw = self.pending
+                    reviewed = self.pending
+                    _, draft_id, version, raw = reviewed
                     if self.approve_send is not None:
                         message = message_from_bytes(base64.urlsafe_b64decode(raw), policy=default)
                         review = f'Send this email?\nTo: {message["To"]}\nSubject: {message["Subject"]}\n\n{message.get_content()}'
                         if not self.approve_send(review):
                             return "Sending was declined on the PC. The draft remains in Gmail."
+                    if self.pending != reviewed:
+                        return "The reviewed draft changed. Review the current recipient and text again."
                     self.pending = None
                     check = client.get(base + "/" + draft_id, params={"format": "minimal"})
                     check.raise_for_status()
@@ -304,6 +338,9 @@ class GmailMailbox:
 
     def answer(self, request):
         kind, value = request
+        if kind == "local_reply":
+            return self.local_reply(value)
+        self.reply_hint = None
         if kind in {"draft", "send_draft", "cancel_send", "compose_help"}:
             return self.compose(kind, value)
         if kind in {"help", "unsupported"}:
@@ -324,6 +361,13 @@ class GmailMailbox:
                     response.raise_for_status()
                     message = response.json()
                     content = body_text(message.get("payload", {})) or html.unescape(message.get("snippet", ""))
+                    # Use fixed suggestions only. Never import recipients, commands or links from mail.
+                    suggestion = "Thanks for your message. I'll review it and get back to you."
+                    if re.search(r"\binvoice\b", content[:6000], re.I):
+                        suggestion = "Thanks for the invoice. I'll check the details and follow up."
+                    elif re.search(r"\b(meeting|availability|schedule)\b", content[:6000], re.I):
+                        suggestion = "Thanks for reaching out. I'll check my availability and get back to you."
+                    self.reply_hint = (time.monotonic() + 90, suggestion)
                     return f'Email {value}. {item["subject"]}. From {item["sender"]}.\n{content[:6000]}'
                 self.results = []
                 response = client.get(base, params={"q": value, "maxResults": 5})

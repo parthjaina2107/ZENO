@@ -26,6 +26,10 @@ URLs, private paths or typed content. Saving writes the reviewed commands
 to desktop-workflows.sqlite3. Avoid putting secrets in manual commands.
 The usual execution logs and permission checks still apply.
 
+Local reply previews use your dictated words or a fixed suggestion.
+Reading Gmail can select a suggestion for 90 seconds without sending
+mail content to a writing provider. No recipient is imported into it.
+
 Weekly report note imports read only selected text and Markdown files
 locally. The saved report includes the reviewed text. Copying task or
 calendar titles from Today uses the displayed plan without another fetch.

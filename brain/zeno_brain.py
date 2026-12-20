@@ -150,6 +150,13 @@ class ZenoBrain:
                                 "", clean_text, flags=re.I)
         lowered = clean_text.lower().strip(".!?,")
 
+        # A no-send constraint is part of the local reply request.
+        from awareness.gmail import reply_request
+        if reply_request_data := reply_request(clean_text):
+            self.pending_folder_location = None
+            self.awaiting_clarification = False
+            return BrainResponse(kind="chat", message=await self.respond_to_mail(reply_request_data))
+
         from .companion import conversation_text, social_opening, CLEAR_REQUESTS, STYLES, PROFILES
         chat_text = conversation_text(clean_text)
         if lowered in CLEAR_REQUESTS or (chat_text is not None and chat_text.lower().rstrip('.!?') in CLEAR_REQUESTS):

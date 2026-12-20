@@ -156,6 +156,10 @@ class DesktopApplication(QObject):
         if sys.platform == "win32" and (dialogue or self.controller.busy) and not desktop_unlocked():
             if dialogue:
                 dialogue.clear()
+            mailbox = getattr(getattr(engine, "brain", None), "gmail_mailbox", None)
+            if mailbox:
+                mailbox.reply_hint = None
+                mailbox.pending = None
             if self.controller.busy and not self.controller.control.cancelled.is_set():
                 self.controller.stop()
 
