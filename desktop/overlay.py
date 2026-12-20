@@ -24,6 +24,7 @@ class ActivityOverlay(QWidget):
     today_requested = Signal()
     quit_requested = Signal()
     approval_decided = Signal(str, bool)
+    persistent_access = Signal(str)
 
     def __init__(self):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
@@ -200,6 +201,10 @@ class ActivityOverlay(QWidget):
         self.allow.clicked.connect(lambda: self.decide(True))
         approval_layout.addWidget(self.deny)
         approval_layout.addWidget(self.allow)
+        self.always = GlassButton("Always allow")
+        self.always.clicked.connect(lambda: self.persistent_access.emit(self.request_id))
+        self.always.hide()
+        approval_layout.addWidget(self.always)
         body.addWidget(self.approval_row)
         self.approval_row.hide()
         actions = QHBoxLayout()
@@ -557,6 +562,13 @@ class ActivityOverlay(QWidget):
     def set_approval(self, request_id, prompt):
         self.request_id = request_id
         self._layout_contents()
+        access = bool(request_id and request_id.startswith("access-"))
+        self.always.setVisible(access)
+        self.always.setEnabled(access)
+        self.allow.setText("Allow once" if access else "Approve action")
+        self.deny.setText("Cancel" if access else "Deny")
+        for button in (self.allow, self.deny, self.always):
+            button.setAccessibleName(button.text())
         self.approval_row.setVisible(bool(request_id))
         if request_id:
             self.allow.setEnabled(True)

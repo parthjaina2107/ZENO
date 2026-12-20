@@ -74,3 +74,71 @@ async def test_proposal_is_bounded_and_requires_answer(desk, monkeypatch):
     desk.execute.assert_not_called()
     await desk.say("yes")
     assert desk.execute.call_args.args[0].parameters == {"app_name": "calculator"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("decision", ["once", "always", "cancel"])
+async def test_native_permissions(desk, monkeypatch, decision):
+    import app_access
+    from executor.task_executor import TaskExecutor
+    monkeypatch.setattr("server.remote_access.desktop_unlocked", lambda: True)
+    (config.DATA_DIR / "app-access.json").unlink()
+    control = RunControl()
+    control.request_access = AsyncMock(return_value=decision)
+    tool = TaskExecutor()
+    tool.system.open_app = Mock(return_value=ActionResult(True, "OK", {"verified": True}))
+    desk.brain.planner.execute_action = tool.execute
+    await desk.say("Open Notepad and Calculator", control)
+    control.request_access.assert_awaited_once()
+    assert control.request_access.await_args.args[1] == ("notepad", "utilities")
+    assert tool.system.open_app.call_count == (0 if decision == "cancel" else 2)
+    assert app_access.allowed("notepad") == (decision == "always")
+    assert app_access.allowed("utilities") == (decision == "always")
+    if decision != "always":
+        assert not (config.DATA_DIR / "app-access.json").exists()
+
+
+@pytest.mark.asyncio
+async def test_revoke_and_resume_only_missing_app(desk, monkeypatch):
+    import app_access
+    from executor.task_executor import TaskExecutor
+    monkeypatch.setattr("server.remote_access.desktop_unlocked", lambda: True)
+    control = RunControl()
+    control.request_access = AsyncMock(return_value="once")
+    tool = TaskExecutor()
+    opened = []
+
+    def launch(app):
+        opened.append(app)
+        if app == "notepad":
+            app_access.set_choice("utilities", False)
+        return ActionResult(True, "OK", {"verified": True})
+    tool.system.open_app = launch
+    desk.brain.planner.execute_action = tool.execute
+    assert "Resume launches" in await desk.say("Open Notepad and Calculator", control)
+    assert opened == ["notepad"]
+    app_access.set_choice("utilities", True)
+    await desk.say("Resume launches", control)
+    assert opened == ["notepad", "calculator"]
+    app_access.set_choice("notepad", False)
+    await desk.say("Open Notepad", control)
+    control.request_access.assert_not_called()
+    assert len(opened) == 2
+
+
+@pytest.mark.asyncio
+async def test_permit_mutation_and_replay(monkeypatch):
+    from desktop.access import prepare
+    from brain.planner import PlannedAction
+    monkeypatch.setattr("server.remote_access.desktop_unlocked", lambda: True)
+    control = RunControl()
+    control.request_access = AsyncMock(return_value="once")
+    action = PlannedAction("open_app", {"app_name": "notepad"})
+    grant, error = await prepare([action], control)
+    assert not error
+    action.parameters["app_name"] = "calculator"
+    execute = Mock()
+    assert not grant.execute(execute, action).success
+    action.parameters["app_name"] = "notepad"
+    assert not grant.execute(execute, action).success
+    execute.assert_not_called()

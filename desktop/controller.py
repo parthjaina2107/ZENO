@@ -39,6 +39,7 @@ class DesktopController(QObject):
             return
         self.busy = True
         self.control = RunControl()
+        self.control.request_access = self._request_access
         self.control.reviewed = reviewed
         self.control.chat_only = bool(chat_only)
         self.control.coding_workspace = coding_workspace
@@ -63,7 +64,32 @@ class DesktopController(QObject):
                             or any(type(i) is not int or not 0 <= i < len(self.pending_moves) for i in selected)):
                         return
                     self.selected_moves = set(selected)
-                self.answer = bool(approved)
+                if request_id.startswith("access-"):
+                    self.answer = "always" if approved == "always" else "once" if approved is True else "cancel"
+                elif type(approved) is bool:
+                    self.answer = approved
+
+    async def _request_access(self, prompt, groups):
+        from server.remote_access import desktop_unlocked
+        request_id = "access-" + uuid.uuid4().hex
+        with self.answer_lock:
+            self.pending_id, self.answer = request_id, None
+        try:
+            self.event.emit("state", "Approval needed")
+            self.approval.emit(request_id, prompt)
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline:
+                self.control.check()
+                with self.answer_lock:
+                    answer = self.answer
+                if answer is not None:
+                    return answer if desktop_unlocked() else "cancel"
+                await asyncio.sleep(0.05)
+            return "cancel"
+        finally:
+            with self.answer_lock:
+                self.pending_id, self.answer = None, None
+            self.approval.emit("", "")
 
     async def _approve(self, action, control):
         approved = False

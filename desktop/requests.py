@@ -108,6 +108,8 @@ class Dialogue:
             return Plan(reply="Which file should I check? I can’t launch apps conditionally yet.")
         if excludes_execution(text):
             return None
+        if text == "resume launches":
+            return Plan(previous["remaining"]) if previous["remaining"] else Plan(reply="No pending launches.")
         if previous["proposal"] and text in {"yes", "yes please", "open them", "go ahead"}:
             return Plan(previous["proposal"])
         if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) (?:number|answer|result)) (?:in|into|on) note ?pad", text):

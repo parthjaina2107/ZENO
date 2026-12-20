@@ -10,6 +10,15 @@ or use Clear conversation to discard the reference. Short unfamiliar
 app requests can use the enabled local model to suggest named apps for
 confirmation. No additional model or account is required.
 
+For first-time named launches and associated Notepad input, the island
+can ask for all missing groups together. **Allow once** applies to the
+listed actions only. **Always allow** enables each named group for future
+use, including closing apps or keyboard and mouse control where listed.
+Use **Cancel** to decline. Explicitly disabled groups stay blocked until
+you enable them under App access. After a partial launch interrupted by
+revoked access, restore access and say “Resume launches” within 90 seconds.
+The prompt expires after one minute. Remote clients cannot grant access.
+
 ## 0.7.2 voice and app verification
 
 After an uncertain or cut-off command, select **Edit** in the island,

@@ -9,6 +9,10 @@
 
 ## 0.8.0 preview candidate
 
+- Request access inside the native island for named app launches and linked
+  Notepad input. One-time access leaves saved permissions unchanged.
+  Explicit denials remain in effect. Setup covers the choices and retry.
+
 - Added desktop follow-ups for app launches, numerical answers and
   verified Notepad input. Combined questions retain their calculation
   when a launch fails. Conditional app launches no longer run a prefix.

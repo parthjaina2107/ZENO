@@ -1,4 +1,7 @@
 """Local user's feature choices. Only the native dashboard can change them."""
+from contextlib import contextmanager
+from contextvars import ContextVar
+from threading import RLock
 import json
 import os
 import tempfile
@@ -75,9 +78,22 @@ def choices():
         return {}
 
 
+_once = ContextVar("desktop_step", default=frozenset())
+_lock = RLock()
+
+
+@contextmanager
+def for_step(groups):
+    token = _once.set(groups)
+    try:
+        yield
+    finally:
+        _once.reset(token)
+
+
 def allowed(key):
     try:
-        return choices().get(key, False)
+        return choices().get(key, key in _once.get())
     except (OSError, ValueError):
         return False
 
@@ -89,8 +105,22 @@ def denial(key):
 def set_choice(key, enabled):
     if key not in LABELS or type(enabled) is not bool:
         raise ValueError("Unknown access setting.")
-    data = choices()
-    data[key] = enabled
+    with _lock:
+        data = choices()
+        data[key] = enabled
+        _save(data)
+
+
+def enable_unset(groups):
+    with _lock:
+        data = choices()
+        if any(key not in LABELS or data.get(key) is False for key in groups):
+            raise ValueError("Permission changed.")
+        data.update(dict.fromkeys(groups, True))
+        _save(data)
+
+
+def _save(data):
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=config.DATA_DIR, delete=False, mode="w", encoding="utf-8") as out:
         staged = Path(out.name)

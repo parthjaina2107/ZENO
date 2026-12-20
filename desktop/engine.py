@@ -138,6 +138,11 @@ class DesktopEngine:
             reply = response.message
         else:
             records = []
+            from .access import prepare
+            permit, blocked = await prepare(response.actions, control)
+            if blocked:
+                emit("outcome", "blocked")
+                return (intent.reply + " " if intent and intent.reply else "") + blocked
             for action in response.actions:
                 control.check()
                 if action.action_type in {"unknown", "unhandled"}:
@@ -153,12 +158,22 @@ class DesktopEngine:
                 control.check()
                 emit("state", "Working")
                 emit("detail", describe_action(action))
-                result = await control.call(self.brain.planner.execute_action, action)
+                if permit:
+                    result = await control.call(permit.execute, self.brain.planner.execute_action, action)
+                else:
+                    result = await control.call(self.brain.planner.execute_action, action)
                 self.permissions.log_result(action, result, source="desktop")
                 records.append(action_record(action, result))
                 if not result.success and result.error == "ACCESS_DISABLED" and action.action_type == "open_app":
                     import app_access
                     feature = app_access.action_feature(action)
+                    if permit and intent and not intent.value:
+                        self.dialogue.remember(remaining=intent.apps[len(records)-1:])
+                        self.report_step(emit, describe_action(action), result.message, False)
+                        emit("outcome", "blocked")
+                        return (intent.reply + " " if intent.reply else "") + (
+                            f"{len(records)-1} launch requests already made. {result.message} "
+                            "After restoring access, say Resume launches.")
                     emit("shortcut_offer", json.dumps(dict(target="permission", feature=feature,
                          label=app_access.LABELS[feature])))
                 self.report_step(emit, describe_action(action), result.message, result.success, records[-1].get("verified"))

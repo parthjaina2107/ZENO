@@ -103,6 +103,8 @@ class DesktopApplication(QObject):
         self.overlay.stop_requested.connect(self.controller.stop)
         self.overlay.text_requested.connect(self.send_island_text)
         self.overlay.approval_decided.connect(self.decide_island)
+        self.overlay.persistent_access.connect(lambda key: self.decide_island(key, "always"))
+        self.reminder_timer.timeout.connect(self.check_session)
         self.controller.event.connect(self.on_event)
         self.controller.approval.connect(self.on_approval)
         self.controller.idle.connect(self.on_idle)
@@ -147,6 +149,16 @@ class DesktopApplication(QObject):
             if self.tray.isVisible():
                 self.tray.showMessage('ZENO shortcut', self.settings_message)
 
+    def check_session(self):
+        from server.remote_access import desktop_unlocked
+        engine = self.controller.engine
+        dialogue = getattr(engine, "dialogue", None)
+        if sys.platform == "win32" and (dialogue or self.controller.busy) and not desktop_unlocked():
+            if dialogue:
+                dialogue.clear()
+            if self.controller.busy and not self.controller.control.cancelled.is_set():
+                self.controller.stop()
+
     def toggle(self):
         if not self.closing and not (self.capturing_shortcut and not self.controller.busy):
             self.controller.activate()
@@ -166,6 +178,7 @@ class DesktopApplication(QObject):
     def decide_island(self, request_id, approved):
         if request_id == self.approval_id:
             self.controller.answer_approval(request_id, approved)
+            self.overlay.always.setEnabled(False)
             self.overlay.allow.setEnabled(False)
             self.overlay.deny.setEnabled(False)
 
@@ -197,7 +210,7 @@ class DesktopApplication(QObject):
         self.approval_id = request_id
         self.overlay.set_approval(request_id, prompt)
         self.overlay.cleanup_choices = getattr(self.controller, 'pending_moves', None) if request_id else None
-        if self.dashboard:
+        if self.dashboard and not request_id.startswith("access-"):
             self.dashboard.set_approval(request_id, prompt)
 
     def open_dashboard(self):
