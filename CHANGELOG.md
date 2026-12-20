@@ -2,6 +2,9 @@
 
 ## 0.8.2 preview candidate
 
+- Added the [retest checklist](docs/preview-082-verification.md) and a
+  standalone offline practice page. Setup covers shortcut configuration.
+
 - Screen questions clear pending coding and folder prompts. An ambiguous
   spoken “X-Sport” now asks for clarification before any screen lookup.
 

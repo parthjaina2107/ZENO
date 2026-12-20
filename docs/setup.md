@@ -2,6 +2,10 @@
 
 ## 0.8.2 screen help
 
+Fresh installations have no global shortcut assigned. In Preferences,
+click the shortcut field, press a combination and choose Save settings.
+Use the [offline practice page](examples-082/screen-help.html) to test.
+
 Enable **Screen reading and capture** under **App access**. Keep the
 target app in front and use your global voice shortcut. Ask “Where is
 Export?”, “Where is the Print button?” or “Where do I click to export

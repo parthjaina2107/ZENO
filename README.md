@@ -28,7 +28,8 @@ to review due work, snooze reminders and resume a saved note. Try “Add a task
 to finish the report tomorrow” and “What do I need to do today?” Review
 saved facts in **Preferences → Saved memories**. Use the unsigned preview
 installer from this branch. The public 0.3.1 release predates Today.
-See [0.8.1 verification and retest](docs/preview-081-verification.md),
+See [0.8.2 verification and retest](docs/preview-082-verification.md),
+[0.8.1 verification](docs/preview-081-verification.md),
 [0.8.0 verification](docs/preview-080-verification.md),
 [0.7.2 verification](docs/preview-072-verification.md),
 [0.7.1 verification](docs/preview-071-verification.md),

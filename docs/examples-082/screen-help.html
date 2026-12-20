@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>ZENO screen help test</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #11181e; color: #eff6fa; font: 17px/1.55 "Segoe UI", sans-serif }
+  main { max-width: 700px; margin: 9vh auto; padding: 0 24px 100vh }
+  h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin: 10px 0 30px }
+  small { color: #82edce; font-weight: 650; letter-spacing: .1em }
+  section { padding: 24px; background: #1b252e; border-radius: 16px; margin: 16px 0 }
+  p { margin: 0 0 20px }
+  button { border: 1px solid #65818d; background: #284054; color: inherit; border-radius: 9px;
+           margin: 4px 12px 4px 0; min-width: 116px; padding: 10px 18px; font: inherit }
+  button:focus-visible { outline: 3px solid #ffc571; outline-offset: 2px }
+  output { color: #a5f4db; display: block; margin: 12px 0 0 }
+  textarea { font: inherit; color: inherit; background: #10191e; width: 100%; padding: 12px;
+             border: 1px solid #65818d; border-radius: 8px; resize: vertical }
+</style>
+<main>
+  <small>ZENO 0.8.2 · OFFLINE TEST</small>
+  <h1>Find the button, then review a rewrite</h1>
+  <section>
+    <p>Keep this window in front. Use your voice shortcut and ask “Where do I click to export this?” Check that the outline disappears when you scroll.</p>
+    <button type="button">Export</button>
+    <output id="count">Button clicks · 0</output>
+  </section>
+  <section>
+    <p>Ask “Where is the Review button?” There are two matches. Neither should be highlighted.</p>
+    <button type="button">Review</button>
+    <button type="button">Review</button>
+  </section>
+  <section>
+    <p>Select the sample sentence and say “Make this more professional.” Check that the preview keeps the date and number. Browser text fields may support copying only.</p>
+    <textarea rows="3" aria-label="Test sentence" spellcheck="false">hey, can you send the 3 draft slides by Friday?</textarea>
+  </section>
+</main>
+<script>
+  let clicks = 0;
+  for (const button of document.querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      document.getElementById("count").textContent = "Button clicks · " + (++clicks);
+    });
+  }
+</script>
+</html>

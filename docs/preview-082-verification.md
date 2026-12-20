@@ -1,0 +1,69 @@
+# ZENO 0.8.2 Windows preview
+
+Quit ZENO from the tray before upgrading. The unsigned
+[Windows x64 installer](https://raw.githubusercontent.com/parthjaina2107/ZENO/a0e1acf7f09622456eb3a6d6dda43ae7bc1d00de/installers/ZENO-Setup-x64.exe)
+was built from `24283e0` and committed in `a0e1acf`. The GitHub download
+matched the local file.
+
+SHA-256 `c641fa944cea665210c0cf407cf27a31d0966f8ee5feab80d3976ff85ba41732`
+
+## Try screen help
+
+1. **Prepare.** In Preferences, set and save a voice shortcut if you
+   haven't already. Enable Microphone and Screen reading and capture in
+   App access. Open the [offline practice page](examples-082/screen-help.html)
+   in your browser. Keep the page in front and use the shortcut to talk.
+2. **Find Export.** Say “Where do I click to export this?” Expect one
+   temporary outline around Export. The button counter should stay at
+   zero. An app may not expose a usable control to Windows accessibility.
+   If ZENO cannot identify a single target, it should stop without guessing.
+3. **Test interruptions.** Repeat and press Escape during the outline.
+   Repeat with a scroll, moving the window and switching apps. Check
+   that guidance disappears. If you have two displays at different
+   scales, try again on each with the window entirely on that display.
+4. **Test ambiguity.** Ask “Where is the Review button?” There are two.
+   Neither should be highlighted. Turn off screen access, try Export
+   again and check that ZENO explains which permission is missing.
+5. **Preview text.** Re-enable screen access and enable Local Ollama.
+   Select the practice sentence and say “Make this more professional”.
+   Check the preview for the number 3 and Friday. Choose Clear session
+   and verify the original is unchanged. If the browser cannot expose
+   the selection, paste the sentence into Assist and choose Make professional.
+6. **Check replacement.** In a disposable standard Windows Edit control
+   with Keyboard and mouse enabled, preview the selection again. Choose
+   Replace original selection in 4s and return to the original app.
+   A different selection must block replacement. Try an unchanged
+   selection with a fresh preview and verify the edit yourself. Other
+   controls may only support copying. Avoid real passwords and private text.
+7. **Check crop review.** Ask “Read my screen”. Assist should open with
+   no screenshot. Choose Capture region and press Escape to cancel.
+   Repeat with a small non-sensitive region. Review it before choosing
+   Read region with local Ollama. If the local vision model is unavailable,
+   expect an explanation. See [model setup](setup.md#06-desktop-assist).
+8. **Check previous workflows.** Follow the [0.8.1 checklist](preview-081-verification.md)
+   to verify reports, reminders, local replies and saved actions.
+
+For issues, note what you said, the **Heard** text, the active app,
+display scale, expected behavior and actual outcome.
+
+## Verification
+
+- All 802 tests passed locally and on [GitHub Windows CI](https://github.com/parthjaina2107/ZENO/actions/runs/50668733323)
+  with two SpeechRecognition deprecation
+  warnings. Documentation, JavaScript syntax and dependency checks passed.
+- The Windows runner verified a native test button's identity and bounds
+  and rejected a missing control. It checked the installer checksum,
+  installed program files against Git, dashboard, local speech model,
+  Qwen reply, failed and successful dependency updates, rollback to
+  0.8.1, reinstall and uninstall. A separate direct 0.7.1 upgrade
+  retained a task, a variable routine, a saved fact and denied access.
+- The offscreen Assist preview displayed at 600, 800 and 1200 pixels
+  without horizontal overflow. Clearing the preview removed the replacement
+  action. The practice page click counter was checked separately.
+- Local Whisper replay covered ten existing synthetic recordings and five
+  new screen requests. “Where is Export?” was transcribed as “Where is
+  X-Sport?” ZENO now asks for clarification. The longer Export phrase was
+  recognized. These checks used simulated actions and no live microphone.
+
+Physical mixed-DPI displays, real microphone accuracy, application-specific
+editor behavior, live providers and user trials remain manual checks.
