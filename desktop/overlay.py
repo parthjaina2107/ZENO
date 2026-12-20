@@ -178,6 +178,7 @@ class ActivityOverlay(QWidget):
         self.caption.setAlignment(Qt.AlignmentFlag.AlignTop)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        self.caption_scroll = scroll
         scroll.setWidget(self.caption)
         scroll.setMinimumHeight(62)
         body.addWidget(scroll, 1)
@@ -563,6 +564,8 @@ class ActivityOverlay(QWidget):
         self.request_id = request_id
         self._layout_contents()
         access = bool(request_id and request_id.startswith("access-"))
+        self.caption_scroll.setMinimumHeight(122 if access else 62)
+        self.caption_scroll.verticalScrollBar().setValue(0)
         self.always.setVisible(access)
         self.always.setEnabled(access)
         self.allow.setText("Allow once" if access else "Approve action")

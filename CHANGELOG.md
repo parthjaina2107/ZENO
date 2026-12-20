@@ -9,6 +9,9 @@
 
 ## 0.8.0 preview candidate
 
+- Expanded the island access prompt to show persistent permission groups.
+  Reviewed setup. The choices and their scope are unchanged.
+
 - Updated Windows setup. Restore previous preview returns to 0.7.2.
   The older preview ignores the work preference but retains its data.
 

@@ -51,7 +51,7 @@ async def prepare(actions, control):
         once = frozenset()
         if missing:
             labels = ", ".join(app_access.LABELS[key] for key in missing)
-            prompt = ". ".join(titles) + ". Allow once for this request? Always allow enables " + labels + " in App access."
+            prompt = ". ".join(titles) + ".\nAlways allow keeps these groups on: " + labels + "."
             decision = await control.wait(ask(prompt, missing))
             control.check()
             if decision == "always":

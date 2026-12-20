@@ -581,12 +581,14 @@ def test_access_choices_are_limited_to_native_access_prompt():
     try:
         island.set_approval("access-example", "Open Notepad?")
         assert not island.always.isHidden()
+        assert island.caption_scroll.minimumHeight() >= 100
         assert island.allow.text() == "Allow once"
         assert island.deny.text() == "Cancel"
         island.always.click()
         assert replies == ["access-example"]
         island.set_approval("ordinary", "Open a reviewed file?")
         assert island.always.isHidden() and not island.always.isEnabled()
+        assert island.caption_scroll.minimumHeight() == 62
         assert island.allow.text() == "Approve action"
         island.always.click()
         assert replies == ["access-example"]
