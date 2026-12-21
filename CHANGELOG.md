@@ -2,6 +2,9 @@
 
 ## Unreleased source changes
 
+- Cancelled or disconnected remote reviews discard their pending approval.
+  No changes to pairing or setup are required.
+
 - Load remote control and audit pages without blocking the server event loop.
   Missing pages return HTTP 404. Setup, endpoints and permissions are unchanged.
 

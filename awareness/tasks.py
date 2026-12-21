@@ -1,12 +1,20 @@
 """Personal work items. No background polling, planner context or account needed."""
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
+from typing import TypedDict
 import math
 import uuid
 import time
 
 from config import config
 from .store import EventStore
+
+
+class TodaySnapshot(TypedDict):
+    groups: dict[str, list[dict]]
+    reminders: list[dict]
+    next: dict | None
+    alerts: bool
 
 
 def clean(value, size, label):
@@ -119,7 +127,7 @@ class Tasks:
                 remind_at=:remind_at, occurrence=:occurrence, announced=:announced WHERE id=:id""", task)
             return self.read(db, task_id)
 
-    def today(self):
+    def today(self) -> TodaySnapshot:
         now = time.time()
         today = datetime.fromtimestamp(now).date().isoformat()
         with self.store.connect() as db:
@@ -143,6 +151,6 @@ class Tasks:
                 upcoming.append(dict(due=alert, text=task["title"], task=task["id"]))
         for items in groups.values():
             items.sort(key=lambda r: (r["remind_at"] or float("inf"), r["due"] or "9999-12-31", r["id"]))
-        return dict(groups=groups, reminders=sorted(reminders, key=lambda r: r["due"]),
+        return TodaySnapshot(groups=groups, reminders=sorted(reminders, key=lambda r: r["due"]),
                     next=min(upcoming, key=lambda r: r["due"], default=None),
                     alerts=config.AWARENESS_ENABLED and config.PROACTIVE_DESKTOP)
