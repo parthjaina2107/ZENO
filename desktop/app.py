@@ -15,6 +15,9 @@ from .hotkey import GlobalHotkey
 from .settings import DesktopSettings
 from .overlay import ActivityOverlay
 
+if TYPE_CHECKING:
+    from awareness.service import AwarenessService
+
 
 def show_native_dashboard(hwnd):
     """Recover a Windows window that Qt considers shown after a hidden launch."""
@@ -73,9 +76,6 @@ def app_icon():
     painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, 'Z')
     painter.end()
     return QIcon(pixmap)
-
-if TYPE_CHECKING:
-    from awareness.service import AwarenessService
 
 
 class DesktopApplication(QObject):

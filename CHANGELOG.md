@@ -2,6 +2,10 @@
 
 ## 0.8.2 maintenance preview
 
+- Cleared the [static analysis findings](docs/082-fix-plan.md#maintenance-checks)
+  and added tests for unavailable desktop tools and delayed remote approvals.
+  These checks require no change to Windows setup.
+
 - Ignore stale media commands and unavailable selections when a desktop
   session changes. Reviewed setup. Existing desktop controls still apply.
 

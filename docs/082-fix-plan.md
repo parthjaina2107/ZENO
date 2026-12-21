@@ -15,17 +15,28 @@ The status labels in the original plan describe the scan before implementation.
 | `f9f74e6`, `c58b068` | Task and input guards, asynchronous templates, Qt signal names and cleanup after interrupted remote reviews |
 | `2cb5583` | Rebuilt installer, verified download and both Windows checks |
 
-All 841 automated tests passed locally and in Windows CI. The four additional
+For the earlier build at `2cb5583`, all 841 automated tests passed locally and in Windows CI. The four additional
 cases below now have regression coverage. Physical voice, mixed display
 scales and live accounts remain manual checks.
 
-Pyright for Python 3.11 reported 241 remaining diagnostics across 109
-non-test files, down from 334. None of the ten possible unbound-variable
-reports remain. The remaining findings include optional values, dynamic
-attributes and the optional legacy Whisper import. Ruff's F, B, PLE and
-ASYNC checks went from 77 findings to three ASYNC109 suggestions. The
-public timeout arguments remain compatible with existing callers. The
-two SpeechRecognition deprecation warnings remain.
+## Maintenance checks
+
+The follow-up on Windows cleared the 241 remaining Pyright diagnostics
+and three Ruff ASYNC109 findings. Pyright 1.1.414 checked 109 non-test
+Python files with Python 3.11. Ruff 0.17.6 checked all 157 tracked Python
+files with the same rule set used in the scan. No diagnostic rules were
+disabled. Remote review deadlines include delivery, and existing callers
+can still pass the timeout by name. Both SpeechRecognition deprecation
+warnings remain separate from these checks.
+
+To reproduce with the project environment and the tools available via uv,
+run the following in PowerShell at the repository root.
+
+```powershell
+$files = git ls-files '*.py' | Where-Object { $_ -notmatch '^tests/' }
+uvx pyright@1.1.414 --pythonpath .\.venv\Scripts\python.exe --pythonversion 3.11 $files
+uvx ruff@0.17.6 check --target-version py311 --select F,B,PLE,ASYNC (git ls-files '*.py')
+```
 
 ## What the scan established
 

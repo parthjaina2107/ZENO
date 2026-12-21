@@ -132,3 +132,20 @@ def test_app_lookup_ignores_executable_in_working_directory(tmp_path, monkeypatc
     import os
     monkeypatch.setenv("PATH", os.pathsep.join([str(working), str(installed)]))
     assert installed_application("sample.exe") == installed / "sample.exe"
+
+
+def test_unavailable_automation_does_not_touch_clipboard():
+    ops = SystemOps()
+    with patch("executor.system_ops.pyautogui", None), patch("executor.system_ops.pyperclip") as clipboard:
+        assert not ops.screenshot().success
+        assert not ops.type_text("test").success
+        assert not clipboard.mock_calls
+
+
+def test_missing_process_support_blocks_only_dependent_tools():
+    ops = SystemOps()
+    with patch("executor.system_ops.psutil", None):
+        for kind in ("battery", "cpu", "ram", "disk"):
+            assert not ops.system_info(kind).success
+        assert ops.system_info("time").success
+        assert not ops.type_text("test", target=(1, 2)).success

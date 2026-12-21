@@ -17,6 +17,9 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from . import DASHBOARD_TITLE
 from .startup import system_reduces_motion
 
+if TYPE_CHECKING:
+    from .controller import DesktopController
+
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "server" / "static"
@@ -78,9 +81,6 @@ class DashboardPage(QWebEnginePage):
     def acceptNavigationRequest(self, url, kind, main_frame):
         # The bridge belongs only to bundled UI, never an external page.
         return url.scheme() in {'data', 'about'}
-
-if TYPE_CHECKING:
-    from .controller import DesktopController
 
 
 class DashboardBridge(QObject):
