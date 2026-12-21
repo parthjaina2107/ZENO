@@ -274,7 +274,10 @@ class ProcessTree:
             import win32job
             import win32api
             import win32con
-            self.job = win32job.CreateJobObject(None, '')
+            job = win32job.CreateJobObject(None, '')
+            if not job:
+                raise OSError("Windows could not create the coding job.")
+            self.job = job
             info = win32job.QueryInformationJobObject(self.job, win32job.JobObjectExtendedLimitInformation)
             info['BasicLimitInformation']['LimitFlags'] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
             win32job.SetInformationJobObject(self.job, win32job.JobObjectExtendedLimitInformation, info)
@@ -286,14 +289,23 @@ class ProcessTree:
                 self.job = None
                 raise
             finally:
-                handle.Close()
+                # Prefer the PyHANDLE method so the wrapper also releases ownership.
+                close = getattr(handle, "Close", None)
+                if close is not None:
+                    close()
+                else:
+                    win32api.CloseHandle(handle)
 
     def stop(self):
         if self.job is not None:
             import win32job
             win32job.TerminateJobObject(self.job, 1)
         elif self.process.poll() is None:
-            os.killpg(self.process.pid, signal.SIGKILL)
+            kill_group = getattr(os, "killpg", None)
+            if kill_group is None:
+                self.process.kill()
+            else:
+                kill_group(self.process.pid, getattr(signal, "SIGKILL"))
         self.process.wait(timeout=5)
 
     def close(self):
@@ -361,6 +373,8 @@ def propose(goal, staging, directory, control, on_progress=None):
         tree = None
         try:
             tree = ProcessTree(process)  # Assign before sending any task to the process.
+            if process.stdin is None:
+                raise RuntimeError("Coding input pipe unavailable.")
             process.stdin.write(prompt.encode('utf-8'))
             process.stdin.close()
             started, notified = time.monotonic(), 0

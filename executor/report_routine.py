@@ -50,7 +50,7 @@ def publish(report, cancelled):
         check()
     ops = FileOps()
     valid, target, _ = ops._resolve_and_validate_path(report.path)
-    if not valid or str(target) != report.path:
+    if not valid or target is None or str(target) != report.path:
         raise ValueError("Destination changed. Review the report again.")
     raw = report.text.encode("utf-8")
     digest = sha256(raw).hexdigest()

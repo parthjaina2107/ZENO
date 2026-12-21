@@ -2,6 +2,9 @@
 
 ## 0.8.2 maintenance preview
 
+- Report unavailable system tools and missing destinations before acting.
+  Reviewed setup. The desktop dependencies and permissions are unchanged.
+
 - Remote approval deadlines now include delivery time. Invalid inputs and
   incomplete responses stop earlier. Setup and pairing settings are unchanged.
   Reviewed the setup guide. No new packages or migration are required.

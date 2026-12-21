@@ -14,7 +14,7 @@ def automation_thread():
     try:
         pythoncom.CoInitializeEx(pythoncom.COINIT_MULTITHREADED)
     except pythoncom.com_error as error:
-        if error.hresult != -2147417850:  # RPC_E_CHANGED_MODE, already initialized as STA
+        if getattr(error, "hresult", None) != -2147417850:  # RPC_E_CHANGED_MODE, already initialized as STA
             raise
         yield
         return

@@ -67,7 +67,7 @@ def _edit_range(hwnd, pid):
         _fields_ = [("size", w.DWORD), ("flags", w.DWORD), ("active", w.HWND),
                     ("focus", w.HWND), ("rest", w.HWND * 4), ("caret", w.RECT)]
 
-    if not hwnd or win32gui.GetClassName(hwnd).lower() != "edit":
+    if not hwnd or (win32gui.GetClassName(hwnd) or "").lower() != "edit":
         return None
     tid, actual = win32process.GetWindowThreadProcessId(hwnd)
     info = Info()

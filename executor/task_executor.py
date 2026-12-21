@@ -38,7 +38,7 @@ class TaskExecutor:
             if act_type == "open_work_folder":
                 import os
                 valid, target, error = self.file._resolve_and_validate_path(params["path"])
-                if not valid or not target.is_dir():
+                if not valid or target is None or not target.is_dir():
                     return ActionResult(False, error or "Choose an existing folder.")
                 os.startfile(str(target), "explore")
                 return ActionResult(True, f"Asked Explorer to open {target}.")
@@ -48,7 +48,7 @@ class TaskExecutor:
                 if not app_access.allowed("notepad"):
                     return ActionResult(False, app_access.denial("notepad"))
                 valid, target, error = self.file._resolve_and_validate_path(params["path"])
-                if not valid or target.suffix.lower() not in {".md", ".txt"} or not target.is_file():
+                if not valid or target is None or target.suffix.lower() not in {".md", ".txt"} or not target.is_file():
                     return ActionResult(False, error or "Choose an existing .txt or .md note.")
                 program = installed_application("notepad.exe")
                 if not program:

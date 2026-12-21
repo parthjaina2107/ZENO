@@ -57,12 +57,17 @@ def destination(url):
             or not re.fullmatch(r"https://[a-zA-Z0-9.-]+/[A-Za-z0-9._~/%-]*", url)):
         raise ValueError("Use a public HTTPS product link without credentials, query or fragment.")
     address = urlsplit(url)
-    if not re.fullmatch(r"(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}", address.hostname):
+    if not address.hostname or not re.fullmatch(r"(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}", address.hostname):
         raise ValueError("Use a public website name.")
     return address
 
 
 class PublicConnection(HTTPSConnection):
+    def __init__(self, host: str, timeout: float = 6):
+        import ssl
+        self.tls = ssl.create_default_context()
+        super().__init__(host, timeout=timeout, context=self.tls)
+
     def connect(self):
         # Pin the checked address for this connection, preserving hostname verification.
         answers = socket.getaddrinfo(self.host, 443, socket.AF_INET, socket.SOCK_STREAM)
@@ -72,12 +77,14 @@ class PublicConnection(HTTPSConnection):
                 raise ValueError("Only public product pages are supported.")
         if not answers:
             raise ValueError("Cannot find that website.")
-        with socket.create_connection(answers[0][4], timeout=self.timeout) as raw:
-            self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+        with socket.create_connection((str(answers[0][4][0]), 443), timeout=self.timeout) as raw:
+            self.sock = self.tls.wrap_socket(raw, server_hostname=self.host)
 
 
 def fetch(url, cancel):
     address = destination(url)
+    if not address.hostname:
+        raise ValueError("Missing website name.")
     connection = PublicConnection(address.hostname, timeout=6)
     try:
         connection.request("GET", address.path, headers={"Accept": "text/html", "User-Agent": "ZENO/0.7"})

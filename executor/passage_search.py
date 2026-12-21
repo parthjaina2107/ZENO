@@ -73,7 +73,7 @@ def search(folder, query, since="", until="", active=lambda: True):
                     modified = date.fromtimestamp(path.stat().st_mtime)
                     if not path.is_file() or not start <= modified <= end:
                         continue
-                    hit = dict(path=str(path), modified=modified.isoformat(), excerpt="")
+                    hit: dict[str, str | int | None] = dict(path=str(path), modified=modified.isoformat(), excerpt="")
                     if needle:
                         try:
                             for page, body in passages(path, budget):

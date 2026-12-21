@@ -9,7 +9,7 @@ def reference(path):
     if not isinstance(path, str):
         raise ValueError("Choose a task note in Today.")
     valid, target, _ = FileOps()._resolve_and_validate_path(path)
-    if not valid or target.suffix.lower() not in {".txt", ".md"} or not target.is_file():
+    if not valid or target is None or target.suffix.lower() not in {".txt", ".md"} or not target.is_file():
         raise ValueError("Choose an existing .txt or .md note in a permitted folder using Attach in Today.")
     stat = target.stat()
     if not stat.st_ino:
