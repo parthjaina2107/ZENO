@@ -41,12 +41,18 @@ class Plan:
 
 
 def app_names(text):
+    from executor.system_ops import APP_EXECUTABLE_MAP
+    text = text.replace(" and also ", " and ")
     value = re.sub(r"(?:,? please| for me| for us| up)$", "", text.strip())
     value = re.sub(r"^(?:get|bring|fire up|pop open|load|run the app) ", "open ", value)
     value = re.sub(r"\b(?:a blank |a |my )(?=note ?pad|calculator)", "", value)
     steps = controls(value)
     if steps and len(steps) <= 8 and all(s["action"] == "open_app" for s in steps):
-        return tuple(s["parameters"]["app_name"] for s in steps)
+        requested = {}
+        for step in steps:
+            name = step["parameters"]["app_name"]
+            requested.setdefault(APP_EXECUTABLE_MAP[name], name)
+        return tuple(requested.values())
     return ()
 
 
@@ -110,6 +116,9 @@ class Dialogue:
         if len(text) > 512 or not text or text.startswith(("chat:", "just talk:", "coding task", "task:")):
             return None
         if re.match(r"^(?:don't|do not|never|just talk about)\b", text):
+            from awareness.gmail import reply_request
+            if reply_request(text) == ("cancel_send", ""):
+                return None
             return Plan(reply="No actions taken.")
         if re.fullmatch(r"how (?:do|can) i open (?:the )?(calculator|notepad)", text):
             return Plan(reply="Press the Windows key, type " + text.split()[-1].title() + " and press Enter.")
@@ -193,10 +202,13 @@ class Dialogue:
             if re.fullmatch(r"-?\d+(?:\.\d+)?\.", result):
                 self.remember(number=result[:-1])
             return Plan(reply=result)
-        mixed = re.fullmatch(r"(.+?),? (?:and|then|and then) (?:tell me |calculate |work out )?(.+)", text)
-        if mixed and (apps := app_names(mixed[1])):
-            question = re.sub(r"^what (.+) is$", r"\1", mixed[2])
+        for split in re.finditer(r",? (?:and then|and|then) (?:tell me |calculate |work out )?", text):
+            if not (apps := app_names(text[:split.start()])):
+                continue
+            question = re.sub(r"^what (.+) is$", r"\1", text[split.end():])
             if result := answer(question):
+                if re.fullmatch(r"-?\d+(?:\.\d+)?\.", result):
+                    self.remember(number=result[:-1])
                 return Plan(apps, reply=result)
         if apps := app_names(text):
             return Plan(apps)

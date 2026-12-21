@@ -160,6 +160,33 @@ async def test_generated_draft_uses_requested_recipient(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["draft", "send_draft"])
+async def test_interrupted_mail_review_never_arms_send(monkeypatch, stage):
+    import threading
+    import awareness.gmail as gmail
+    box = GmailMailbox()
+    stopped = threading.Event()
+    box.pending = ("123456", "d1", "v", "unused")
+    methods = []
+    def handle(req):
+        methods.append(req.method)
+        if stage == "draft":
+            stopped.set()
+        else:
+            box.pending = None  # Session locked while checking the remote version.
+        return httpx.Response(200, json={"id": "d1", "message": {"id": "v"}})
+    real = httpx.Client
+    monkeypatch.setattr(gmail.httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handle), **kw))
+    monkeypatch.setattr(gmail, "token_path", lambda p: SimpleNamespace(exists=lambda: True))
+    monkeypatch.setattr(gmail, "gmail_credentials", lambda: SimpleNamespace(token="test", has_scopes=lambda s: True))
+    value = ("alex@example.org", "Test", "Body") if stage == "draft" else "123456"
+    box.compose(stage, value, stopped)
+    assert methods == (["POST"] if stage == "draft" else ["GET"])
+    assert box.pending is None
+    assert "no current draft" in await box.respond(("review_send", ""), None)
+
+
+@pytest.mark.asyncio
 async def test_cancel_before_send_never_submits_message(monkeypatch):
     import asyncio
     import threading

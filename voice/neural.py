@@ -49,6 +49,8 @@ def speak_neural(text, running):
                 if not task.done():
                     task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
+        if not running():
+            return
         asyncio.run(render_until_cancelled())
         if not running():
             return
@@ -56,6 +58,8 @@ def speak_neural(text, running):
             pygame.mixer.init()
         try:
             pygame.mixer.music.load(str(path))
+            if not running():
+                return
             pygame.mixer.music.play()
             while pygame.mixer.music.get_busy() and running():
                 time.sleep(0.05)

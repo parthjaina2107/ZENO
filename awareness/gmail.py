@@ -44,6 +44,8 @@ def mail_fields(text):
 
 def reply_request(text):
     original = text.strip()
+    if re.fullmatch(r"(?:please )?(?:don['’]t|do not|never) send (?:it|this|(?:the |that )?(?:email|draft|message))[.!]?", original, re.I):
+        return ("cancel_send", "")
     reply = re.fullmatch(
         r"(?:please )?(?:draft|write|compose|prepare) (?:a )?(?:reply|response)"
         r"(?: to (?:this|that|the last)(?: e-?mail)?)?"
@@ -217,7 +219,10 @@ class GmailMailbox:
             self.composing = self.pending = None
             return app_access.denial(feature)
         if request[0] == "review_send":
-            code, _, _, raw = self.pending
+            reviewed = self.pending
+            if not reviewed:
+                return "There is no current draft to review."
+            code, _, _, raw = reviewed
             message = message_from_bytes(base64.urlsafe_b64decode(raw), policy=default)
             return (f'Gmail draft ready for review.\nTo: {message["To"]}\nSubject: {message["Subject"]}\n\n'
                     f'{message.get_content().strip()}\n\nTo send this version, say "send draft {code}".')
@@ -269,6 +274,7 @@ class GmailMailbox:
             except asyncio.CancelledError:
                 cancelled.set()
                 await asyncio.gather(worker, return_exceptions=True)
+                self.pending = None
                 raise
         return await asyncio.to_thread(self.answer, request)
 
@@ -306,10 +312,16 @@ class GmailMailbox:
                         result = client.post(base, json={"message": {"raw": raw}})
                         result.raise_for_status()
                         draft = result.json()
+                        if cancelled and cancelled.is_set():
+                            return "Draft creation stopped. Check Gmail Drafts before trying again."
+                        if not app_access.allowed("gmail_send"):
+                            return "Access changed. Check Gmail Drafts before trying again."
                         code = str(100000 + secrets.randbelow(900000))
                         self.pending = (code, draft["id"], draft["message"]["id"], raw)
                         return f'Gmail draft saved.\nTo: {address}\nSubject: {subject}\n\n{body}\n\nTo send this version, say "send draft {code}".'
                     reviewed = self.pending
+                    if not reviewed or reviewed[0] != value:
+                        return "The reviewed draft changed. Review the current recipient and text again."
                     _, draft_id, version, raw = reviewed
                     if self.approve_send is not None:
                         message = message_from_bytes(base64.urlsafe_b64decode(raw), policy=default)
@@ -318,10 +330,15 @@ class GmailMailbox:
                             return "Sending was declined on the PC. The draft remains in Gmail."
                     if self.pending != reviewed:
                         return "The reviewed draft changed. Review the current recipient and text again."
-                    self.pending = None
-                    check = client.get(base + "/" + draft_id, params={"format": "minimal"})
-                    check.raise_for_status()
-                    if check.json()["message"]["id"] != version:
+                    try:
+                        check = client.get(base + "/" + draft_id, params={"format": "minimal"})
+                        check.raise_for_status()
+                        current = check.json()["message"]["id"]
+                        unchanged = self.pending == reviewed
+                    finally:
+                        if self.pending == reviewed:
+                            self.pending = None
+                    if not unchanged or current != version:
                         return "This draft changed in Gmail. Review the updated version there before sending."
                     if cancelled and cancelled.is_set():
                         return "Send cancelled."

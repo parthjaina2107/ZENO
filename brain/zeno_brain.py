@@ -170,14 +170,16 @@ class ZenoBrain:
             style = style_match.group(1)
             if style not in STYLES:
                 return BrainResponse(kind='chat', message='Choose balanced, gentle, playful or direct.')
-            self.memory.remember_fact('conversation_style', style, category='user_preferences')
+            if not self.memory.save_fact('conversation_style', style, category='user_preferences'):
+                return BrainResponse(kind='memory', message="I couldn't save that style. Check your memory file.")
             return BrainResponse(kind='memory', message=f'Conversation style set to {style}.')
         profile_match = re.fullmatch(r'assistant[ -]+profile[ -]+(\w+)', lowered)
         if profile_match and chat_text is None:
             profile = profile_match.group(1)
             if profile not in PROFILES:
                 return BrainResponse(kind='chat', message='Choose balanced, focused or warm.')
-            self.memory.remember_fact('assistant_profile', profile, category='user_preferences')
+            if not self.memory.save_fact('assistant_profile', profile, category='user_preferences'):
+                return BrainResponse(kind='memory', message="I couldn't save that profile. Check your memory file.")
             return BrainResponse(kind='memory', message=f'Assistant profile set to {profile}.')
         if lowered in CAPABILITY_REQUESTS:
             reply = capability_reply(self.awareness is not None)

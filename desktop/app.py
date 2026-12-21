@@ -208,9 +208,17 @@ class DesktopApplication(QObject):
             return
         if kind == "guide":
             control = self.controller.control
-            if value and not self.marker.isVisible():
+            guide_id, _, frame = value.partition(":")
+            if not control or control.guide_id != guide_id:
+                return
+            if not frame or control.cancelled.is_set():
+                self.marker.clear()
+                return
+            if not self.marker.isVisible():
                 self.overlay.collapse()
-            self.marker.present(value if control and not control.cancelled.is_set() else "")
+            self.marker.present(frame)
+            if self.marker.isVisible():
+                control.guide_shown.set()
             return
         if kind == "state" and value in {"Stopping", "Ready", "Preparing"}:
             self.marker.clear()

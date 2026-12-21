@@ -67,3 +67,23 @@ async def test_original_window_required(monkeypatch):
     for window in (None, (11, *WINDOW[1:]), (*WINDOW[:-1], 1000)):
         assert "focused" in await guidance.point(window, "Export", RunControl(), Mock())
     inspect.assert_not_called()
+
+
+def test_late_frames_cannot_replace_a_new_guide():
+    from desktop.app import DesktopApplication
+    current = RunControl()
+    host = SimpleNamespace(controller=SimpleNamespace(control=current), marker=Mock(), overlay=Mock())
+    host.marker.isVisible.return_value = False
+    for frame in ["old:frame", "old:"]:
+        DesktopApplication.on_event(host, "guide", frame)
+    assert not host.marker.mock_calls
+    DesktopApplication.on_event(host, "guide", current.guide_id + ":frame")
+    host.marker.present.assert_called_once_with("frame")
+    assert not current.guide_shown.is_set()
+    host.marker.isVisible.return_value = True
+    DesktopApplication.on_event(host, "guide", current.guide_id + ":visible")
+    assert current.guide_shown.is_set()
+    current.cancel()
+    DesktopApplication.on_event(host, "guide", current.guide_id + ":late")
+    host.marker.clear.assert_called_once()
+    assert host.marker.present.call_count == 2

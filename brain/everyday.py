@@ -80,7 +80,7 @@ def expression(text):
     """Only traverse bounded numeric syntax. Never evaluate code or call functions."""
     for word, symbol in WORDS.items():
         text = re.sub(r"\b" + word + r"\b", symbol, text) if word.isalpha() or " " in word else text.replace(word, symbol)
-    text = re.sub(r"(?<=\d)x(?=\d)", "*", text)
+    text = re.sub(r"(?<=\d)\s*x\s*(?=\d)", "*", text)
     if not re.fullmatch(r"[\d+*/. ()\-]+", text) or not re.search(r"\d", text):
         return None
     if not re.search(r"\d\s*[+\-*/)]", text) or text.count("(") > 12:
@@ -120,18 +120,28 @@ def calendar(text, today):
     if m and (m[1] or m[4]):
         delta = int(m[2]) * (7 if m[3].startswith("week") else 1)
         return (today + timedelta(days=-delta if m[4] == " ago" else delta)).strftime("%A, %B %d, %Y.")
-    m = re.fullmatch(r"how many days (?:until|till|to|since) ([a-z]+ \d{1,2}(?:,? \d{4})?)", text)
+    m = re.fullmatch(r"how many days (?:until|till|to|since) ([a-z]+) (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?", text)
     if m:
-        raw = m[1].replace(",", "")
         since = " since " in text
-        explicit = len(raw.split()) == 3
         try:
-            d = datetime.strptime(raw if explicit else f"{raw} {today.year}", "%B %d %Y").date()
-            if not explicit and (d > today if since else d < today):
-                d = d.replace(year=today.year + (-1 if since else 1))
-        except ValueError:
+            # Use a leap year to validate the month/day, then find the nearest occurrence.
+            base = datetime.strptime(f"{m[1]} {m[2]} 2000", "%B %d %Y").date()
+            if m[3]:
+                d = base.replace(year=int(m[3]))
+            else:
+                for offset in range(9):
+                    try:
+                        d = base.replace(year=today.year + (-offset if since else offset))
+                    except ValueError:
+                        continue
+                    if (d <= today if since else d >= today):
+                        break
+                else:
+                    raise ValueError
+        except (ValueError, OverflowError):
             return "Use a valid date with a full month name, like March 15, 2030."
-        return f"{abs((d-today).days)} days {'since' if d < today else 'until'} {d:%B %d, %Y}."
+        count = abs((d-today).days)
+        return f"{count} {'day' if count == 1 else 'days'} {'since' if d < today or (since and d == today) else 'until'} {d:%B %d, %Y}."
 
 
 def answer(request, today=None):
@@ -141,11 +151,11 @@ def answer(request, today=None):
     text = re.sub(r",? please$", "", text)
     text = re.sub(r"^(?:can you |could you |please |tell me )+", "", text)
     text = re.sub(r"\bper cent\b", "percent", text)
-    text = re.sub(r"\bk[. ]+m\.?(?=\s|$)", "km", text)
+    text = re.sub(r"(?<![a-z])k[. ]+m\.?(?=\s|$)", "km", text)
     text = re.sub(r"\bkilo[ -]met(er|re)s?\b", "km", text)
     text = re.sub(r",\s+(?=(?:to|into|of|in)\b)", " ", text)
     text = normalize_numbers(text)
-    text = re.sub(r"(?<=\d)\s*%of\b", "% of", text)
+    text = re.sub(r"(?<=\d)\s*%\s*(of|off)(?=\s|[-.\d])\s*", r"% \1 ", text)
     result = calendar(text, today or date.today())
     if result:
         return result
@@ -167,7 +177,7 @@ def answer(request, today=None):
                 if m[2] == "tip on":
                     return f"Tip {display(part)}. Total {display(amount + part)}."
                 return display(amount - part if m[2] == "off" else part) + "."
-            m = re.fullmatch(rf"(?:split|divide) (?:a bill of )?({NUMBER}) (?:by|among|between|across) (\d{{1,6}})(?: people| ways)?", text)
+            m = re.fullmatch(rf"(?:split|divide) (?:a bill of )?({NUMBER}) (?:by|among|between|across|into) (\d{{1,6}})(?: people| ways| parts)?", text)
             if m:
                 return display(Decimal(m[1]) / int(m[2])) + (" each." if text.startswith("split") else ".")
             m = re.fullmatch(rf"(?:the )?(square root|square|cube) of ({NUMBER})", text)

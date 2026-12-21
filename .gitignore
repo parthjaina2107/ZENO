@@ -39,6 +39,8 @@ audit_log.jsonl
 audit/*.jsonl
 remote_url.txt
 zeno_memory.json
+zeno_memory.json.lock
+app-access.json.lock
 paired_devices.json
 paired_devices.lock
 paired_devices.tmp

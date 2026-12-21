@@ -264,18 +264,19 @@ class DesktopEngine:
                 from .workflows import reusable_step
                 reusable = [reusable_step(action) for action in response.actions]
                 if intent and not intent.value:
-                    self.dialogue.remember(launched=True, work=intent if intent.work else None)
+                    self.dialogue.remember(launched=True, work=intent if intent.work else None,
+                                           number=self.dialogue.number)
                     if intent.today:
                         emit("show_today", "")
                 if all(reusable) and len(reusable) <= 12:
                     emit("reusable", json.dumps(reusable))
-            if (response.data or {}).get("personal_task"):
-                return result.message
+            if (response.data or {}).get("personal_task") and records:
+                return records[-1]["message"]
             reply = await control.wait(outcome_reply(self.brain, text, records))
             if intent and intent.reply:
                 reply = intent.reply + " " + reply
             following = (response.data or {}).get('following_mail')
-            if following and records and all(record['success'] for record in records):
+            if following and records and all(record['success'] and record.get("verified") is True for record in records):
                 mail_reply = await control.wait(self.brain.respond_to_mail(following))
                 reply += '\n' + mail_reply
                 mailbox = self.brain.gmail_mailbox
@@ -297,6 +298,7 @@ class DesktopEngine:
 
     async def run(self, text, control, approve, emit, settings):
         microphone_test = isinstance(text, str) and text.casefold() == "test my microphone"
+        truncated = False
         from_microphone = text is None or microphone_test
         def retry():
             if microphone_test:

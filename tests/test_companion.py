@@ -171,6 +171,15 @@ async def test_native_chat_voice_wraps_transcript_before_command(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("command", ["assistant profile focused", "conversation style direct"])
+async def test_failed_preferences_are_not_reported_as_saved(brain, monkeypatch, command):
+    monkeypatch.setattr(brain.memory, "_save_long_term_memory", lambda: False)
+    response = await brain.think(command)
+    assert "couldn't save" in response.message
+    assert not brain.memory.long_term_data["user_preferences"]
+
+
+@pytest.mark.asyncio
 async def test_focused_profile_and_capabilities_work_without_provider(brain):
     brain.client = None
     response = await brain.think('assistant profile focused', agent_mode=True)

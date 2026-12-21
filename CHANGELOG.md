@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased source changes
+
+- Cancel a pending Gmail send with “Don't send it”. Interrupted reviews
+  invalidate the old confirmation. Folder and email requests wait for
+  verified folder creation before starting the email step.
+- Updated saved memories and App access to coordinate writes between
+  sessions. Exact memory lookups avoid unrelated matches. Failed preference
+  saves are reported. Reviewed [setup](docs/setup.md) and documented the
+  adjacent lock files. Close older versions first. No migration is required.
+- Stop playback cleanly on exit, discard stale guidance and check that
+  the selection still matches before showing a rewrite preview.
+- Handle compact calculations, unit conversions, ordinal dates, leap days
+  and duplicate app names. Keep the numeric result for follow-up requests.
+
 ## 0.8.2 preview candidate
 
 - Added the [retest checklist](docs/preview-082-verification.md) and a

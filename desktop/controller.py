@@ -29,6 +29,7 @@ class DesktopController(QObject):
         self.pending_id = None
         self.answer = None
         self.pending_moves = None
+        self.screen_window = None
         self.selected_moves = None
         self.answer_lock = threading.Lock()
         self.finished.connect(self._finished)

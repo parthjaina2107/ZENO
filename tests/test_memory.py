@@ -7,7 +7,8 @@ then atomically replaces the target via os.replace.
 import json
 import os
 from pathlib import Path
-from unittest.mock import patch, call
+from unittest.mock import patch
+import pytest
 from brain.memory import ZenoMemory
 
 
@@ -71,3 +72,31 @@ def test_exact_review_and_failed_edits(tmp_path, caplog):
     with pytest.raises(ValueError, match="read"):
         ZenoMemory(str(path)).review({})
     assert path.read_text() == "broken"
+
+
+def test_profile_writers_preserve_unrelated_entries_and_deletions(tmp_path):
+    path = tmp_path / "mem.json"
+    first = ZenoMemory(str(path))
+    second = ZenoMemory(str(path))
+    first.remember_fact("office color", "green")
+    second.remember_fact("editor", "Notepad")
+    assert second.recall_fact("office color") == "green"
+    assert first.forget_fact("office color")
+    second.remember_fact("city", "Paris")
+    assert ZenoMemory(str(path)).get_all_facts() == {"editor": "Notepad", "city": "Paris"}
+
+
+def test_stale_review_and_wrong_partial_recall(tmp_path):
+    path = tmp_path / "mem.json"
+    first = ZenoMemory(str(path))
+    first.remember_fact("language", "Hindi")
+    assert first.recall_fact("age") is None
+    assert first.recall_fact("") is None
+    ZenoMemory(str(path)).remember_fact("language", "Marathi")
+    with pytest.raises(ValueError, match="changed"):
+        first.review(dict(category="facts", op="delete", key="language", previous="Hindi"))
+    assert first.recall_fact("language") == "Marathi"
+    with patch("brain.memory.os.replace", side_effect=OSError("full")):
+        assert not first.save_fact("language", "English")
+    assert first.recall_fact("language") == "Marathi"
+    assert not list(tmp_path.glob("*.tmp"))

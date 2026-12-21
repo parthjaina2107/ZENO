@@ -296,4 +296,8 @@ async def from_selection(op, control):
         return failure
     if "error" in preview:
         return dict(message=preview["error"])
+    current = await control.call(read_passage)
+    control.check()
+    if current.get("source") != source or foreground() != window or not app_access.allowed("local_ai"):
+        return dict(message="The selection or access changed. Select the passage and try again.")
     return dict(source=source, **preview, message="Review the local preview. Clear session to cancel.")

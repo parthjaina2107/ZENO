@@ -70,6 +70,20 @@ async def test_selection_fail_closed(desk, monkeypatch, problem):
 
 
 @pytest.mark.asyncio
+async def test_selection_changed_while_model_was_working(desk, monkeypatch):
+    control = RunControl()
+    control.screen_window = (10, 20, 30, 0, 0, 1200, 700)
+    monkeypatch.setattr("desktop.guidance.foreground", lambda: control.screen_window)
+    monkeypatch.setattr("app_access.allowed", lambda _: True)
+    read = Mock(side_effect=[dict(window=10, text=t, range=1) for t in ("old", "new")])
+    monkeypatch.setattr("executor.ui_inspector.selected_passage", read)
+    monkeypatch.setattr("brain.local_llm.generate_local", AsyncMock(return_value=SimpleNamespace(text="old preview")))
+    assert "changed" in await desk.say("Make this professional", control)
+    assert set(control.assist_result) == {"message"}
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_screen_help_waits_for_crop(desk, monkeypatch):
     capture = Mock()
     monkeypatch.setattr("brain.vision.ScreenVision.capture_screen", capture)
@@ -86,6 +100,17 @@ async def test_guidance_does_not_fall_through(desk, monkeypatch):
     assert "App access" in await desk.say("Where is Export?")
     assert "Which control" in await desk.say("Where should I click?")
     inspect.assert_not_called()
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_do_not_send_drops_old_review(desk):
+    from awareness.gmail import GmailMailbox
+    box = desk.brain.gmail_mailbox = GmailMailbox()
+    box.pending = ("123456", "d1", "v", "encoded")
+    assert "cancelled" in await desk.say("Don't send it")
+    assert box.pending is None
+    assert "does not match" in await desk.say("Send draft 123456")
     desk.execute.assert_not_called()
 
 
@@ -111,6 +136,24 @@ async def test_natural_apps_and_number(desk):
     await desk.say("Clear conversation")
     assert "Which number" in await desk.say("Put that number in Notepad")
     assert desk.execute.call_count == 5
+
+
+@pytest.mark.asyncio
+async def test_mixed_app_aliases_and_numeric_followup(desk):
+    result = await desk.say("Open Calculator and also Calc and Notepad and then tell me what 18% of 750 is")
+    assert "135" in result
+    assert [c.args[0].parameters["app_name"] for c in desk.execute.call_args_list] == ["calculator", "notepad"]
+    await desk.say("Put that number in Notepad")
+    assert desk.execute.call_args.args[0].parameters == {"text": "135"}
+
+
+@pytest.mark.asyncio
+async def test_unverified_folder_skips_mail(desk):
+    desk.execute.return_value = ActionResult(True, "Unconfirmed", {"verified": False})
+    desk.brain.respond_to_mail = AsyncMock()
+    await desk.say("create a folder named Demo on desktop and then send a mail to my friend")
+    assert desk.execute.call_args.args[0].action_type == "folder_create"
+    desk.brain.respond_to_mail.assert_not_awaited()
 
 
 @pytest.mark.asyncio

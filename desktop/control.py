@@ -1,12 +1,22 @@
 """Cooperative cancellation: stop future work, drain already-started OS calls."""
 import asyncio
 import threading
+from uuid import uuid4
 
 
 class RunControl:
     def __init__(self, cancelled=None):
         self.cancelled = cancelled if cancelled is not None else threading.Event()
         self._lock = threading.Lock()
+        self.screen_window = None
+        self.guide_id = uuid4().hex
+        self.guide_shown = threading.Event()
+        self.assist_result = None
+        self.request_access = None
+        self.reviewed = None
+        self.chat_only = False
+        self.coding_workspace = ""
+        self.from_microphone = False
 
     def cancel(self):
         with self._lock:

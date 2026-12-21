@@ -303,9 +303,16 @@ the file untouched.
 
 In **Preferences → Saved memories**, choose **Review saved memories**.
 Select a fact or preference, edit its value and save, or choose Delete
-and confirm. Use Hide to clear the panel. “Forget my …” requires the exact
-saved key. These controls use the existing memory file. Close other ZENO
-sessions before editing so an older session cannot overwrite your changes.
+and confirm. Use Hide to clear the panel. Recall and “Forget my …” use the
+exact saved key. If another session changed the entry, reopen the list
+before editing. Restart other sessions after deleting private information
+because they can still have a cached copy.
+
+The updated source coordinates writes using a small `.lock` file beside
+the memory file and another beside `app-access.json`. The same rule applies
+to a custom `MEMORY_FILE`. Keep the parent folders writable. Leave these
+files in place while ZENO is running. Close older versions before upgrading
+because they do not use the locks. Existing profiles need no migration.
 
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
@@ -1154,8 +1161,10 @@ ZENO saves the draft to Gmail and displays the recipient, subject and body.
 To send, say `send draft` followed by the six-digit code in that preview.
 In the desktop app you can also click **Send reviewed draft** under the preview
 after speech playback finishes. Dictating just a number brings back the preview.
-The code is specific to the current draft and session. `Cancel send` clears
-the pending confirmation and leaves the draft in Gmail.
+The code is specific to the current draft and session. Before sending,
+say `Cancel send` or `Don't send it` to clear the pending confirmation.
+The draft stays in Gmail. If you interrupted a save, check Gmail Drafts
+before trying again.
 See [Gmail details](awareness.md#direct-gmail-inbox-connection).
 
 For a multi-turn message, start with `send a mail to my friend`, supply the address

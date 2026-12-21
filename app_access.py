@@ -1,7 +1,7 @@
 """Local user's feature choices. Only the native dashboard can change them."""
 from contextlib import contextmanager
 from contextvars import ContextVar
-from threading import RLock
+from user_paths import profile_update
 import json
 import os
 import tempfile
@@ -79,7 +79,6 @@ def choices():
 
 
 _once = ContextVar("desktop_step", default=frozenset())
-_lock = RLock()
 
 
 @contextmanager
@@ -105,14 +104,14 @@ def denial(key):
 def set_choice(key, enabled):
     if key not in LABELS or type(enabled) is not bool:
         raise ValueError("Unknown access setting.")
-    with _lock:
+    with profile_update(config.DATA_DIR / "app-access.json"):
         data = choices()
         data[key] = enabled
         _save(data)
 
 
 def enable_unset(groups):
-    with _lock:
+    with profile_update(config.DATA_DIR / "app-access.json"):
         data = choices()
         if any(key not in LABELS or data.get(key) is False for key in groups):
             raise ValueError("Permission changed.")

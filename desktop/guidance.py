@@ -112,17 +112,14 @@ async def point(window, label, control, emit):
         return "Keep the target app focused and use the voice shortcut. You can also paste text in Assist."
     stopped, finished = Event(), Event()
     deadline = time.monotonic()+8
-    shown = False
 
     def active():
         return (not stopped.is_set() and not control.cancelled.is_set() and time.monotonic() < deadline
                 and foreground() == window and not ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8000)
 
     def update(bounds):
-        nonlocal shown
         if active():
-            shown = True
-            emit("guide", json.dumps([window, bounds, time.monotonic()]))
+            emit("guide", control.guide_id + ":" + json.dumps([window, bounds, time.monotonic()]))
 
     def worker():
         if not _inspection.acquire(blocking=False):
@@ -151,7 +148,7 @@ async def point(window, label, control, emit):
         control.check()
     finally:
         stopped.set()
-        emit("guide", "")
-    if shown:
+        emit("guide", control.guide_id + ":")
+    if control.guide_shown.is_set():
         return "Guidance ended. Nothing was clicked."
     return "I couldn't verify one visible control. Open the relevant menu or paste the labels in Assist."
