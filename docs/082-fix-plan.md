@@ -21,6 +21,10 @@ scales and live accounts remain manual checks.
 
 ## Maintenance checks
 
+[Windows CI](https://github.com/parthjaina2107/ZENO/actions/runs/50803693401)
+and the local suite passed all 845 tests. The installer job verified the
+source payload, upgrades and uninstall on build `0846469` from `85a1ebd`.
+
 The follow-up on Windows cleared the 241 remaining Pyright diagnostics
 and three Ruff ASYNC109 findings. Pyright 1.1.414 checked 109 non-test
 Python files with Python 3.11. Ruff 0.17.6 checked all 157 tracked Python
