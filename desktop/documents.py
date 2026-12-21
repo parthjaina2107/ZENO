@@ -48,7 +48,8 @@ def parse_lookup(text, source):
     if isinstance(source, Choices):
         choice = re.fullmatch(r"(?:(?:use|choose) )?(?:number )?([1-5]|one|two|three|four|five)", text)
         if choice:
-            index = int(choice[1]) if choice[1].isdigit() else "one two three four five".split().index(choice[1]) + 1
+            words: list[str] = list("one two three four five".split())
+            index = int(choice[1]) if choice[1].isdigit() else words.index(choice[1]) + 1
             if index <= len(source.files):
                 return Lookup(selection=(source.root, *source.files[index-1]))
         source = None
@@ -156,9 +157,10 @@ def lookup_document(request, control, awareness):
         if request.reminder:
             return save_reminder(request.source, control, awareness), None
         if request.selection:
-            return selected_invoice(*request.selection, control)
+            folder, selected, info = request.selection
+            return selected_invoice(folder, selected, info, control)
         ok, root, _ = FileOps()._resolve_and_validate_path(request.folder)
-        if not ok:
+        if not ok or root is None:
             raise PermissionError
         result = search(root, request.query, active=lambda: not control.cancelled.is_set())
         control.check()

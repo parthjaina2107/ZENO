@@ -4,6 +4,7 @@ import json
 import re
 import sqlite3
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import app_access
 import psutil
@@ -78,6 +79,9 @@ class DashboardPage(QWebEnginePage):
         # The bridge belongs only to bundled UI, never an external page.
         return url.scheme() in {'data', 'about'}
 
+if TYPE_CHECKING:
+    from .controller import DesktopController
+
 
 class DashboardBridge(QObject):
     task_changed = Signal()
@@ -93,7 +97,7 @@ class DashboardBridge(QObject):
         super().__init__(island)
         self.island = island
         self.connected = False
-        self.controller = None
+        self.controller: "DesktopController | None" = None
         from .today import TodayWorker
         self.today_worker = TodayWorker(self)
         self.today_worker.finished.connect(self.today_result)

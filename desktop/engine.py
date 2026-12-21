@@ -55,8 +55,8 @@ class DesktopEngine:
             self.brain.pending_folder_location = None
             self.brain.selected_task = None
             self.brain.awaiting_clarification = False
-            if getattr(self.brain, "gmail_mailbox", None):
-                self.brain.gmail_mailbox.composing = None
+            if mailbox := getattr(self.brain, "gmail_mailbox", None):
+                mailbox.composing = None
 
         if mode == "command":
             from .guidance import point, target_label
@@ -144,7 +144,7 @@ class DesktopEngine:
         if (intent or personal or workflow or DRAFT.fullmatch(routing_text) or conversation_text(routing_text) is not None or social_opening(routing_text)
                 or mail_request(routing_text) is not None or folder_request(routing_text)
                 or is_direct_command(routing_text) or ScreenVision.is_vision_query(routing_text)
-                or (getattr(self.brain, 'gmail_mailbox', None) and self.brain.gmail_mailbox.composing)
+                or getattr(getattr(self.brain, 'gmail_mailbox', None), 'composing', None)
                 or routing_text.strip().lower().rstrip('.!?') in CLEAR_REQUESTS
                 or routing_text.lower().startswith(('conversation style ', 'assistant profile '))
                 or routing_text.lower().rstrip('.!?') in CAPABILITY_REQUESTS):
@@ -156,6 +156,8 @@ class DesktopEngine:
             if coding.question:
                 return coding.question
             try:
+                if self.brain.planner.executor is None:
+                    return "Coding workspace is unavailable."
                 runner = CodingRunner(self.permissions, self.brain.planner.executor.file)
                 reply = await runner.run(coding, approve, emit, control)
                 if runner.needs_clarification:
@@ -174,9 +176,10 @@ class DesktopEngine:
             options = {"task_control": control} if personal else {}
             response = await control.wait(self.brain.think(text, **options))
         control.check()
-        if getattr(response, 'data', None) and response.data.get('service_error'):
+        response_data = getattr(response, 'data', None) or {}
+        if response_data.get('service_error'):
             self.reasoning_unavailable = True
-            emit('service_error', response.data['service_error'])
+            emit('service_error', response_data['service_error'])
         if response.kind == "task":
             async def progress(message):
                 control.check()
@@ -200,10 +203,10 @@ class DesktopEngine:
             from .access import prepare
             def condition_met():
                 import app_access
-                if not app_access.allowed("files"):
+                if self.brain.planner.executor is None or not app_access.allowed("files"):
                     return False
                 ok, path, _ = self.brain.planner.executor.file._resolve_and_validate_path(intent.condition)
-                return ok and path.is_file()
+                return ok and path is not None and path.is_file()
 
             if intent and intent.condition and not await control.call(condition_met):
                 return "File missing or outside Files and folders access. Nothing opened."
@@ -236,7 +239,7 @@ class DesktopEngine:
                 records.append(action_record(action, result))
                 if not result.success and result.error == "ACCESS_DISABLED" and action.action_type == "open_app":
                     import app_access
-                    feature = app_access.action_feature(action)
+                    feature = app_access.action_feature(action) or "other_apps"
                     if permit and intent and not intent.value and not intent.condition:
                         self.dialogue.remember(remaining=intent.apps[len(records)-1:])
                         self.report_step(emit, describe_action(action), result.message, False)
@@ -280,9 +283,9 @@ class DesktopEngine:
                 mail_reply = await control.wait(self.brain.respond_to_mail(following))
                 reply += '\n' + mail_reply
                 mailbox = self.brain.gmail_mailbox
-                status = "draft saved" if mailbox.pending else "needs input" if mailbox.composing else "unconfirmed"
+                status = "draft saved" if mailbox and mailbox.pending else "needs input" if mailbox and mailbox.composing else "unconfirmed"
                 self.report_step(emit, "Prepare email", mail_reply, True, status=status,
-                                 recovery=response.data.get("following_mail_text") if status == "unconfirmed" else None)
+                                 recovery=response_data.get("following_mail_text") if status == "unconfirmed" else None)
                 emit("outcome", status)
         control.check()
         mailbox = getattr(self.brain, 'gmail_mailbox', None)
@@ -356,6 +359,8 @@ class DesktopEngine:
                 note = " Recording reached the time limit." if truncated else (
                     " Uncertain transcription." if self.listener.last_uncertain else "")
                 return f'Microphone test heard “{text}”.{note}'
+        if text is None:
+            return "No request received."
         # Bind the mode selected at microphone activation, including on uncertain drafts.
         if getattr(control, 'chat_only', False):
             text = 'Chat: ' + text

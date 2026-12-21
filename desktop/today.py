@@ -31,7 +31,7 @@ def request(data):
                     raise ValueError("This time does not exist on your PC. Choose another time.")
                 values["when"] = local.timestamp()
             if op == "add":
-                item = tasks.add(**values)
+                item = tasks.add(data["title"], data.get("due") or None, data.get("step", ""))
             else:
                 if type(data["id"]) is not int or type(data["revision"]) is not int:
                     raise ValueError("Refresh Today before changing this task.")

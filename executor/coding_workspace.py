@@ -302,10 +302,11 @@ class ProcessTree:
             win32job.TerminateJobObject(self.job, 1)
         elif self.process.poll() is None:
             kill_group = getattr(os, "killpg", None)
-            if kill_group is None:
+            kill_signal = getattr(signal, "SIGKILL", None)
+            if kill_group is None or kill_signal is None:
                 self.process.kill()
             else:
-                kill_group(self.process.pid, getattr(signal, "SIGKILL"))
+                kill_group(self.process.pid, kill_signal)
         self.process.wait(timeout=5)
 
     def close(self):

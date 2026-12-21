@@ -30,6 +30,12 @@ class ActivityOverlay(QWidget):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                          | Qt.WindowType.WindowStaysOnTopHint
                          | Qt.WindowType.WindowDoesNotAcceptFocus)
+        self.reusable = ""
+        self.shortcut_offer: str | None = None
+        self.show_today = False
+        self.show_activity = False
+        self.recent_events: list[dict] = []
+        self.cleanup_choices: list | None = None
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAccessibleName("ZENO desktop island")
@@ -238,6 +244,8 @@ class ActivityOverlay(QWidget):
         self._layout_contents()
         self.position_at_top()
         app = QApplication.instance()
+        if not isinstance(app, QApplication):
+            raise RuntimeError("The island requires a QApplication.")
         app.primaryScreenChanged.connect(self.position_at_top)
         app.screenAdded.connect(self._watch_screen)
         for screen in app.screens():
@@ -298,7 +306,9 @@ class ActivityOverlay(QWidget):
     def expand(self):
         self.finish_intro()
         self.dismiss.stop()
-        self.body.layout().activate()
+        layout = self.body.layout()
+        if layout is not None:
+            layout.activate()
         self.body.setMinimumHeight(self.body.minimumSizeHint().height())
         target_height = max(400, 94 + self.body.minimumHeight())
         target = (348, 151) if self.showing_music() else (480, target_height)
@@ -485,7 +495,7 @@ class ActivityOverlay(QWidget):
         self.bars.orb_direction = direction
         if not self.reduced_motion:
             self._phase += 0.018
-        self.bars.pointer = self.bars.mapFrom(self, self._pointer.toPoint())
+        self.bars.pointer = QPointF(self.bars.mapFrom(self, self._pointer.toPoint()))
         self.bars.presence = self._glow if not self.reduced_motion else 0
         self.bars.spotlight_hue = self._spotlight_hue
         self.bars.reduced_motion = self.reduced_motion

@@ -7,6 +7,7 @@ import re
 import sys
 import time
 from threading import Event, Lock, Thread
+from typing import Protocol, cast
 
 import app_access
 
@@ -59,16 +60,23 @@ def inspect_control(window, label):
     return match if foreground() == window else None
 
 
+
+class _Automation(Protocol):
+    def CreatePropertyConditionEx(self, prop: int, value: str, flags: int) -> object: ...
+    def CreateOrCondition(self, left: object, right: object) -> object: ...
+
+
 def named_control(window, label):
     from pywinauto.uia_defines import IUIA
     from pywinauto.uia_element_info import UIAElementInfo
     root = UIAElementInfo(window[0])
     ui = IUIA()
+    automation = cast(_Automation, ui.iuia)
     # UIA NameProperty and IgnoreCase. Filter in the provider, not by reading every label.
-    condition = ui.iuia.CreatePropertyConditionEx(30005, label, 1)
+    condition = automation.CreatePropertyConditionEx(30005, label, 1)
     for suffix in ("...", "…"):
-        other = ui.iuia.CreatePropertyConditionEx(30005, label + suffix, 1)
-        condition = ui.iuia.CreateOrCondition(condition, other)
+        other = automation.CreatePropertyConditionEx(30005, label + suffix, 1)
+        condition = automation.CreateOrCondition(condition, other)
     elements = root.element.FindAll(ui.tree_scope["descendants"], condition)
     return unique_control(window, elements, UIAElementInfo)
 

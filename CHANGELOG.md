@@ -2,6 +2,9 @@
 
 ## 0.8.2 maintenance preview
 
+- Ignore stale media commands and unavailable selections when a desktop
+  session changes. Reviewed setup. Existing desktop controls still apply.
+
 - Report unavailable system tools and missing destinations before acting.
   Reviewed setup. The desktop dependencies and permissions are unchanged.
 

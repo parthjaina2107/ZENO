@@ -5,6 +5,7 @@ import logging
 import threading
 import time
 import uuid
+from collections.abc import Callable
 
 from PySide6.QtCore import QObject, Signal, Slot
 
@@ -22,14 +23,14 @@ class DesktopController(QObject):
     def __init__(self, settings, engine_factory=DesktopEngine):
         super().__init__()
         self.settings = settings
-        self.engine_factory = engine_factory
+        self.engine_factory: Callable[[], DesktopEngine] = engine_factory
         self.engine = None
         self.control = None
         self.busy = False
         self.pending_id = None
         self.answer = None
         self.pending_moves = None
-        self.screen_window = None
+        self.screen_window: tuple[int, ...] | None = None
         self.selected_moves = None
         self.answer_lock = threading.Lock()
         self.finished.connect(self._finished)
@@ -52,7 +53,7 @@ class DesktopController(QObject):
                          daemon=True, name="Zeno-Desktop-Request").start()
 
     def stop(self):
-        if self.busy:
+        if self.busy and self.control is not None:
             self.control.cancel()
             if self.engine:
                 self.engine.speaker.interrupt()
@@ -61,7 +62,7 @@ class DesktopController(QObject):
 
     def answer_approval(self, request_id, approved, selected=None):
         with self.answer_lock:
-            if request_id == self.pending_id and self.answer is None and not self.control.cancelled.is_set():
+            if self.control is not None and request_id == self.pending_id and self.answer is None and not self.control.cancelled.is_set():
                 if selected is not None:
                     if (not self.pending_moves or not isinstance(selected, list) or not selected
                             or any(type(i) is not int or not 0 <= i < len(self.pending_moves) for i in selected)):
@@ -82,6 +83,8 @@ class DesktopController(QObject):
             self.approval.emit(request_id, prompt)
             deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
+                if self.control is None:
+                    return "cancel"
                 self.control.check()
                 with self.answer_lock:
                     answer = self.answer
@@ -123,6 +126,8 @@ class DesktopController(QObject):
                     return False
                 if self.selected_moves is not None:
                     from brain.planner import compute_action_id
+                    if self.pending_moves is None:
+                        return False
                     action.parameters["moves"] = [m for i, m in enumerate(self.pending_moves) if i in self.selected_moves]
                     action.action_id = compute_action_id(action.action_type, action.parameters)
                     action.description = "Move selected files: " + ", ".join(m["source"] for m in action.parameters["moves"])
@@ -134,7 +139,8 @@ class DesktopController(QObject):
                 self.pending_id, self.answer = None, None
                 self.pending_moves = self.selected_moves = None
             self.approval.emit("", "")
-            self.engine.permissions.log_decision(action, approved, source="desktop")
+            if self.engine is not None:
+                self.engine.permissions.log_decision(action, approved, source="desktop")
 
     def _work(self, text, control, settings):
         stage, began = "Preparing", time.monotonic()
@@ -150,9 +156,10 @@ class DesktopController(QObject):
         try:
             if self.engine is None:
                 self.engine = self.engine_factory()
+            engine = self.engine
             control.check()
             async def run():
-                return await self.engine.run(text, control, lambda action: self._approve(action, control), emit, settings)
+                return await engine.run(text, control, lambda action: self._approve(action, control), emit, settings)
             # asyncio.run drains worker calls before the UI allows another request.
             reply = asyncio.run(run())
             control.check()

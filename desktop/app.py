@@ -2,6 +2,7 @@
 import sys
 import logging
 import time
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject, Qt, QLockFile, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
@@ -73,10 +74,14 @@ def app_icon():
     painter.end()
     return QIcon(pixmap)
 
+if TYPE_CHECKING:
+    from awareness.service import AwarenessService
+
 
 class DesktopApplication(QObject):
     def __init__(self, application, settings, settings_path, controller=None):
         super().__init__()
+        self.proactive: "AwarenessService | None" = None
         self.application, self.settings, self.settings_path = application, settings, settings_path
         self.controller = controller or DesktopController(settings)
         self.overlay = ActivityOverlay()
@@ -165,7 +170,7 @@ class DesktopApplication(QObject):
             if mailbox:
                 mailbox.reply_hint = None
                 mailbox.pending = None
-            if self.controller.busy and not self.controller.control.cancelled.is_set():
+            if self.controller.busy and self.controller.control and not self.controller.control.cancelled.is_set():
                 self.controller.stop()
 
     def toggle(self):
@@ -200,7 +205,7 @@ class DesktopApplication(QObject):
         if kind == "assist_offer":
             control = self.controller.control
             result = getattr(control, "assist_result", None)
-            if result and not control.cancelled.is_set():
+            if control and result and not control.cancelled.is_set():
                 control.assist_result = None
                 self.open_dashboard()
                 if self.dashboard:
@@ -335,8 +340,8 @@ class DesktopApplication(QObject):
             try:
                 for index in range(audio.get_device_count()):
                     info = audio.get_device_info_by_index(index)
-                    if info.get('maxInputChannels', 0) > 0:
-                        devices.append({'id': index, 'name': info['name'] + ' - ' + str(index)})
+                    if int(info.get("maxInputChannels", 0)) > 0:
+                        devices.append({'id': index, 'name': str(info['name']) + ' - ' + str(index)})
             finally:
                 audio.terminate()
         except Exception:
@@ -405,6 +410,8 @@ class DesktopApplication(QObject):
     def show_proactive_update(self):
         if self.closing or self.controller.busy or self.capturing_shortcut:
             return
+        if self.proactive is None:
+            return
         message = self.proactive.next_announcement(desktop=True)
         if message:
             self.on_event('reply', message)
@@ -426,7 +433,7 @@ class DesktopApplication(QObject):
         self.overlay.close()
         if self.controller.engine:
             self.controller.engine.close()
-        elif getattr(self, 'proactive', None):
+        elif self.proactive:
             self.proactive.stop()
         self.tray.hide()
         if self.dashboard:
@@ -466,7 +473,13 @@ def run_desktop(*, listen=False):
     media = MediaMonitor(desktop)
     media.changed.connect(desktop.overlay.set_playback)
     player = desktop.overlay.player
-    player.command.connect(lambda action: media.commands.put((player.playback[-1], action)))
+
+    def media_command(action):
+        playback = player.playback
+        if playback:
+            media.commands.put((playback[-1], action))
+
+    player.command.connect(media_command)
     media.worker.start()
     from executor.desktop_data import setting
     first_run = not setting('setup_seen', False)

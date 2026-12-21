@@ -60,7 +60,7 @@ def dimensions(t):
             mix(50 * settle(t, 0, 310) + 28 * unfurl, 35, dock))
 
 
-def color(rgb, alpha=1):
+def color(rgb, alpha: float = 1):
     c = QColor(rgb)
     c.setAlphaF(cl(alpha))
     return c

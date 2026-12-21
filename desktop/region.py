@@ -8,17 +8,17 @@ class RegionPicker(QWidget):
     picked = Signal(QRect)
 
     def __init__(self, screen):
-        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
-        self.setAttribute(Qt.WA_TranslucentBackground)
+        super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setGeometry(screen.geometry())
-        self.setCursor(Qt.CrossCursor)
+        self.setCursor(Qt.CursorShape.CrossCursor)
         self.origin = None
         self.area = QRect()
 
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor(14, 11, 35, 95))
-        painter.setPen(Qt.white)
+        painter.setPen(Qt.GlobalColor.white)
         painter.drawText(24, 38, "ZENO   ·   Drag over text to capture   ·   Esc to cancel")
         if self.area.isValid():
             painter.fillRect(self.area, QColor(180, 155, 255, 80))
@@ -26,7 +26,7 @@ class RegionPicker(QWidget):
         painter.end()
 
     def mousePressEvent(self, event):
-        if event.button() == Qt.LeftButton:
+        if event.button() == Qt.MouseButton.LeftButton:
             self.origin = event.position().toPoint()
 
     def mouseMoveEvent(self, event):
@@ -36,10 +36,10 @@ class RegionPicker(QWidget):
 
     def mouseReleaseEvent(self, event):
         self.mouseMoveEvent(event)
-        self.picked.emit(self.area if event.button() == Qt.LeftButton else QRect())
+        self.picked.emit(self.area if event.button() == Qt.MouseButton.LeftButton else QRect())
 
     def keyPressEvent(self, event):
-        if event.key() == Qt.Key_Escape:
+        if event.key() == Qt.Key.Key_Escape:
             self.picked.emit(QRect())
 
     def closeEvent(self, event):

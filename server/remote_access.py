@@ -6,9 +6,8 @@ import time
 import threading
 from ctypes import wintypes
 from contextlib import contextmanager
-
-
 from typing import Protocol, cast
+
 
 
 class _WindowFields(Protocol):

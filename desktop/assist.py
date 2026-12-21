@@ -35,9 +35,9 @@ class Assist(QObject):
         self.expires = 0
         self.pending = None
         self.image = None
-        if getattr(self, "picker", None):
-            self.picker.hide()
-            self.picker.deleteLater()
+        if picker := getattr(self, "picker", None):
+            picker.hide()
+            picker.deleteLater()
             self.picker = None
 
     def offer(self, result):

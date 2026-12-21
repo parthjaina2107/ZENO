@@ -65,7 +65,7 @@ def paint_liquid_surface(p, rect, radius, hover=0.0, primary=False, quiet=False)
     p.restore()
 
 
-def paint_spotlight(p, rect, radius, pointer, presence, hue=220):
+def paint_spotlight(p, rect, radius, pointer, presence, hue: float = 220):
     """Native GlowCard: local radial wash, colored rim bloom and white hot edge.
 
     The parent maps one pointer into each card, avoiding listeners or extra
@@ -309,7 +309,7 @@ def dashboard_hue(seconds):
     return round(start + delta * mix * mix * (3 - 2 * mix)) % 360
 
 
-def paint_voice_orb(painter, center, radius, phase=0, intensity=0, hue=266, direction=None):
+def paint_voice_orb(painter, center, radius, phase: float = 0, intensity: float = 0, hue=266, direction=None):
     """Small vector aurora, rendered locally at the widget's actual scale."""
     if direction is None:
         direction = QPointF()
