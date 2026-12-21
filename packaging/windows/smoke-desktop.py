@@ -20,6 +20,9 @@ def open_workspace(host, *args):
         else:
             QTimer.singleShot(100, check)
     QTimer.singleShot(100, check)
-    QTimer.singleShot(30000, QApplication.instance().quit)
-DesktopApplication.__init__ = open_workspace
-assert run_desktop() == 0 and ready
+    app = QApplication.instance()
+    assert app is not None
+    QTimer.singleShot(30000, app.quit)
+from unittest.mock import patch
+with patch.object(DesktopApplication, "__init__", open_workspace):
+    assert run_desktop() == 0 and ready

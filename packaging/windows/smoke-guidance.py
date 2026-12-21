@@ -21,6 +21,7 @@ gui.PumpMessages()
 """
 with subprocess.Popen([sys.executable, "-c", fixture], stdout=subprocess.PIPE, text=True) as child:
     try:
+        assert child.stdout is not None
         hwnd, button = map(int, child.stdout.readline().split())
         window = (hwnd, child.pid, 0, *win32gui.GetWindowRect(hwnd))
         target = named_control(window, "export")

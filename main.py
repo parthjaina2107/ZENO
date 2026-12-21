@@ -18,8 +18,9 @@ import uvicorn
 # Ensure UTF-8 output on Windows consoles
 if sys.platform == "win32":
     try:
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+        for stream in (sys.stdout, sys.stderr):
+            if callable(reconfigure := getattr(stream, "reconfigure", None)):
+                reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
 
@@ -72,6 +73,7 @@ logger = logging.getLogger("VoiceAgent.Main")
 
 class VoiceAgentApp:
     def __init__(self, mode: str = "local", port: int = config.SERVER_PORT):
+        self.text_mode = False
         self.mode = mode
         self.port = port
         self.running = False
@@ -145,7 +147,7 @@ class VoiceAgentApp:
         if tunnel_url:
             origins.add(tunnel_url)
         grant = RemoteGrant(self.remote_scope, origins)
-        server_module.remote_grant = grant
+        server_module.set_remote_grant(grant)
         print(f"Browser workspace: {local_url}")
         if tunnel_url:
             print(f"Phone workspace: {tunnel_url}")
@@ -209,8 +211,8 @@ class VoiceAgentApp:
                 brain_resp.message, self.approve_local_task, progress, control=control)
             print(report.summary())
             print(f"Task report: {report.report_path}")
-            if getattr(self, 'awareness', None):
-                self.awareness.record_task(report)
+            if awareness := getattr(self, 'awareness', None):
+                awareness.record_task(report)
             self.speaker.speak(await outcome_reply(self.brain, user_text, report.steps, report.status, report.message))
             return
 
@@ -349,8 +351,8 @@ class VoiceAgentApp:
                     text = await loop.run_in_executor(None, input, "ZENO > ")
                 else:
                     await self.wait_for_reply()
-                    if getattr(self, 'awareness', None):
-                        update = self.awareness.next_announcement()
+                    if awareness := getattr(self, 'awareness', None):
+                        update = awareness.next_announcement()
                         if update:
                             print('[Briefing] ' + update)
                             self.speaker.speak(update)
@@ -444,7 +446,7 @@ class VoiceAgentApp:
             print("\n🚀 Server-only mode running. Access via web UI.")
             print("   Press Ctrl+C to stop.")
             try:
-                while self.running and self.server_thread.is_alive():
+                while self.running and self.server_thread and self.server_thread.is_alive():
                     import time
                     if self.awareness:
                         update = self.awareness.next_announcement()

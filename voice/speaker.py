@@ -80,7 +80,8 @@ class VoiceSpeaker:
                 pyttsx_engine = pyttsx3.init()
                 pyttsx_engine.setProperty("rate", 155)
                 pyttsx_engine.setProperty("volume", self.volume / 100)
-                for voice in pyttsx_engine.getProperty("voices"):
+                voices = pyttsx_engine.getProperty("voices")
+                for voice in voices if isinstance(voices, (list, tuple)) else ():
                     if config.TTS_LOCAL_VOICE.lower() in voice.name.lower():
                         pyttsx_engine.setProperty("voice", voice.id)
                         break

@@ -181,7 +181,7 @@ def structure(text):
                       r"names|examples|options|games|tips|ways|reasons|steps|activities)\b", text, re.I)
     if count:
         number = count[1].lower()
-        words: list[str] = "one two three four five six seven eight nine ten".split()
+        words: list[str] = list("one two three four five six seven eight nine ten".split())
         n = int(number) if number.isdigit() else words.index(number) + 1
         return [f"item_{i+1}" for i in range(n)], (
             f"Give exactly {n} distinct entries, one per field, without numbering. "

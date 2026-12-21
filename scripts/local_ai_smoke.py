@@ -32,8 +32,11 @@ async def main():
     from brain.task_runner import TaskRunner
     from brain.planner import validate_action_params
     decision = await TaskRunner(brain, None).decide('Check the battery percentage.', [])
-    params, error = validate_action_params(decision.get('action'), decision.get('parameters'))
-    if decision.get('action') != 'system_info' or error or params.get('type') != 'battery':
+    action, arguments = decision.get("action"), decision.get("parameters")
+    if not isinstance(action, str) or not isinstance(arguments, dict):
+        raise RuntimeError("Invalid synthetic action or parameters")
+    params, error = validate_action_params(action, arguments)
+    if decision.get('action') != 'system_info' or error or params is None or params.get('type') != 'battery':
         raise RuntimeError('Synthetic battery request did not produce the expected validated plan')
     print('Task planning: valid system_info/battery action (not executed).')
     print('Passed: local text, structured routing and planning; no actions executed.')

@@ -65,6 +65,8 @@ class TunnelManager:
         if self._tunnel:
             try:
                 from pyngrok import ngrok
+                if not self._tunnel.public_url:
+                    raise ValueError("Missing tunnel URL")
                 ngrok.disconnect(self._tunnel.public_url)
                 logger.info("Ngrok tunnel closed.")
             except Exception as e:
