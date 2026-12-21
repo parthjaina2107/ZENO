@@ -2,6 +2,9 @@
 
 ## Unreleased source changes
 
+- Coding approvals now cover the complete ordered file list and contents.
+  Reviewed setup. The existing coding service and approval controls are unchanged.
+
 - Cancel a pending Gmail send with “Don't send it”. Interrupted reviews
   invalidate the old confirmation. Folder and email requests wait for
   verified folder creation before starting the email step.

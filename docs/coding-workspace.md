@@ -106,3 +106,8 @@ External coding execution defaults to disabled. `CODING_ALLOW_EXTERNAL=true` in
 This service has separate account/billing terms; it is not included in ZENO's
 free-tier Gemini/local model routing. Leave it false for a local-only setup.
 Restart ZENO after changing it.
+
+
+Approval covers the ordered list of paths and file contents in that proposal.
+If the list, original files or proposed contents change before saving, review
+a fresh proposal. No files from the changed batch should be applied.

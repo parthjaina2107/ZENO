@@ -196,11 +196,18 @@ def validate_plan(root, plan, originals):
     return result
 
 
-def apply_plan(root, plan, originals, directory):
+def review_signature(manifest):
+    return tuple((item['path'], item['before_sha256'], item['after_sha256']) for item in manifest)
+
+
+def apply_plan(root, plan, originals, directory, approved):
+    plan = plan.model_copy(deep=True)
     manifest = validate_plan(root, plan, originals)  # Recheck after approval, before any write.
+    if review_signature(manifest) != approved or len(plan.files) != len(manifest):
+        raise ValueError("The proposal changed after review. Review the new proposal before applying.")
     written = []
     try:
-        for change, entry in zip(plan.files, manifest):
+        for change, entry in zip(plan.files, manifest, strict=True):
             path = target_path(root, entry['path'])
             before = originals.get(entry['path'])
             if (path.read_bytes() if path.exists() else None) != before:
@@ -448,6 +455,7 @@ class CodingRunner:
                 self.needs_clarification = plan.status == 'clarify'
                 return plan.question or plan.summary
             manifest = await control.call(validate_plan, root, plan, originals)
+            approved = review_signature(manifest)
             report['files'] = manifest
             emit('detail', plan.summary)
             change_action = PlannedAction('coding_apply', {'workspace': str(root), 'files': manifest,
@@ -462,7 +470,7 @@ class CodingRunner:
             for feature in ("coding", "files"):
                 if not app_access.allowed(feature):
                     raise ValueError(app_access.denial(feature))
-            await control.call(apply_plan, root, plan, originals, run_dir)
+            await control.call(apply_plan, root, plan, originals, run_dir, approved)
             self.permissions.log_result(change_action, ActionResult(success=True,
                                         message=f'Saved and read-back verified {len(manifest)} files.'), source='desktop')
             report['status'] = 'saved'
