@@ -92,8 +92,8 @@ The desktop memory reviewer reads saved facts and preferences on request.
 Deleting an entry removes it from the active saved profile. Earlier messages,
 logs, backups and provider copies are unaffected. Clear the conversation
 separately to remove recent in-session context. The memory writer no longer
-logs fact keys or values when saving them. Other running sessions can
-retain a cached copy until refreshed or restarted.
+logs fact keys or values when saving them. Updated sessions reload saved facts and preferences on demand.
+Older builds may keep cached copies until restarted.
 
 Updated source builds coordinate profile writes using `app-access.json.lock`
 and a file named after the memory file with `.lock` appended. These adjacent

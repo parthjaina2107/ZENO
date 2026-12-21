@@ -256,7 +256,7 @@ def social_opening(text):
 
 
 def instructions(memory, chat_only=False, examples=True):
-    prefs = getattr(memory, 'long_term_data', {}).get('user_preferences', {})
+    prefs = memory.saved_values('user_preferences') if hasattr(memory, 'saved_values') else {}
     style = prefs.get('conversation_style', 'balanced') if isinstance(prefs, dict) else 'balanced'
     if not isinstance(style, str) or style not in STYLES:
         style = 'balanced'

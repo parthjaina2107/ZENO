@@ -305,8 +305,8 @@ In **Preferences → Saved memories**, choose **Review saved memories**.
 Select a fact or preference, edit its value and save, or choose Delete
 and confirm. Use Hide to clear the panel. Recall and “Forget my …” use the
 exact saved key. If another session changed the entry, reopen the list
-before editing. Restart other sessions after deleting private information
-because they can still have a cached copy.
+before editing. Updated sessions refresh saved facts and preferences on each lookup.
+Clear conversation history separately if a past message contains a deleted fact.
 
 The updated source coordinates writes using a small `.lock` file beside
 the memory file and another beside `app-access.json`. The same rule applies

@@ -6,7 +6,7 @@
   invalidate the old confirmation. Folder and email requests wait for
   verified folder creation before starting the email step.
 - Updated saved memories and App access to coordinate writes between
-  sessions. Exact memory lookups avoid unrelated matches. Failed preference
+  sessions. Fresh, exact memory lookups avoid unrelated matches. Failed preference
   saves are reported. Reviewed [setup](docs/setup.md) and documented the
   adjacent lock files. Close older versions first. No migration is required.
 - Stop playback cleanly on exit, discard stale guidance and check that

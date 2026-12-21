@@ -100,3 +100,49 @@ def test_stale_review_and_wrong_partial_recall(tmp_path):
         assert not first.save_fact("language", "English")
     assert first.recall_fact("language") == "Marathi"
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_other_session_forgets_and_changes_preferences(tmp_path):
+    from brain.companion import instructions, context
+    path = tmp_path / "memory.json"
+    owner = ZenoMemory(path)
+    owner.remember_fact("language", "Hindi")
+    owner.save_fact("conversation_style", "gentle", "user_preferences")
+    other = ZenoMemory(path)
+    assert "Hindi" in context(other, "hi")
+    assert owner.forget_fact("language")
+    assert owner.forget_fact("conversation_style", "user_preferences")
+    assert other.recall_fact("language") is None
+    assert "Hindi" not in context(other, "hi")
+    assert "Hindi" not in other.parse_memory_intent("list my memories")["message"]
+    assert "Conversation style: balanced" in instructions(other)
+    owner.remember_fact("language", "English")
+    assert other.recall_fact("language") == "English"
+    path.write_text("broken")
+    assert other.get_all_facts() == {}
+    assert not other.save_fact("new", "value")
+    assert path.read_text() == "broken"
+
+
+def test_shared_profile_in_two_processes(tmp_path):
+    import subprocess
+    import sys
+    program = """
+import sys, dotenv
+dotenv.load_dotenv = lambda *a, **kw: False
+from pathlib import Path
+from config import config
+import app_access
+from brain.memory import ZenoMemory
+config.DATA_DIR = Path(sys.argv[1])
+name = sys.argv[2]
+profile = ZenoMemory(config.DATA_DIR / 'shared.json')
+for i in range(5):
+    assert profile.save_fact(name + str(i), 'yes')
+    app_access.set_choice(name, False)
+"""
+    children = [subprocess.Popen([sys.executable, "-c", program, str(tmp_path), name])
+                for name in ("files", "coding")]
+    assert [child.wait(timeout=30) for child in children] == [0, 0]
+    assert len(ZenoMemory(tmp_path / "shared.json").get_all_facts()) == 10
+    assert json.loads((tmp_path / "app-access.json").read_text()) == {"files": False, "coding": False}

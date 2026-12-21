@@ -188,10 +188,20 @@ class ZenoMemory:
             logger.warning("Could not update saved memory.")
         return False
 
+    def saved_values(self, category):
+        """Read a complete snapshot without changing this session's history."""
+        try:
+            with profile_update(self.storage_path):
+                self._load_long_term_memory()
+                values = self.long_term_data.get(category)
+                return dict(values) if isinstance(values, dict) else {}
+        except OSError:
+            return {}
+
     def recall_fact(self, key: str, category: str = "facts") -> Optional[str]:
         """Retrieve a specific fact by key."""
         k = key.lower().strip().replace(" ", "_")
-        category_data = self.long_term_data.get(category, {})
+        category_data = self.saved_values(category)
         return category_data.get(k)
 
     def forget_fact(self, key: str, category: str = "facts") -> bool:
@@ -213,7 +223,7 @@ class ZenoMemory:
 
     def get_all_facts(self) -> Dict[str, Any]:
         """Return all stored memories."""
-        return self.long_term_data.get("facts", {})
+        return self.saved_values("facts")
 
     def format_memory_for_prompt(self) -> str:
         """Format persistent facts for injecting into LLM system prompt."""
