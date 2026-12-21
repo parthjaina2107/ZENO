@@ -13,7 +13,10 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Dict, Any, List, Optional
+from typing import TYPE_CHECKING, Dict, Any, List, Optional
+if TYPE_CHECKING:
+    from awareness.service import AwarenessService
+
 from config import config
 from .nlu import NLUEngine
 from .planner import ActionPlanner, PlannedAction
@@ -49,7 +52,7 @@ class ZenoBrain:
         self.awaiting_clarification = False
         self.pending_folder_location = None
         self.gmail_mailbox = None
-        self.awareness = None
+        self.awareness: "AwarenessService | None" = None
         self.conversation_unavailable = False
         self._init_chat_client()
 
@@ -86,7 +89,7 @@ class ZenoBrain:
         if reasoning_available(self.client):
             try:
                 rule, fields, schema = answer_format(user_text)
-                options = {"system_instruction": instructions(self.memory, chat_only=True)}
+                options: dict[str, object] = {"system_instruction": instructions(self.memory, chat_only=True)}
                 prompt = context(self.memory, user_text)
                 if rule or direct_question(user_text) or re.match(
                         r"^(?:suggest|recommend|brainstorm|help me (?:decide|think through|choose)|remind me how)\b",
@@ -101,7 +104,7 @@ class ZenoBrain:
                     if rule:
                         options["system_instruction"] += "\n" + rule
                 if fields == ["reply"] and not options.get("answer_only"):
-                    options["system_instruction"] += (
+                    options["system_instruction"] = str(options["system_instruction"]) + (
                         "\nReturn the final user-facing answer in the reply field. "
                         "Do not repeat the request. For suggestions, provide concrete options now. "
                         "When asked how to do something, give the actual steps.")
@@ -261,6 +264,7 @@ class ZenoBrain:
             if following and following[0] in {"collect", "draft", "write"}:
                 first = await self.think(parts[0], agent_mode=agent_mode or tool_text != clean_text)
                 if first.kind == 'action':
+                    first.data = first.data or {}
                     first.data['following_mail'] = following
                     first.data['following_mail_text'] = parts[1]
                 return first
@@ -279,7 +283,7 @@ class ZenoBrain:
             self.awaiting_clarification = False
             reply = await self.respond_to_mail(request)
             return BrainResponse(kind="chat", message=reply, data={"mail_read_only": request[0] in {"read", "search"},
-                                "review_send": request[0] == "review_send" and bool(self.gmail_mailbox.pending)})
+                                "review_send": request[0] == "review_send" and bool(self.gmail_mailbox and self.gmail_mailbox.pending)})
 
         from .everyday import answer
         if re.fullmatch(r"(?:open|launch) (?:the )?(?:calculate|calculation|calculater)", lowered):
@@ -404,7 +408,7 @@ class ZenoBrain:
             from .answers import direct_question, local_answer
             reply = local_answer(clean_text)
             if reply or direct_question(clean_text):
-                info = {"conversation_only": True}
+                info: dict[str, str | bool] = {"conversation_only": True}
                 if not reply:
                     reply = await self._generate_conversational_reply(clean_text)
                     if self.conversation_unavailable:

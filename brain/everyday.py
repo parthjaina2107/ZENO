@@ -89,7 +89,7 @@ def expression(text):
     def visit(node):
         if isinstance(node, ast.Constant):
             token = ast.get_source_segment(text, node)
-            if re.fullmatch(NUMBER, token):
+            if token and re.fullmatch(NUMBER, token):
                 return Decimal(token)
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
             return (-1 if isinstance(node.op, ast.USub) else 1) * visit(node.operand)

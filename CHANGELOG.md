@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2 maintenance preview
+
+- Remote approval deadlines now include delivery time. Invalid inputs and
+  incomplete responses stop earlier. Setup and pairing settings are unchanged.
+  Reviewed the setup guide. No new packages or migration are required.
+
 ## 0.8.2 preview refresh
 
 - Rebuilt the unsigned [Windows preview](docs/preview-082-verification.md) from `c58b068`.

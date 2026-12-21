@@ -72,7 +72,7 @@ def mail_request(text):
     start = COMPOSE_START.match(original)
     if start:
         address, details = mail_fields(original[start.end():])
-        if address is None:
+        if address is None or details is None:
             return ("compose_help", "")
         fields = re.fullmatch(r"(?:with )?subject[: ]+([^\r\n]+?)\s+(?:body|saying|message)[: ]+(.+)", details, re.I | re.S)
         if address and fields:
@@ -106,8 +106,8 @@ def mail_request(text):
     subject = re.fullmatch(r"(?:(?:show|check|find)(?: me)? )?(?:my |any )?(?:gmail|emails?|mails?) (?:about|regarding|with subject) (.+)", text)
     if search:
         return ("search", search[1][:500])
-    if sender or subject:
-        value = (sender or subject)[1].replace('"', '').replace('\\', '')[:200]
+    if match := sender or subject:
+        value = match[1].replace('"', '').replace('\\', '')[:200]
         return ("search", ('from:' if sender else 'subject:') + '"' + value + '"')
     if re.fullmatch(r"(?:(?:check|show|read|summarize)(?: me)? |any |do i have (?:any )?|what (?:are|is)(?: in)? )?(?:my |the |new |latest |recent |unread )*(?:gmail|emails?|mails?|inbox)(?: today)?", text):
         query = "in:inbox"
@@ -254,12 +254,17 @@ class GmailMailbox:
             self.pending = None
         if request[0] == "write":
             from brain.api_utils import call_gemini_with_fallback
-            address, topic = request[1]
+            payload = request[1]
+            if not isinstance(payload, tuple) or len(payload) != 2:
+                return "Please specify a recipient and a topic."
+            address, topic = payload
             try:
                 generated = await call_gemini_with_fallback(model_client,
                     "Write a concise email for this request. Return a JSON object with string fields "
                     "subject and body. Use only the supplied facts.\nRequest: " + topic,
                     generation_config={"response_mime_type": "application/json"})
+                if not generated or not generated.text:
+                    raise ValueError("Empty draft")
                 fields = json.loads(generated.text)
                 if not all(isinstance(fields.get(k), str) and fields[k].strip() for k in ("subject", "body")):
                     raise ValueError("Missing draft text")
@@ -268,7 +273,7 @@ class GmailMailbox:
                 return 'Writing assistance is unavailable. You can dictate the text using "draft an email to ADDRESS subject SUBJECT body MESSAGE".'
         if request[0] in {"draft", "send_draft"}:
             cancelled = threading.Event()
-            worker = asyncio.create_task(asyncio.to_thread(self.compose, *request, cancelled))
+            worker = asyncio.create_task(asyncio.to_thread(self.compose, request[0], request[1], cancelled))
             try:
                 return await asyncio.shield(worker)
             except asyncio.CancelledError:

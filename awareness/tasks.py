@@ -57,8 +57,8 @@ class Tasks:
             yield db
 
     def add(self, title, due=None, step="", *, source=None):
-        data = fields(title, due, step)
-        data['now'] = time.time()
+        data = dict(fields(title, due, step), now=time.time())
+
         with self.write() as db:
             if source:
                 db.execute("CREATE TABLE IF NOT EXISTS task_sources (source TEXT PRIMARY KEY, task INTEGER UNIQUE)")

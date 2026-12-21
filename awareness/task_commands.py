@@ -139,6 +139,8 @@ def execute(command, selected=None):
                     raise ValueError("Try 'Remind me about task 1 tomorrow at 9 AM'.")
                 changes["when"] = result[0]
             item = tasks.change(item['id'], item['revision'], op, **changes)
+        if item is None:
+            raise ValueError("Task no longer available.")
         verb = dict(add="Saved", done="Completed", reopen="Reopened", edit="Renamed",
                     schedule="Scheduled", snooze="Snoozed for 10 minutes", dismiss="Dismissed reminder for")[op]
         hint = ""

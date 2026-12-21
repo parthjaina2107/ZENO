@@ -138,10 +138,10 @@ def capture_region(screen, area):
         raise ValueError("Invalid region")
     image = screen.grabWindow(0, area.x(), area.y(), area.width(), area.height())
     buffer = QBuffer()
-    buffer.open(QIODevice.WriteOnly)
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
     if image.isNull() or not image.save(buffer, "PNG") or buffer.size() > 8 * 1024 * 1024:
         raise ValueError("Choose a smaller region")
-    return bytes(buffer.data())
+    return buffer.data().data()
 
 
 async def read_region(image):

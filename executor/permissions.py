@@ -262,22 +262,25 @@ class PermissionManager:
 
 
 
-    async def request_permission_remote(
+    def request_permission_remote(
         self,
         action: PlannedAction,
         send_func,
         timeout: Optional[int] = None,
         device_id: Optional[str] = None,
-    ) -> bool:
+    ):
         """
         Send permission request over WebSocket and await user's button tap.
         """
-        timeout_seconds = timeout or config.REMOTE_CONFIRMATION_TIMEOUT
+        return self._review_action(action, send_func, device_id, timeout or config.REMOTE_CONFIRMATION_TIMEOUT)
+
+    async def _review_action(self, action, send_func, device_id, timeout_seconds) -> bool:
         request_id, payload, future = self.create_remote_permission_request(action, device_id=device_id)
 
         try:
-            await send_func(payload)
-            approved = await asyncio.wait_for(future, timeout=timeout_seconds)
+            async with asyncio.timeout(timeout_seconds):
+                await send_func(payload)
+                approved = await future
         except asyncio.TimeoutError:
             self.log_decision(action, False, source="remote", reason="Timeout waiting for remote approval")
             return False
@@ -287,8 +290,11 @@ class PermissionManager:
         self.log_decision(action, approved, source="remote")
         return approved
 
-    async def request_plan_review_remote(self, actions, send_func, device_id: str, timeout: Optional[int] = None) -> bool:
+    def request_plan_review_remote(self, actions, send_func, device_id: str, timeout: Optional[int] = None):
         """Require the originating paired device to acknowledge a multi-step plan."""
+        return self._review_plan(actions, send_func, device_id, timeout or config.REMOTE_CONFIRMATION_TIMEOUT)
+
+    async def _review_plan(self, actions, send_func, device_id, timeout_seconds) -> bool:
         request_id = str(uuid.uuid4())
         future = asyncio.get_running_loop().create_future()
         action_ids = [a.action_id for a in actions]
@@ -296,12 +302,13 @@ class PermissionManager:
             "future": future, "device_id": device_id, "plan_action_ids": action_ids,
         }
         try:
-            await send_func({
-                "type": "plan_preview", "request_id": request_id,
-                "steps": [{"number": i + 1, "action_id": a.action_id, "description": describe_action(a), "risk_level": a.risk_level} for i, a in enumerate(actions)],
-                "message": "Review this complete plan. Individual high-impact actions will still need confirmation."
-            })
-            return bool(await asyncio.wait_for(future, timeout=timeout or config.REMOTE_CONFIRMATION_TIMEOUT))
+            async with asyncio.timeout(timeout_seconds):
+                await send_func({
+                    "type": "plan_preview", "request_id": request_id,
+                    "steps": [{"number": i + 1, "action_id": a.action_id, "description": describe_action(a), "risk_level": a.risk_level} for i, a in enumerate(actions)],
+                    "message": "Review this complete plan. Individual high-impact actions will still need confirmation."
+                })
+                return bool(await future)
         except asyncio.TimeoutError:
             return False
         finally:

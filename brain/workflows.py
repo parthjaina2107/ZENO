@@ -118,7 +118,7 @@ def file_steps(part, context):
         if not folder or not folder["name"]:
             return None
         root = folder["location"] + "/" + folder["name"]
-        children = [folder_name(n) for n in LIST.split(parts[1])] if len(parts) == 2 else []
+        children = [folder_name(n) or "" for n in LIST.split(parts[1])] if len(parts) == 2 else []
         if not all(children) or len({c.casefold() for c in children}) != len(children):
             return None
     context["folder"] = root

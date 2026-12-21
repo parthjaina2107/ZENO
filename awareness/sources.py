@@ -58,7 +58,7 @@ class WorkAndSystem:
         results = []
         battery = psutil.sensors_battery()
         low = bool(battery and battery.percent <= 20 and not battery.power_plugged)
-        if low and not self.store.get('battery_low', False):
+        if battery and low and not self.store.get('battery_low', False):
             results.append(event('System', str(time.time_ns()), f'Battery is at {int(battery.percent)}%. Please connect the charger.', priority=1))
         self.store.set('battery_low', low)
         self.cpu_samples = self.cpu_samples + 1 if psutil.cpu_percent() >= 90 else 0

@@ -169,3 +169,19 @@ async def test_interrupted_review_clears_pending(plan, failure):
     with pytest.raises(asyncio.CancelledError if failure == "cancel" else ConnectionError):
         await task
     assert not pm._pending_remote_requests
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("plan", [False, True])
+async def test_review_deadline_includes_delivery(plan, tmp_path):
+    import asyncio
+    pm = PermissionManager(audit_log_path=str(tmp_path / "audit.jsonl"))
+    action = PlannedAction("open_app", {"app_name": "notepad"})
+
+    async def blocked(payload):
+        await asyncio.Event().wait()
+
+    review = (pm.request_plan_review_remote([action], blocked, "phone", timeout=0.02)
+              if plan else pm.request_permission_remote(action, blocked, timeout=0.02))
+    assert not await asyncio.wait_for(review, 2)
+    assert not pm._pending_remote_requests

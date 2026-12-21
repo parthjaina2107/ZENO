@@ -335,7 +335,7 @@ class ActionPlanner:
 
                 step_params = step.get("parameters", {})
                 validated_params, val_err = validate_action_params(step_action, step_params)
-                if val_err:
+                if val_err or validated_params is None:
                     actions.append(
                         PlannedAction(
                             action_type="unhandled",
@@ -382,7 +382,7 @@ class ActionPlanner:
 
         raw_params = nlu_response.get("parameters", {})
         validated_params, val_err = validate_action_params(action_type, raw_params)
-        if val_err:
+        if val_err or validated_params is None:
             return [
                 PlannedAction(
                     action_type="unhandled",

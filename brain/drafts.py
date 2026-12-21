@@ -21,7 +21,7 @@ async def prepare(match, executor):
     prompt, target = match.groups()
     dest = DESTINATION.fullmatch(target)
     name = folder_name(dest[1] or dest[2]) if dest else None
-    if (not name or excludes_execution(match[0])
+    if (not dest or not name or excludes_execution(match[0])
             or re.search(r"\b(?:then|and|in|on|unless|if|except|but)\b", name, re.I)
             or ("." in name and not name.lower().endswith((".md", ".txt")))):
         return "Choose a simple new .txt or .md filename in Desktop, Documents or Downloads.", None

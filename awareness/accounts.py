@@ -84,7 +84,7 @@ def connect_account(provider, credentials_path=None, *, compose=False):
         except TimeoutError as exc:
             raise RuntimeError(f'Google sign-in timed out. Run python main.py --connect {provider} again and use the new browser tab.') from exc
         if compose or provider == 'calendar':
-            granted = credentials.granted_scopes or credentials.scopes or []
+            granted = getattr(credentials, "granted_scopes", None) or credentials.scopes or []
             if isinstance(granted, str):
                 granted = granted.split()
             if not set(scopes).issubset(granted):

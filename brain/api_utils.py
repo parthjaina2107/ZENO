@@ -8,7 +8,7 @@ import app_access
 from config import config
 
 logger = logging.getLogger('VoiceAgent.API')
-_last_failure = ContextVar('gemini_failure', default=None)
+_last_failure: ContextVar[str | None] = ContextVar('gemini_failure', default=None)
 # Reviewed against Google's standard inference pricing on 2026-10-31.
 # Account billing must ALSO be disabled; an API key cannot establish that.
 FREE_TIER_MODELS = frozenset({'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'})
@@ -67,14 +67,20 @@ def reasoning_failure_message():
     return 'I could not interpret that request. Please retry or use a direct command such as check battery. No actions were run.'
 
 
-async def call_gemini_with_fallback(client, contents, primary_model=None, max_retries=2,
+def call_gemini_with_fallback(client, contents, primary_model=None, max_retries=2,
                                     initial_backoff=1.0, generation_config=None,
                                     timeout=12.0, total_timeout=36.0):
     """Compatibility entry point for every reasoning path; never executes tools."""
+    return _generate(client, contents, primary_model, max_retries, initial_backoff,
+                     generation_config, timeout, total_timeout)
+
+
+async def _generate(client, contents, primary_model, max_retries, initial_backoff,
+                    generation_config, attempt_timeout, total_timeout):
     _last_failure.set(None)
     if cloud_allowed() and client is not None:
         response = await _call_cloud(client, contents, primary_model, max_retries,
-                                     initial_backoff, generation_config, timeout, total_timeout)
+                                     initial_backoff, generation_config, attempt_timeout, total_timeout)
         if response is not None:
             return response
     else:
