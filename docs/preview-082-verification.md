@@ -1,11 +1,27 @@
 # ZENO 0.8.2 Windows preview
 
 Quit ZENO from the tray before upgrading. The unsigned
-[Windows x64 installer](https://raw.githubusercontent.com/parthjaina2107/ZENO/a0e1acf7f09622456eb3a6d6dda43ae7bc1d00de/installers/ZENO-Setup-x64.exe)
-was built from `24283e0` and committed in `a0e1acf`. The GitHub download
+[Windows x64 installer](https://raw.githubusercontent.com/parthjaina2107/ZENO/2cb55839d35aecabf2de76e44970e9f665939cd7/installers/ZENO-Setup-x64.exe)
+was built from `c58b068` and committed in `2cb5583`. The GitHub download
 matched the local file.
 
-SHA-256 `c641fa944cea665210c0cf407cf27a31d0966f8ee5feab80d3976ff85ba41732`
+SHA-256 `7aa6eb8e7438add2244604cdae47cf6f03af5871881e4a2412822dc55a731c0e`
+
+## Retest the fixes
+
+1. Type “What is 18% of 750?” after opening Notepad. Expect just **135**.
+   Try “Convert five kilometers to miles” by voice and by typing.
+   Expect about 3.11 miles. Compare the Heard text with the request.
+2. Interrupt a spoken reply. Ask another question and check for old speech.
+3. Save a fictional fact, forget it, then list saved memories from another
+   updated session. The fact must stay deleted. Clear old chat separately.
+4. In a test folder with fictional invoices, use a newest invoice with
+   “Due 2040-02-01 or 2040-03-02”. Ask when it is due and then request a
+   reminder. Expect a request to check the date and no new reminder.
+
+The [previous 0.8.2 installer](https://raw.githubusercontent.com/parthjaina2107/ZENO/a0e1acf7f09622456eb3a6d6dda43ae7bc1d00de/installers/ZENO-Setup-x64.exe)
+remains available. Its SHA-256 is
+`c641fa944cea665210c0cf407cf27a31d0966f8ee5feab80d3976ff85ba41732`.
 
 ## Try screen help
 
@@ -48,7 +64,7 @@ display scale, expected behavior and actual outcome.
 
 ## Verification
 
-- All 802 tests passed locally and on [GitHub Windows CI](https://github.com/parthjaina2107/ZENO/actions/runs/50668733323)
+- All 841 tests passed locally and on [GitHub Windows CI](https://github.com/parthjaina2107/ZENO/actions/runs/50731044083)
   with two SpeechRecognition deprecation
   warnings. Documentation, JavaScript syntax and dependency checks passed.
 - The Windows runner verified a native test button's identity and bounds
@@ -57,6 +73,14 @@ display scale, expected behavior and actual outcome.
   Qwen reply, failed and successful dependency updates, rollback to
   0.8.1, reinstall and uninstall. A separate direct 0.7.1 upgrade
   retained a task, a variable routine, a saved fact and denied access.
+- Offline Whisper correctly transcribed all 18 synthetic samples across
+  three model loads. Each pass included conversion, percentage and app
+  launch requests, then repeated them on the warm model. The conversion
+  and percentage transcripts returned 3.10685596 miles and 135. No apps
+  were launched by these audio checks.
+
+### Earlier screen checks
+
 - The offscreen Assist preview displayed at 600, 800 and 1200 pixels
   without horizontal overflow. Clearing the preview removed the replacement
   action. The practice page click counter was checked separately.

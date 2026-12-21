@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased source changes
+## 0.8.2 preview refresh
+
+- Rebuilt the unsigned [Windows preview](docs/preview-082-verification.md) from `c58b068`.
 
 - Cancelled or disconnected remote reviews discard their pending approval.
   No changes to pairing or setup are required.

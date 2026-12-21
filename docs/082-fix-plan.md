@@ -2,6 +2,31 @@
 
 **First priority** is to stop a cancelled action from going ahead and keep forgotten information out of later replies. Then make invoice answers reliable, retest spoken requests and verify the packaged app. Keep new features out of this pass.
 
+## Implementation results
+
+The [verified preview](preview-082-verification.md) includes the fixes below.
+The status labels in the original plan describe the scan before implementation.
+
+| Source checkpoint | Implemented and tested |
+| --- | --- |
+| `84b5e27`, `5cf9e16` | Draft cancellation, session memory refresh, concurrent settings writes, short answers, speech shutdown and stale guidance |
+| `91240ff` | Reject a changed batch before applying approved code |
+| `a9cd7fc` | Block ambiguous dates and incomplete invoice searches |
+| `f9f74e6`, `c58b068` | Task and input guards, asynchronous templates, Qt signal names and cleanup after interrupted remote reviews |
+| `2cb5583` | Rebuilt installer, verified download and both Windows checks |
+
+All 841 automated tests passed locally and in Windows CI. The four additional
+cases below now have regression coverage. Physical voice, mixed display
+scales and live accounts remain manual checks.
+
+Pyright for Python 3.11 reported 241 remaining diagnostics across 109
+non-test files, down from 334. None of the ten possible unbound-variable
+reports remain. The remaining findings include optional values, dynamic
+attributes and the optional legacy Whisper import. Ruff's F, B, PLE and
+ASYNC checks went from 77 findings to three ASYNC109 suggestions. The
+public timeout arguments remain compatible with existing callers. The
+two SpeechRecognition deprecation warnings remain.
+
 ## What the scan established
 
 The scan covered all 264 files tracked at `b76a99c` on `codex/zeno-0.8.2`, including 157 Python files. The website, Aurora, private profiles, generated files and virtual environment are outside this repository scope.
@@ -13,7 +38,7 @@ The scan covered all 264 files tracked at `b76a99c` on `codex/zeno-0.8.2`, inclu
 | Additional checks using temporary files | Four gaps reproduced on both trees, detailed below. They were outside the passing suite. |
 | Static checks | Python compilation, JavaScript syntax, PowerShell parsing, dashboard ID and label references, image file checks, documentation checks and compatibility of 113 installed packages passed. The existing EXE matched its stored checksum. |
 
-**Candidate** means a change exists locally with passing tests. **Open** means the behavior still needs a fix. The [current installer results](preview-082-verification.md) apply to the earlier build only.
+**Candidate** means a change exists locally with passing tests. **Open** means the behavior still needs a fix. The original scan predates the rebuilt installer.
 
 ## 1. Protect user decisions
 
