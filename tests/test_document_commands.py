@@ -127,3 +127,29 @@ async def test_search_stop(office, monkeypatch):
     with pytest.raises(asyncio.CancelledError):
         await office.say(ASK, control)
     assert office.dialogue.invoice is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tail", [" or 2040-03-02", "–2040-03-02", " through March 2, 2040",
+                                 ", 2040-02-01 and 2040-03-02"])
+async def test_multiple_dates_under_one_label(office, tail):
+    file = office.folder / "invoice.txt"
+    file.write_text("Due 2040-02-01 or 2040-02-01", encoding="utf8")
+    assert "Due 2040-02-01" in await office.say(ASK)
+    file.write_text("Due 2040-02-01" + tail, encoding="utf8")
+    assert "couldn't verify" in await office.say(ASK)
+    assert "Which invoice" in await office.say(REMIND)
+    assert not office.awareness.store.get("reminders", [])
+
+
+@pytest.mark.asyncio
+async def test_unverified_newer_document_blocks_newest(office, monkeypatch):
+    old = office.folder / "invoice.txt"
+    old.write_text("Due 2040-02-01")
+    os.utime(old, (1000000000, 1000000000))
+    new = office.folder / "bill.txt"
+    new.write_text("Invoice Due 2040-03-01")
+    monkeypatch.setattr("executor.passage_search._verified_read_handle", lambda stream, path: path != new)
+    assert "incomplete" in await office.say(ASK)
+    assert "Which invoice" in await office.say(REMIND)
+    assert not office.awareness.store.get("reminders", [])

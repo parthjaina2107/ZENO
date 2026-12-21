@@ -75,6 +75,12 @@ def revision(path):
     return info.st_dev, info.st_ino, info.st_mtime_ns, info.st_size
 
 
+DATE_TEXT = (r"(\d{4}-\d{2}-\d{2}|\d{1,2} [a-z]{3,9} \d{4}|[a-z]{3,9} \d{1,2},? \d{4}"
+             r"|\d{1,4}[./-]\d{1,2}[./-]\d{1,4})\b")
+DUE_LABEL = re.compile(r"\b(?:due date|payment due|due)\b(?:\s{1,8}on)?(?:\s{0,8}[:\-])?\s{0,16}" + DATE_TEXT, re.I)
+NEXT_DATE = re.compile(r"\s*(?:,?\s*(?:or|and|to|through|until)|[,/&–—-])\s*" + DATE_TEXT, re.I)
+
+
 def read_invoice(path, control):
     if not app_access.allowed("files") or not permitted(FileOps(), path):
         raise PermissionError
@@ -82,28 +88,27 @@ def read_invoice(path, control):
     found = {}
     for page, body in passages(path, [LIMIT]):
         control.check()
-        for match in re.finditer(
-                r"\b(?:due date|payment due|due)\b(?:\s{1,8}on)?(?:\s{0,8}[:\-])?\s{0,16}"
-                r"(\d{4}-\d{2}-\d{2}|\d{1,2} [a-z]{3,9} \d{4}|[a-z]{3,9} \d{1,2},? \d{4}"
-                r"|\d{1,4}[./-]\d{1,2}[./-]\d{1,4})\b",
-                body, re.I):
+        for match in DUE_LABEL.finditer(body):
             control.check()
             if re.search(r"\b(?:not|no longer|previous|original)\s+$", body[max(0, match.start()-24):match.start()], re.I):
                 return None
-            for fmt in ("%Y-%m-%d", "%d %B %Y", "%d %b %Y", "%B %d %Y", "%b %d %Y"):
-                try:
-                    due = datetime.strptime(match[1].replace(",", ""), fmt).date()
-                except ValueError:
-                    continue
-                if due in found:
-                    break
-                if found:
+            current = match
+            while current:
+                control.check()
+                for fmt in ("%Y-%m-%d", "%d %B %Y", "%d %b %Y", "%B %d %Y", "%b %d %Y"):
+                    try:
+                        due = datetime.strptime(current[1].replace(",", ""), fmt).date()
+                        break
+                    except ValueError:
+                        continue
+                else:
                     return None
-                location = f"page {page}" if page else f"line {body.count(chr(10), 0, match.start()) + 1}"
-                found[due] = location + ' — “' + ' '.join(match[0].split()) + '”'
-                break
-            else:
-                return None
+                if found and due not in found:
+                    return None
+                if not found:
+                    location = f"page {page}" if page else f"line {body.count(chr(10), 0, match.start()) + 1}"
+                    found[due] = location + ' — “' + ' '.join(match[0].split()) + '”'
+                current = NEXT_DATE.match(body, current.end())
     if before != revision(path) or not app_access.allowed("files"):
         raise PermissionError
     if len(found) != 1:

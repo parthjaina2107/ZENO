@@ -2,6 +2,9 @@
 
 ## Unreleased source changes
 
+- Invoice lookup stops on conflicting dates and incomplete verified reads.
+  Existing file permissions and reminder settings still apply.
+
 - Coding approvals now cover the complete ordered file list and contents.
   Reviewed setup. The existing coding service and approval controls are unchanged.
 

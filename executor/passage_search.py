@@ -23,7 +23,7 @@ def passages(path, budget):
         return
     with path.open("rb") as stream:
         if not _verified_read_handle(stream, path):
-            return
+            raise PermissionError("Could not verify the opened document.")
         raw = stream.read(min(LIMIT, budget[0]) + 1)
     budget[0] -= len(raw)
     if len(raw) > LIMIT or budget[0] < 0:
