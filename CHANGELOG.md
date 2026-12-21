@@ -2,6 +2,9 @@
 
 ## Unreleased source changes
 
+- Load remote control and audit pages without blocking the server event loop.
+  Missing pages return HTTP 404. Setup, endpoints and permissions are unchanged.
+
 - Invoice lookup stops on conflicting dates and incomplete verified reads.
   Existing file permissions and reminder settings still apply.
 

@@ -130,7 +130,7 @@ def test_exit_releases_resources_and_waits_for_active_work(tmp_path, monkeypatch
     from desktop.app import DesktopApplication
     from desktop.settings import DesktopSettings
     from PySide6.QtWidgets import QSystemTrayIcon
-    qt = QApplication.instance() or QApplication([])
+    _qt = QApplication.instance() or QApplication([])
     monkeypatch.setattr("desktop.app.GlobalHotkey", MagicMock())
     monkeypatch.setattr(QSystemTrayIcon, "isSystemTrayAvailable", lambda: False)
     application = MagicMock()
@@ -152,7 +152,7 @@ def test_exit_releases_resources_and_waits_for_active_work(tmp_path, monkeypatch
 
 
 def test_bridge_rejects_stale_approvals_and_busy_commands():
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     bridge = DashboardBridge(island)
     texts, approvals, conversations = [], [], []
@@ -192,7 +192,7 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
     monkeypatch.setattr(config, 'MEMORY_FILE', str(tmp_path / 'memory.json'))
     ZenoMemory().remember_fact("editor", "Notepad")
     monkeypatch.setattr("desktop.dashboard.system_reduces_motion", lambda: False)
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     dashboard = DashboardWindow(island)
     texts, stops = [], []

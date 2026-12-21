@@ -7,7 +7,6 @@ with a robust local fallback rule parser when offline or when API key is not con
 import json
 import logging
 import re
-import os
 from typing import Dict, Any, Optional
 from config import config
 from .api_utils import cloud_configured, reasoning_available, call_gemini_with_fallback
@@ -511,7 +510,7 @@ class NLUEngine:
             "parameters": {"raw_text": text},
             "description": f"Could not determine intent for: '{text}'",
             "risk_level": "low",
-            "confirmation_message": f"I didn't quite catch that. Did you mean to search or open an app?"
+            "confirmation_message": "I didn't quite catch that. Did you mean to search or open an app?"
         }
 
     async def understand(self, user_text: str) -> Dict[str, Any]:

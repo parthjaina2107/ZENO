@@ -6,7 +6,6 @@ and writes connection details to remote_url.txt.
 
 import logging
 import socket
-from pathlib import Path
 from typing import Optional
 from config import config
 

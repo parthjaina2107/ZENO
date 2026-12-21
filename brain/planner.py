@@ -9,7 +9,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Type, Literal
-from pydantic import BaseModel, Field, conint, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from config import config
 
 logger = logging.getLogger("VoiceAgent.Planner")
@@ -48,7 +48,7 @@ class WebSearchParams(BaseModel):
     query: str = Field(..., min_length=1)
 
 class VolumeParams(BaseModel):
-    level: conint(ge=0, le=100)
+    level: int = Field(ge=0, le=100)
 
 class VolumeMuteParams(BaseModel):
     muted: bool

@@ -309,8 +309,10 @@ def dashboard_hue(seconds):
     return round(start + delta * mix * mix * (3 - 2 * mix)) % 360
 
 
-def paint_voice_orb(painter, center, radius, phase=0, intensity=0, hue=266, direction=QPointF()):
+def paint_voice_orb(painter, center, radius, phase=0, intensity=0, hue=266, direction=None):
     """Small vector aurora, rendered locally at the widget's actual scale."""
+    if direction is None:
+        direction = QPointF()
     painter.save()
     halo = QRadialGradient(center, radius * 1.6)
     halo.setColorAt(0, QColor.fromHsl(hue, 210, 174, 85))

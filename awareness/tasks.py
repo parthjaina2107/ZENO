@@ -79,6 +79,7 @@ class Tasks:
             return [dict(r) for r in rows]
 
     def change(self, task_id, revision, operation, **data):
+        note = identity = None
         if operation == "attach":
             from executor.task_notes import reference
             note, identity = reference(data["path"])

@@ -242,7 +242,7 @@ class PermissionManager:
 
     def cancel_all_pending(self, reason: str = "Aborted by user"):
         """Cancel and resolve all pending permission futures with False."""
-        for req_id, entry in list(self._pending_remote_requests.items()):
+        for entry in list(self._pending_remote_requests.values()):
             future = entry.get("future") if isinstance(entry, dict) else entry
             if future and not future.done():
                 def resolve_pending(target=future):

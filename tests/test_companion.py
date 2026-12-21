@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from brain.companion import conversation_text, instructions, offline_reply, social_opening
+from brain.companion import instructions, offline_reply
 from brain.memory import ZenoMemory
 from brain.zeno_brain import ZenoBrain
 from desktop.control import RunControl

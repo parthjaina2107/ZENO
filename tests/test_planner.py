@@ -2,9 +2,7 @@
 Unit tests for ActionPlanner risk table, validation, and honest confirmations.
 """
 
-import pytest
 from brain.planner import ActionPlanner, PlannedAction
-from config import config
 
 
 def test_risk_table_llm_cannot_lower_risk():

@@ -554,7 +554,7 @@ function connect() {
   if (desktopMode) {
     new QWebChannel(qt.webChannelTransport, (channel) => {
       desktopBridge = channel.objects.zeno;
-      desktopBridge.event.connect((raw) => handle(JSON.parse(raw)));
+      desktopBridge.notification.connect((raw) => handle(JSON.parse(raw)));
       send({type: "hello"});
       send({type: "get_desktop_settings"});
       send({type: "motion", reduced: $("motion").checked});

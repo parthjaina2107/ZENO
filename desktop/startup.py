@@ -222,7 +222,7 @@ class IslandIntro:
         layout.endLayout()
         self.glyphs = [(run.rawFont().pathForGlyph(g), pos.x())
                        for run in layout.glyphRuns()
-                       for g, pos in zip(run.glyphIndexes(), run.positions())]
+                       for g, pos in zip(run.glyphIndexes(), run.positions(), strict=True)]
         self.label_x = island.title.mapTo(island, QPoint()).x() - island.width() / 2
         self.status_x = island.status.mapTo(island, QPoint()).x() - island.width() / 2
 

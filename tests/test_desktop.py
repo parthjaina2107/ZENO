@@ -66,8 +66,7 @@ async def test_cancel_drains_started_os_action():
         token.check()
         await token.call(lambda: calls.append("second"))
     task = asyncio.create_task(execute())
-    while not entered.is_set():
-        await asyncio.sleep(0.01)
+    assert await asyncio.to_thread(entered.wait, 2)
     token.cancel()
     await asyncio.sleep(0.06)
     assert not task.done()  # No new request while the OS thread can still mutate.
@@ -458,7 +457,7 @@ def test_island_hover_animation_reverses_without_jumping():
     from PySide6.QtGui import QCursor
     from PySide6.QtWidgets import QApplication
     from desktop.overlay import ActivityOverlay
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     try:
         island.show()
@@ -498,7 +497,7 @@ def test_island_pointer_tracking_collapses_after_leaving_child_controls():
     from PySide6.QtGui import QCursor
     from PySide6.QtWidgets import QApplication
     from desktop.overlay import ActivityOverlay
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     try:
         island.show()
@@ -556,7 +555,7 @@ async def test_provider_outage_finishes_without_speaking_or_running_actions():
 def test_live_island_switches_between_media_and_work():
     from PySide6.QtWidgets import QApplication
     from desktop.overlay import ActivityOverlay
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     try:
         island.reduced_motion = True
@@ -595,7 +594,7 @@ def test_mic_island_stays_compact_and_stops_on_ready():
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
     from desktop.overlay import ActivityOverlay
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     try:
         island.show()
@@ -663,7 +662,7 @@ def test_island_unifies_chat_commands_and_voice_and_preserves_escape():
     from PySide6.QtGui import QKeyEvent
     from PySide6.QtWidgets import QApplication
     from desktop.overlay import ActivityOverlay
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     starts, texts, stops = [], [], []
     island.start_requested.connect(lambda: starts.append(True))

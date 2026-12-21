@@ -9,7 +9,6 @@ Supports:
 import argparse
 import asyncio
 import logging
-import signal
 import sys
 import threading
 from pathlib import Path
@@ -28,7 +27,7 @@ from config import config
 from voice.speaker import VoiceSpeaker
 from voice.listener import VoiceListener
 from voice.conversation import ConversationSession, interrupt_intent
-from brain import ZenoBrain, ActionPlanner, NLUEngine
+from brain import ZenoBrain
 from brain.planner import describe_action
 from brain.task_runner import TaskRunner
 from brain.interaction import action_record, outcome_reply
@@ -114,7 +113,7 @@ class VoiceAgentApp:
         print(f"  • Microphone Ready   : {'YES' if self.listener.is_mic_available() else 'NO (Console Fallback)'}")
         from brain.api_utils import cloud_allowed
         print(f"  • AI mode            : {config.LLM_MODE} (provider availability not tested)")
-        print(f"  • Cognitive Memory   : Online (Short-term context + Long-term facts)")
+        print("  • Cognitive Memory   : Online (Short-term context + Long-term facts)")
         print(f"  • Multimodal Vision  : {'Cloud configured; not tested' if cloud_allowed() and config.GEMINI_API_KEY else 'Basic Screen Telemetry'}")
         print(f"  • Proactive Updates  : {'Enabled — say brief me' if self.awareness else 'Disabled'}")
         print(f"  • Voice              : {config.TTS_VOICE if config.TTS_BACKEND in ('edge', 'elevenlabs') else config.TTS_LOCAL_VOICE}")
@@ -232,7 +231,7 @@ class VoiceAgentApp:
         # Step 2: OS Automation Action Execution
         actions = brain_resp.actions
         records = []
-        for i, action in enumerate(actions):
+        for action in actions:
             if action.action_type in ("unhandled", "unknown"):
                 msg = action.confirmation_message or "I could not understand that command."
                 print(f"🤖 [{config.ASSISTANT_NAME}]: {msg}")

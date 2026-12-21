@@ -107,7 +107,7 @@ class DesktopApplication(QObject):
         self.overlay.approval_decided.connect(self.decide_island)
         self.overlay.persistent_access.connect(lambda key: self.decide_island(key, "always"))
         self.reminder_timer.timeout.connect(self.check_session)
-        self.controller.event.connect(self.on_event)
+        self.controller.notification.connect(self.on_event)
         self.controller.approval.connect(self.on_approval)
         self.controller.idle.connect(self.on_idle)
         self.tray = QSystemTrayIcon(app_icon(), self)

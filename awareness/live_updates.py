@@ -53,7 +53,7 @@ class LiveUpdates:
             key, args = request
             if not app_access.allowed(key):
                 return app_access.denial(key)
-            if not args[0] or args[0] == "unsupported_date" or (key == "weather" and args[2]):
+            if not args[0] or args[0] == "unsupported_date" or (key == "weather" and (len(args) < 3 or args[2])):
                 return "Choose current weather in a city or one scoreboard, like “watch NBA scores”."
             self.watches[key] = Watch(start[1])
             minutes = 15 if key == "weather" else 3

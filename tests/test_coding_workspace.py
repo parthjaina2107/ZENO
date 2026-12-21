@@ -1,7 +1,5 @@
 import asyncio
 import json
-import os
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 import zipfile
@@ -124,7 +122,6 @@ def test_duplicate_outputs_and_unread_files_rejected(tmp_path):
 def test_failed_batch_rolls_back_saved_files(tmp_path, monkeypatch):
     (tmp_path / 'a.py').write_text('value = 1')
     original = cw.snapshot(tmp_path)
-    replace = cw.os.replace
     def fail_replace(source, dest):
         raise OSError('simulated write failure')
     monkeypatch.setattr(cw.os, 'replace', fail_replace)
@@ -215,7 +212,6 @@ def test_approval_exposes_folder_usage_and_changes():
 def test_propose_uses_read_only_schema_and_parses_fake_cli(tmp_path, monkeypatch):
     import subprocess
     import sys
-    import threading
     staging = tmp_path / 'snapshot'
     staging.mkdir()
     (staging / 'existing.py').write_text('answer = 1\n', encoding='utf-8')

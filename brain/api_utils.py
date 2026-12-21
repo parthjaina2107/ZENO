@@ -98,7 +98,7 @@ async def call_gemini_with_fallback(client, contents, primary_model=None, max_re
 
 async def _call_cloud(client, contents, primary_model=None, max_retries=2,
                       initial_backoff=1.0, generation_config=None,
-                      timeout=12.0, total_timeout=36.0):
+                      attempt_timeout=12.0, total_timeout=36.0):
     """Bound the fallback chain and SDK retries; return None with a per-call diagnosis.
 
     A transport timeout also bounds the synchronous worker after asyncio times out.
@@ -121,7 +121,7 @@ async def _call_cloud(client, contents, primary_model=None, max_retries=2,
             if remaining <= 0:
                 _last_failure.set('timeout')
                 return None
-            limit = min(timeout, remaining)
+            limit = min(attempt_timeout, remaining)
             if generation_config is None:
                 request_config = {}
             elif isinstance(generation_config, dict):

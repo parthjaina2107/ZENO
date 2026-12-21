@@ -2,10 +2,8 @@
 Tests for Step 4.2 (RotatingFileHandler for voiceagent.log).
 """
 
-import logging
 from logging.handlers import RotatingFileHandler
 from main import setup_logging
-from config import config
 
 
 def test_rotating_file_handler_configured(tmp_path):

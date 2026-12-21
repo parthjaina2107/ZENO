@@ -5,7 +5,6 @@ Central dispatching engine routing PlannedAction objects to specialized subsyste
 """
 
 import logging
-from typing import Dict, Any
 import app_access
 from brain.planner import PlannedAction, ActionResult
 from .system_ops import SystemOps, check_input_target
@@ -113,23 +112,23 @@ class TaskExecutor:
                 if target is None:
                     return ActionResult(False, "Focus the intended application and retry.", error="FOCUS_CHANGED")
                 check_input_target(target)
-            if act_type == "type_text":
-                text = params.get("text", "")
-                if action.input_app in {"notepad", "notepad.exe"}:
-                    if not action.launch.get("editor") or not app_access.allowed("notepad"):
-                        return ActionResult(False, "Cannot confirm the Notepad editor.", error="FOCUS_CHANGED")
-                    return self.system.type_text(text, target, editor_id=action.launch["editor"])
-                return self.system.type_text(text, target)
+                if act_type == "type_text":
+                    text = params.get("text", "")
+                    if action.input_app in {"notepad", "notepad.exe"}:
+                        if not action.launch.get("editor") or not app_access.allowed("notepad"):
+                            return ActionResult(False, "Cannot confirm the Notepad editor.", error="FOCUS_CHANGED")
+                        return self.system.type_text(text, target, editor_id=action.launch["editor"])
+                    return self.system.type_text(text, target)
 
-            elif act_type == "keyboard_shortcut":
-                keys = params.get("keys", [])
-                return self.system.keyboard_shortcut(keys, target)
+                elif act_type == "keyboard_shortcut":
+                    keys = params.get("keys", [])
+                    return self.system.keyboard_shortcut(keys, target)
 
-            elif act_type == "mouse_click":
-                x = params.get("x", 0)
-                y = params.get("y", 0)
-                btn = params.get("button", "left")
-                return self.system.mouse_click(x, y, btn, target)
+                else:  # mouse_click
+                    x = params.get("x", 0)
+                    y = params.get("y", 0)
+                    btn = params.get("button", "left")
+                    return self.system.mouse_click(x, y, btn, target)
 
             # === TERMINAL ===
             elif act_type == "run_command":

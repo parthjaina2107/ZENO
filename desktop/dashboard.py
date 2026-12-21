@@ -81,7 +81,7 @@ class DashboardPage(QWebEnginePage):
 
 class DashboardBridge(QObject):
     task_changed = Signal()
-    event = Signal(str)
+    notification = Signal(str)
     settings_request = Signal(str)
     quit_requested = Signal()
     capture_changed = Signal(bool)
@@ -113,7 +113,7 @@ class DashboardBridge(QObject):
 
     def publish(self, payload):
         if self.connected:
-            self.event.emit(json.dumps(payload))
+            self.notification.emit(json.dumps(payload))
 
     def show_offer(self):
         if offer := getattr(self.island, "shortcut_offer", None):

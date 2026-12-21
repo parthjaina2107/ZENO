@@ -94,7 +94,7 @@ class AgentRunner:
             seen = set()
             explicit_plan = bool(actions)
             rounds = config.AGENT_MAX_ROUNDS if agent_mode and not explicit_plan else 1
-            for round_index in range(rounds):
+            for _ in range(rounds):
                 if run.cancelled.is_set():
                     raise asyncio.CancelledError
                 if agent_mode and not explicit_plan:

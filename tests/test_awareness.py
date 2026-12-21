@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from awareness.service import AwarenessService, in_quiet_hours, digest
+from awareness.service import AwarenessService, in_quiet_hours
 from awareness.sources import WorkAndSystem, event
 from awareness.store import EventStore
 from config import config

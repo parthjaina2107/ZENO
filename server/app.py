@@ -24,10 +24,7 @@ import psutil
 from config import config
 from .auth import auth_manager
 from .pairing import device_registry
-from brain import ZenoBrain, ActionPlanner, NLUEngine
-from brain.planner import describe_action
-from brain.task_runner import TaskRunner
-from brain.interaction import action_record, outcome_reply
+from brain import ZenoBrain, ActionPlanner
 from executor.task_executor import TaskExecutor
 from executor.permissions import PermissionManager
 from executor.history import audit_files
@@ -136,10 +133,15 @@ TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "index.html"
 @app.get("/", response_class=HTMLResponse)
 async def serve_home():
     """Serve the mobile-friendly web control interface."""
-    if not TEMPLATE_PATH.exists():
-        raise HTTPException(status_code=404, detail="Template index.html not found.")
-    with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
-        return HTMLResponse(content=f.read())
+    return await _render_template(TEMPLATE_PATH, "Template index.html not found.")
+
+
+async def _render_template(path, missing):
+    try:
+        content = await asyncio.to_thread(path.read_text, encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=missing) from exc
+    return HTMLResponse(content=content)
 
 
 @app.post("/auth")
@@ -159,7 +161,7 @@ async def authenticate(request: Request, token: str = Form(...), pairing_code: s
             device_id = device_id or f"legacy-{client_ip}"
             device = device_registry.pair(device_id, device_label, client_ip)
         except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         grant.last_activity = time.monotonic()
         jwt_token = auth_manager.create_session_token(client_id=client_ip, device_id=device_id, generation=device["generation"], grant_id=grant.id)
         return JSONResponse(content={"status": "authenticated", "jwt_token": jwt_token, "device": device})
@@ -286,9 +288,7 @@ async def read_audit(limit: int = 100, authorization: Optional[str] = Header(Non
 async def serve_audit_dashboard():
     """The data itself remains protected by /api/audit authentication."""
     path = TEMPLATE_PATH.parent / "audit.html"
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="Audit dashboard template not found.")
-    return HTMLResponse(path.read_text(encoding="utf-8"))
+    return await _render_template(path, "Audit dashboard template not found.")
 
 
 @app.websocket("/ws")
@@ -304,7 +304,8 @@ async def websocket_endpoint(websocket: WebSocket):
         auth_payload = verified_session(token, websocket.client.host if websocket.client else "")
     except (ValueError, TypeError, asyncio.TimeoutError, WebSocketDisconnect):
         auth_payload = None
-    if not auth_payload:
+        token = None
+    if not token or not auth_payload:
         await websocket.close(code=4001, reason="Unauthorized")
         return
     await websocket.send_json({"type": "auth_ok", "scope": remote_grant.scope})

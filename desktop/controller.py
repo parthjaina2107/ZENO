@@ -14,7 +14,7 @@ from .engine import DesktopEngine
 
 
 class DesktopController(QObject):
-    event = Signal(str, str)
+    notification = Signal(str, str)
     approval = Signal(str, str)
     finished = Signal()
     idle = Signal()
@@ -47,7 +47,7 @@ class DesktopController(QObject):
         self.control.chat_only = bool(chat_only)
         self.control.coding_workspace = coding_workspace
         settings = replace(self.settings)
-        self.event.emit("state", "Preparing")
+        self.notification.emit("state", "Preparing")
         threading.Thread(target=self._work, args=(text, self.control, settings),
                          daemon=True, name="Zeno-Desktop-Request").start()
 
@@ -56,8 +56,8 @@ class DesktopController(QObject):
             self.control.cancel()
             if self.engine:
                 self.engine.speaker.interrupt()
-            self.event.emit("state", "Stopping")
-            self.event.emit("detail", "Stopping remaining steps. An action already started may finish; completed changes are not undone.")
+            self.notification.emit("state", "Stopping")
+            self.notification.emit("detail", "Stopping remaining steps. An action already started may finish; completed changes are not undone.")
 
     def answer_approval(self, request_id, approved, selected=None):
         with self.answer_lock:
@@ -78,7 +78,7 @@ class DesktopController(QObject):
         with self.answer_lock:
             self.pending_id, self.answer = request_id, None
         try:
-            self.event.emit("state", "Approval needed")
+            self.notification.emit("state", "Approval needed")
             self.approval.emit(request_id, prompt)
             deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
@@ -105,7 +105,7 @@ class DesktopController(QObject):
                     self.pending_id, self.answer = request_id, None
                     self.pending_moves = action.parameters["moves"] if action.action_type == "organize_desktop" else None
                     self.selected_moves = None
-                self.event.emit("state", "Approval needed")
+                self.notification.emit("state", "Approval needed")
                 prompt = describe_action(action)
                 if stage:
                     prompt = "Final confirmation — this is a high-risk action.\n" + prompt
@@ -146,7 +146,7 @@ class DesktopController(QObject):
                     logging.getLogger("VoiceAgent.Desktop.Latency").info(
                         "%s took %.3fs", stage, now - began)
                     stage, began = value, now
-                self.event.emit(kind, value)
+                self.notification.emit(kind, value)
         try:
             if self.engine is None:
                 self.engine = self.engine_factory()
@@ -159,13 +159,13 @@ class DesktopController(QObject):
             if reply:
                 emit("reply", reply)
         except asyncio.CancelledError:
-            self.event.emit("outcome", "cancelled")
-            self.event.emit("detail", "No remaining steps will run. Any already-started operation has been allowed to finish.")
-            self.event.emit("reply", "Stopped. Completed actions have not been undone.")
+            self.notification.emit("outcome", "cancelled")
+            self.notification.emit("detail", "No remaining steps will run. Any already-started operation has been allowed to finish.")
+            self.notification.emit("reply", "Stopped. Completed actions have not been undone.")
         except Exception as exc:
-            self.event.emit("outcome", "failed")
+            self.notification.emit("outcome", "failed")
             logging.getLogger("VoiceAgent.Desktop").exception("Desktop request failed")
-            self.event.emit("reply", "Something went wrong (" + type(exc).__name__ + "). Check your microphone and connection, then try again. Details are in the local log.")
+            self.notification.emit("reply", "Something went wrong (" + type(exc).__name__ + "). Check your microphone and connection, then try again. Details are in the local log.")
         finally:
             logging.getLogger("VoiceAgent.Desktop.Latency").info(
                 "%s took %.3fs", stage, time.monotonic() - began)
@@ -175,5 +175,5 @@ class DesktopController(QObject):
     def _finished(self):
         self.busy = False
         self.control = None
-        self.event.emit("state", "Ready")
+        self.notification.emit("state", "Ready")
         self.idle.emit()

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from math import ceil
 import re
 import time
+from typing import TypedDict, NotRequired
 
 import httpx
 
@@ -13,6 +14,24 @@ from .tasks import Tasks
 CALENDAR = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 MAIL = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
 WINDOW = 30 * 60
+
+
+class Source(TypedDict):
+    status: str
+    rows: list[dict]
+    checked: NotRequired[float]
+
+
+class DayPlan(TypedDict):
+    mode: str
+    day: str
+    count: int
+    overdue: int
+    tasks: list[dict]
+    blocks: list[dict]
+    calendar: Source | None
+    mail: Source | None
+    created: float
 
 
 def allowed(provider):
@@ -80,7 +99,7 @@ def followups(client, day):
     return rows
 
 
-def source(provider, day, fetch):
+def source(provider, day, fetch) -> Source:
     if not allowed(provider):
         return {"status": "Off", "rows": []}
     try:
@@ -112,7 +131,7 @@ def slots(now, day, events, tasks):
     return result
 
 
-def plan(mode="plan"):
+def plan(mode="plan") -> DayPlan:
     day = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     cal = source("calendar", day, calendar) if mode != "evening" else None
     mail = source("gmail", day, followups) if mode != "evening" else None
@@ -122,12 +141,12 @@ def plan(mode="plan"):
     snapshot = Tasks().today()
     groups = snapshot["groups"]
     work = groups["Overdue"] + groups["Today"]
-    result = dict(mode=mode, day=day.date().isoformat(), count=len(work), overdue=len(groups["Overdue"]),
+    result = DayPlan(mode=mode, day=day.date().isoformat(), count=len(work), overdue=len(groups["Overdue"]),
                   tasks=[dict(id=t["id"], title=t["title"], revision=t["revision"]) for t in work],
                   blocks=[], calendar=cal, mail=mail, created=now)
-    if cal:
+    if cal and mail:
         for name, section in (("calendar", cal), ("gmail", mail)):
-            if section["status"] == "Updated" and (not connected(name) or now-section["checked"] > 300):
+            if section["status"] == "Updated" and (not connected(name) or now-section.get("checked", 0) > 300):
                 section.update(status="Unavailable · refresh to retry", rows=[])
         if cal["status"] == "Updated":
             result["blocks"] = slots(now, day, cal["rows"], work)
@@ -146,7 +165,7 @@ def briefing(mode):
             parts.append("Open Today to move unfinished work to tomorrow.")
         return " ".join(parts)
     cal = data["calendar"]
-    if cal["status"] != "Updated":
+    if not cal or cal["status"] != "Updated":
         parts.append("Calendar unavailable. I can't confirm free time.")
     else:
         upcoming = [e for e in cal["rows"] if e["end"] > data["created"]]
@@ -159,8 +178,8 @@ def briefing(mode):
         if count and not data["blocks"]:
             parts.append("No 30-minute opening left between 9 AM and 6 PM.")
     mail = data["mail"]
-    if mail["status"] == "Updated":
+    if mail and mail["status"] == "Updated":
         parts.append(f"{len(mail['rows'])} possible Gmail follow-ups.")
-    elif mail["status"] != "Off":
+    elif mail and mail["status"] != "Off":
         parts.append("Mail unavailable.")
     return " ".join(parts)

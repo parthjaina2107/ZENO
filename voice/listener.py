@@ -116,7 +116,6 @@ class VoiceListener:
         if not self.is_mic_available() or not self._microphone:
             return
         try:
-            import speech_recognition as sr
             with self._microphone as source:
                 logger.info(f"Calibrating ambient noise for {duration} seconds...")
                 self._recognizer.adjust_for_ambient_noise(source, duration=duration)
@@ -165,7 +164,6 @@ class VoiceListener:
                     text = transcribe(whisper_model, audio_data, quality, **({"language": language} if language else {}))
                     self.last_uncertain = quality.get('uncertain', False)
                     return text
-                import io
                 import tempfile
                 import os
                 wav_bytes = audio_data.get_wav_data()

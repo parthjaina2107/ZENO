@@ -53,7 +53,7 @@ class MusicIsland(QWidget):
         toggle.setText('\ue103' if playing else '\ue102')
         toggle.setAccessibleName('Pause' if playing else 'Play')
         toggle.setToolTip(toggle.accessibleName())
-        for name, enabled in zip(('Previous', 'Pause', 'Next'), (controls[0], controls[1 if playing else 2], controls[3])):
+        for name, enabled in zip(('Previous', 'Pause', 'Next'), (controls[0], controls[1 if playing else 2], controls[3]), strict=True):
             self.buttons[name].setEnabled(enabled)
         for button in self.buttons.values():
             button.setVisible(large)
