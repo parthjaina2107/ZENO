@@ -481,24 +481,23 @@ def run_desktop(*, listen=False):
 
     player.command.connect(media_command)
     media.worker.start()
-    from executor.desktop_data import setting
-    first_run = not setting('setup_seen', False)
     desktop.overlay.show_at_launch()
-    if listen or first_run:
-        def after_intro():
-            # A second shortcut press can already have started a request.
-            # Toggling again would cancel it.
-            if desktop.closing or desktop.controller.busy:
-                return
-            if listen:
-                desktop.toggle()
-            elif desktop.dashboard is None:
-                desktop.open_dashboard()
 
-        if desktop.overlay.intro is None:
-            QTimer.singleShot(0, after_intro)
-        else:
-            desktop.overlay.intro_finished.connect(after_intro, Qt.ConnectionType.QueuedConnection)
+    def after_intro():
+        # A second shortcut press can already have started a request.
+        # Toggling again would cancel it.
+        if desktop.closing or desktop.controller.busy:
+            return
+        if listen:
+            desktop.toggle()
+        elif desktop.dashboard is None:
+            desktop.open_dashboard()
+
+    if desktop.overlay.intro is None:
+        QTimer.singleShot(0, after_intro)
+    else:
+        desktop.overlay.intro_finished.connect(after_intro, Qt.ConnectionType.QueuedConnection)
+
     try:
         return application.exec()
     finally:

@@ -964,8 +964,8 @@ a silent 1.8-second intro on each launch, then shows the current media session
 if one is available. A fresh **Ctrl+Space** or `--desktop --listen` launch
 plays the same intro, then starts one voice request automatically. Wait for
 **Listening** before speaking. If ZENO is already running in the tray, the
-shortcut activates voice directly. Hover to open controls immediately. On first setup,
-the dashboard opens after the island intro. Its 1.6-second intro starts when
+shortcut activates voice directly. Hover to open controls immediately. On every regular desktop launch,
+the dashboard opens after the island intro, including after setup is complete. Its 1.6-second intro starts when
 the dashboard first becomes visible in that session.
 Click or press a key to skip it. Restoring a window does not replay either intro.
 

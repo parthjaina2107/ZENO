@@ -91,18 +91,19 @@ from unittest.mock import patch
 from PySide6.QtCore import QTimer
 from desktop.app import DesktopApplication, run_desktop
 
+from executor.desktop_data import set_setting
+set_setting('setup_seen', True)
 original_init = DesktopApplication.__init__
-def open_dashboard(host, *args):
+def observe_launch(host, *args):
     original_init(host, *args)
-    host.open_dashboard()
     def click_exit():
-        if not host.dashboard.bridge.connected:
+        if host.dashboard is None or not host.dashboard.bridge.connected:
             QTimer.singleShot(30, click_exit)
             return
         host.dashboard.dashboard_page.runJavaScript("document.getElementById('exitDesktop').click()")
     QTimer.singleShot(30, click_exit)
 
-with patch.object(DesktopApplication, '__init__', open_dashboard):
+with patch.object(DesktopApplication, '__init__', observe_launch):
     raise SystemExit(run_desktop())
 """
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', ZENO_DATA_DIR=str(tmp_path), AWARENESS_ENABLED='false')

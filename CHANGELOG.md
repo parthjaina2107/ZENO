@@ -2,6 +2,10 @@
 
 ## 0.8.2 maintenance preview
 
+- Regular desktop launches now open the dashboard after the island intro even
+  after setup is complete. Voice launches go straight from the island to
+  listening. Restart the updated app to see both intros. No migration is needed.
+
 - Cleared the [static analysis findings](docs/082-fix-plan.md#maintenance-checks)
   and added tests for unavailable desktop tools and delayed remote approvals.
   These checks require no change to Windows setup.

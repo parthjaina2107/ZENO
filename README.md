@@ -84,8 +84,8 @@ The offline benchmark passed **82/82 answer or saved-result cases** and
 templates. Windows actions in the planning checks were not executed.
 See [test details, speech replay and open-ended misses](docs/everyday-evaluation.md).
 
-The island now opens with a brief glow. The first time you open the dashboard,
-the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
+On each regular launch, the island glows briefly, then the dashboard opens
+and the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
 
 [![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/raw/refs/heads/codex/zeno-0.8.2/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
 
