@@ -5,7 +5,6 @@ Loads settings from .env file, sets defaults, and validates required parameters.
 
 import os
 from pathlib import Path
-from typing import Optional
 from dotenv import load_dotenv
 from user_paths import user_folder
 

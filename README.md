@@ -2,7 +2,43 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
-**Try voice first in the 0.3.1 preview.** Enable **Microphone** in App access,
+**0.8.2 preview** · [Find a visible button or rewrite selected text](docs/setup.md#082-screen-help).
+
+[Invoice reminders, reports from notes and local replies](docs/setup.md#081-desktop-workflows).
+
+[Ask naturally on the desktop](docs/setup.md#080-natural-desktop-requests).
+Try “Get me ready for work” or “Open Calculator and tell me what 18% of 750 is”.
+Use **Allow once** for a single request. Saved actions are optional.
+
+[Review uncertain speech and verify app launches](docs/setup.md#072-voice-and-app-verification).
+Quit ZENO before upgrading. The previous preview can be restored from the Start menu.
+
+[Home and Saved actions](docs/setup.md#080-natural-desktop-requests) bring routine creation, reports and file search together. Choose a speech recognition language in Preferences.
+
+[Review routines](docs/setup.md#07-reviewed-routines), reuse launch steps and save a verified weekly report with an optional product comparison.
+
+[Use Assist](docs/setup.md#06-desktop-assist) to find a file by phrase or date, review a matching passage and explain, rewrite or translate it with local Ollama.
+
+[Plan your day](docs/setup.md#05-day-planner-accounts)
+around Google Calendar meetings and review suggested Gmail follow-ups.
+Try “Morning briefing” or “Evening review”. Both accounts are optional.
+
+[Open Today](docs/setup.md#today-tasks-in-the-04-source-preview)
+to review due work, snooze reminders and resume a saved note. Try “Add a task
+to finish the report tomorrow” and “What do I need to do today?” Review
+saved facts in **Preferences → Saved memories**. Use the unsigned preview
+installer from this branch. The public 0.3.1 release predates Today.
+See [0.8.2 verification and retest](docs/preview-082-verification.md),
+[0.8.1 verification](docs/preview-081-verification.md),
+[0.8.0 verification](docs/preview-080-verification.md),
+[0.7.2 verification](docs/preview-072-verification.md),
+[0.7.1 verification](docs/preview-071-verification.md),
+[0.7 verification](docs/preview-07-verification.md),
+[0.6 verification](docs/preview-06-verification.md),
+[0.5 verification](docs/preview-05-verification.md) and the
+[previous 0.4 results](docs/preview-04-verification.md).
+
+**Try voice first.** Enable **Microphone** in App access,
 then choose **Talk** on the island or **Talk to ZENO** at the top of the workspace.
 Wait for **Listening**, say “What time is it?” and pause. Typing is optional.
 With the optional [Windows shortcut helper](docs/setup.md#start-zeno-by-voice-shortcut),
@@ -48,10 +84,10 @@ The offline benchmark passed **82/82 answer or saved-result cases** and
 templates. Windows actions in the planning checks were not executed.
 See [test details, speech replay and open-ended misses](docs/everyday-evaluation.md).
 
-The island now opens with a brief glow. The first time you open the dashboard,
-the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
+On each regular launch, the island glows briefly, then the dashboard opens
+and the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
 
-[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://github.com/parthjaina2107/ZENO/releases/download/v0.3.1-preview/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/bfc390c53f5ef2002452e0e46a90819ff5bfb3f9/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
 
 ![ZENO’s island expanding to show a sample Desktop file move and its approval controls](docs/desktop-organizer-demo.gif)
 
@@ -59,7 +95,7 @@ the ZENO logo settles into the sidebar. [Opening animations and reduced motion](
 
 ## Install ZENO Desktop for Windows
 
-**[Download ZENO Setup for Windows x64](https://github.com/parthjaina2107/ZENO/releases/download/v0.3.1-preview/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
+**[Download ZENO Setup for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/bfc390c53f5ef2002452e0e46a90819ff5bfb3f9/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
 
 Run the unsigned preview installer on Windows 10 or 11 with an internet
 connection. It installs Python and the desktop dependencies for your Windows
@@ -148,6 +184,9 @@ checkout, dependencies, API configuration, microphone setup, first use and updat
 | --- | --- |
 | [Windows setup](docs/setup.md) | Install, configure, run, update and troubleshoot |
 | [Desktop guide](docs/desktop.md) | Custom shortcut, microphone and cancellation |
+| [0.8.2 error-fixing plan](docs/082-fix-plan.md) | Scan results, reproducible errors, priorities and Windows retest criteria |
+| [Assistant implementation plan](docs/assistant-implementation-plan.md) | Natural requests, optional saved actions and [acceptance cases](docs/assistant-acceptance.md) |
+| [Earlier implementation plan](docs/implementation-plan.md) | Everyday workflows, milestone history and longer-term proposals |
 | [Awareness and accounts](docs/awareness.md) | Work updates, Gmail/Outlook and voice |
 | [Privacy overview](docs/privacy.md) | Data flows, storage and removal |
 | [Launch readiness](docs/launch-readiness.md) | Remaining commercial release requirements |
@@ -177,7 +216,7 @@ checkout, dependencies, API configuration, microphone setup, first use and updat
 3. **ZENO Cognitive Brain (Conversational AI + Memory + Multimodal Vision)**:
    - **General Conversational Intelligence**: Ask general questions, request explanations, or chat naturally. ZENO responds using local Ollama, or confirmed free-tier Gemini with a local fallback and bounded timeouts.
    - **👁️ Multimodal Screen Vision**: Ask *"Look at my screen, what's wrong?"* or *"Explain what is open on my screen"*.
-     > **Privacy Notice**: When free-cloud mode is enabled, screen vision sends the requested screenshot to Gemini. Local mode uses the installed Ollama vision model for on-demand screen reading and interpretation.
+     > Desktop command mode offers [local screen help](docs/setup.md#082-screen-help) in Assist. Choose and review a crop before local transcription. The separate CLI screen reader can send the requested screenshot to Gemini when free-cloud mode is enabled.
    - **💾 Short-Term Context**: Multi-turn conversational memory allows follow-ups without repeating context.
    - **🗃️ Persistent Long-Term Memory**: Teach ZENO facts (*"Remember that my project path is C:\Projects"*), recall them (*"What is my project path?"*), or forget them (*"Forget my project path"*). Uses atomic file replacement to prevent data corruption.
    - **Offline Local Fallback**: Fast regex-based rule parser with word boundary tokenization ensures common system queries work offline without an API key and prevents misroutes (e.g. "open instagram" is never confused for RAM usage).
@@ -340,7 +379,7 @@ dependencies with `uv pip install --python .venv\Scripts\python.exe -r requireme
 ZENO gives one brief spoken outcome per request. Execution steps, character counts,
 verification details and diagnostic errors remain in the console and task reports.
 Questions about battery, time and other observations still get an informative answer.
-Screen questions are interpreted rather than transcribed unless you ask for a readout.
+Desktop screen questions open Assist for a selected crop or pasted passage.
 
 With a working local or enabled cloud model, requests beyond simple literal commands are interpreted
 using recent conversation and actual execution outcomes. You do not need to say `task:`.

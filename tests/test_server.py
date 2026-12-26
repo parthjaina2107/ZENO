@@ -53,7 +53,7 @@ def test_auth_lockout_keyed_by_client_ip():
     # 10 failed attempts from IP 198.51.100.1 via proxy header
     headers_ip1 = {"X-Forwarded-For": "198.51.100.1"}
     for _ in range(10):
-        resp = client.post("/auth", data={"pairing_code": "test-code", "token": "bad_password"}, headers=headers_ip1)
+        client.post("/auth", data={"pairing_code": "test-code", "token": "bad_password"}, headers=headers_ip1)
 
     # 11th attempt from IP 1 is locked out (429)
     resp_locked = client.post("/auth", data={"pairing_code": "test-code", "token": "bad_password"}, headers=headers_ip1)
@@ -124,7 +124,6 @@ def test_websocket_command_approval_no_deadlock():
     mock_exec.execute.return_value = ActionResult(True, "Shutdown requested")
     from brain import ZenoBrain
     from executor.permissions import PermissionManager
-    from voice.speaker import VoiceSpeaker
     mock_brain = ZenoBrain(executor=mock_exec)
     mock_perms = PermissionManager()
     mock_speaker = MagicMock()
@@ -426,3 +425,10 @@ def test_server_launcher_is_local_and_stops_on_grant_end(monkeypatch):
         server.remote_grant.started -= 901
         host.server_thread.join(5)
     assert not host.server_thread.is_alive()
+
+
+@pytest.mark.parametrize("route", ["/", "/audit"])
+def test_missing_template_is_not_found(tmp_path, monkeypatch, route):
+    from importlib import import_module
+    monkeypatch.setattr(import_module("server.app"), "TEMPLATE_PATH", tmp_path / "index.html")
+    assert client.get(route).status_code == 404

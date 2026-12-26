@@ -1,5 +1,320 @@
 # Windows setup guide
 
+## 0.8.2 screen help
+
+Fresh installations have no global shortcut assigned. In Preferences,
+click the shortcut field, press a combination and choose Save settings.
+Use the [offline practice page](examples-082/screen-help.html) to test.
+
+Enable **Screen reading and capture** under **App access**. Keep the
+target app in front and use your global voice shortcut. Ask “Where is
+Export?”, “Where is the Print button?” or “Where do I click to export
+this?” ZENO looks for one enabled, visible Windows accessibility control
+with the requested name. Open the menu yourself first if necessary.
+The outline lasts up to four seconds. Escape or Stop dismisses it.
+ZENO never clicks the highlighted control.
+If speech recognition hears “X-Sport”, ZENO asks for clarification.
+Try the longer phrase “Where do I click to export this?”
+
+Moving the window, changing focus or losing a match ends guidance.
+Controls spanning monitors, custom controls and protected windows may
+be unavailable. Use **Assist** to paste labels or choose a crop yourself.
+No additional model is needed for the outline.
+
+For a rewrite, enable **Local Ollama** and keep a selection of up to
+4,000 characters in focus. Use the global shortcut and say “Make this
+more professional” or “Explain my selection”. Assist shows the original
+and local preview. You can also paste text and choose **Make professional**.
+Choose **Clear session** to cancel. For a supported writable Windows Edit
+control, enable **Keyboard and mouse** and choose **Replace original
+selection in 4s** within 90 seconds. Return to the unchanged selection
+before the countdown ends. For other editors, copy the preview manually.
+
+Desktop command mode opens Assist for “Read my screen”. Choose a region
+and review it before using local vision. See [Assist](#06-desktop-assist).
+
+## 0.8.1 desktop workflows
+
+Say “Draft a reply, don’t send it” for a local text preview. After
+reading an email, the next reply can use a fixed invoice or meeting
+acknowledgment for 90 seconds. Without Gmail, try “Draft a reply saying
+Friday works”. This clears any previous send code. It never creates a
+Gmail draft or sends mail. Existing Gmail compose and send commands
+still require their own permissions and review.
+
+Ask “Prepare my weekly report from these notes and save it”. In the
+report form choose **Choose notes** with Files and folders enabled.
+Select up to five UTF-8 TXT or Markdown files, each up to 128 KB.
+Plain lines and checked items become editable highlights. Unchecked
+items and lines under “Next steps” become proposed next steps. Add a
+project name and fill in missing details. Preview, then save. If a note
+changes, clear the form and select the notes again.
+
+Alternatively, review your plan in Today and expand **Use items in a
+weekly report**. Select task or connected calendar titles to copy as
+editable next steps. These are snapshots. Check them before saving.
+
+In desktop command mode, enable **App access → Files and folders**.
+Try “Find files containing invoice in Documents”. Search checks file names
+and supported text, Markdown, CSV and PDF contents. It lists up to five
+paths. Desktop and Downloads are also supported. After an invoice search,
+ask “When is the newest one due?” to check the folder again.
+
+Try “Find the latest invoice in Documents and tell me when it’s due”.
+Latest means last modified. If several files tie, reply with the number
+shown. An incomplete search blocks automatic selection. Check the quoted
+date against the file. Use explicit labels such as “Due date 2040-03-01”
+or “Payment due 1 March 2040”. Scanned images require searchable text.
+
+With awareness enabled, say “Remind me the day before at 9 AM” within
+90 seconds. This saves a local alert immediately after checking the
+source again. Say “List reminders” to verify it. Keep ZENO running and
+the PC awake. Quiet hours and polling can delay alerts.
+
+## 0.8.0 natural desktop requests
+
+In desktop command mode try “Can you pull up Note Pad and the calculator
+for me?” or “Open Notepad” followed by “And Calculator too”. Try “What’s
+18% of 750?” followed by “Put that number in Notepad”. Follow-ups use
+the preceding relevant turn for up to 90 seconds. Ask a fresh question
+or use Clear conversation to discard the reference. Short unfamiliar
+app requests can use the enabled local model to suggest named apps for
+confirmation. No additional model or account is required.
+
+For “Open Notepad only if my report exists”, respond with a direct
+file path like Documents/Report.txt. “Actually, use Downloads” changes
+the pending folder before you provide the filename. Enable Files and
+folders first. ZENO checks for the file without reading its contents.
+This condition supports TXT, Markdown, PDF, DOCX, CSV and XLSX files
+directly under Desktop, Documents or Downloads.
+
+For first-time named launches and associated Notepad input, the island
+can ask for all missing groups together. **Allow once** applies to the
+listed actions only. **Always allow** enables each named group for future
+use, including closing apps or keyboard and mouse control where listed.
+Use **Cancel** to decline. Explicitly disabled groups stay blocked until
+you enable them under App access. After a partial launch interrupted by
+revoked access, restore access and say “Resume launches” within 90 seconds.
+The prompt expires after one minute. Remote clients cannot grant access.
+
+Ask “Get me ready for work”. Reply with supported app names, for example
+“Chrome and today’s tasks”. This opens them once. After a successful
+launch say “Remember that for next time” to save the work preference.
+Use “Show my work preference”, “Today skip Chrome” or “Forget my work
+preference”. A named Start work routine retains priority for “Start work”.
+Home → Saved actions replaces the Shortcuts navigation item. Existing
+routines and their variables need no migration. Use Save for later on
+Home after a verified launch. Automatic schedules remain unsupported.
+
+## 0.7.2 voice and app verification
+
+After an uncertain or cut-off command, select **Edit** in the island,
+check the text and press Enter to submit, or choose **Retry** to speak
+again. Retry records a new phrase. In Test microphone it repeats only
+the test. A successful test returns to Talk. For silence check your input
+device. For a wrong transcript try the language selector below.
+The local speech model and language defaults are unchanged.
+
+Windows desktop setup now includes pywinauto 0.6.9 and the packaged
+speech decoder uses av 18.1.1. For a source upgrade, reinstall
+`requirements-desktop.txt` and update `av` to 18.1.1 in the project environment.
+Enable Notepad and Windows utilities under App access for launch tests.
+For typing, also enable Keyboard and mouse. Keep the target window and
+tab in focus until the result appears. If ZENO cannot confirm a launch
+or paste, check the actual window before trying again.
+
+## 0.7.1 voice and island
+
+Use **Home → Saved actions** or say “Every morning open Notepad and
+Calculator” then “Save for later”. The suggestion opens for review.
+Choose apps with
+the plus buttons or remove steps, check the name and select **Save
+routine**. It will run only on request. Choose its name on Home to
+preview it or say “Run routine Morning”. Home also offers the last
+eligible launch, a weekly report and file search. Try “Prepare my weekly
+report” or “Find files containing invoice” in desktop command mode.
+When an app launch is blocked by App access, Home can enable the named
+permission group. Review the group first. It stays enabled until revoked.
+Repeat the request to launch. Earlier routines need no migration.
+
+For short English commands, choose **Preferences → Speech recognition →
+English** and save settings. Hindi is also available for transcription.
+Default keeps the existing STT_LANGUAGE setting or detects language
+automatically. This setting affects local faster-whisper on the desktop.
+Use Test microphone before trying a spoken command. Review uncertain
+transcripts before submitting. The small countdown next to the island
+microphone opens the reminder when clicked. No new model is required.
+
+## 0.7 reviewed routines
+
+In **Home → Saved actions → Weekly report**, enter a week or project, highlights
+and next steps. Enable **Files and folders**. Choose **Preview report**,
+check the path and text, then **Save or resume and verify**. The routine
+creates a plain text file in Documents and checks the bytes before showing
+the draft for review. Nothing is sent. Select **Stop** to interrupt it.
+A write already started may finish. Retry with identical inputs to check
+that file again. Use a new label for different content. Existing unrelated
+files are never overwritten. Leaving Saved actions clears the form.
+
+The first write adds a report_runs table to desktop-workflows.sqlite3.
+Older versions ignore this table. No manual migration is needed.
+
+For an optional comparison, enable **Web browser** and expand **Compare
+two products** in Weekly report. Both sites must support TLS 1.2 or newer.
+Paste two direct public HTTPS product
+links and choose **Compare pages**. Use unsigned links without queries,
+fragments, credentials or custom ports. ZENO makes read-only requests
+without your browser session. Pages must serve UTF-8 HTML up to 2 MB
+with og:title, product:price:amount and product:price:currency metadata.
+Redirects, private hosts and script-rendered prices are unsupported.
+Review the currencies and prices yourself. No currency conversion or
+purchase occurs. To include the result, leave both links in place and
+preview the report. Saving rechecks both pages and stops if either
+response changes, including changes unrelated to the price. Compare
+again or remove both links to continue without a comparison.
+
+Open **Home → Saved actions → Routines**. Use **Save last launch as routine** to
+load the last eligible group of successful ZENO launch requests, or
+choose **Start recording**, ask ZENO to open supported apps, built-in
+sites or a standard folder, then click the red **Stop** control. Only
+complete eligible groups count, up to 12 steps. A launch means the tool
+accepted the request. Check that the app actually opened. Recording
+stops when you close the dashboard. Review, name and save the commands.
+
+For a changing path, expand **Edit commands or add inputs**, enter
+`open note Documents/{project}/{week}.md` and save the routine.
+Use lowercase input names, fill the fields with letters, digits, spaces,
+underscores or hyphens, choose **Preview steps** and check each expanded step
+before **Run reviewed steps**. Edit and save again to change the template.
+Voice shortcuts still work for saved commands without inputs. Each launch
+uses the normal App access and approval rules.
+
+## 0.6 desktop Assist
+
+Enable **Local Ollama** and install the local text model described below
+(`ollama pull qwen3:4b` by default). Paste up to 4,000 characters, choose
+**Use excerpt** on a search match, or enable **Screen reading and capture**
+and click **Read selection in 4s**. Switch to the selected text in another
+app within four seconds. Windows PowerShell and UI Automation must be
+available. Password controls and unsupported selections are refused.
+
+Choose **Explain**, **Rewrite** or enter a target language and choose
+**Translate**. Check the preview. Copy it with Ctrl+C, or for supported
+standard Windows Edit controls enable **Keyboard and mouse** and choose
+**Replace original selection in 4s**. Switch back to the same selection.
+Clear session cancels the countdown. Check the edit in the target app.
+
+For text you cannot select, install the local vision model
+(`ollama pull qwen3-vl:2b` by default). Open the dashboard on the same
+monitor as the text. With screen access enabled, click **Capture region**
+and drag a rectangle, or press Esc to cancel. Avoid secrets. Review the
+crop before clicking **Read region with local Ollama**. Check recognized
+text before using it. Crops above 8 MiB are rejected.
+
+Enable **Files and folders** under **App access**. In **Assist**, choose
+a permitted folder, enter part of a name or a phrase, or select inclusive
+local modification dates. Press **Search**. For PDF text, source users
+need `python -m pip install -r requirements-coding.txt`.
+Search checks subfolders, UTF-8 TXT, Markdown and CSV files and the first
+20 pages of text PDFs. Use trusted local documents. Scans need OCR elsewhere.
+Files over 4 MiB match by name only. Narrow the folder if a search reaches
+1,500 entries, 32 MiB of reads or 40 hits. Links and protected paths are
+excluded. Clear session, change views or revoke access to discard results.
+No search index is stored.
+
+## 0.5 day planner accounts
+
+Use the Windows desktop. Source users need the existing `requirements-awareness.txt`
+dependencies. No new model or paid service is required. Both new switches
+start off, including on upgrades. For Google Calendar, enable the Calendar API
+for a Google Cloud project, configure consent and any test users, and download
+a Desktop OAuth client JSON outside the repository. Run
+`.\.venv\Scripts\python.exe main.py --connect calendar --credentials "C:\private\client.json"`
+and complete the browser prompt for read-only event access. Enable **Google
+Calendar** in App access. This is separate from Gmail. For optional follow-up
+suggestions, connect Gmail as described in [Awareness](awareness.md) and
+enable both **Gmail inbox** and **Gmail follow-ups**. Gmail inbox also
+permits existing inbox checks. Compose permission is unnecessary.
+
+Turn off the source in App access, quit ZENO and run
+`.\.venv\Scripts\python.exe main.py --disconnect calendar` or use
+`--disconnect gmail` to remove that provider's local token, including any
+Gmail compose access for the latter. Revoke Google access separately.
+The previous preview ignores the new switches and calendar token.
+
+Say or type “Morning briefing”, “Plan my day around my meetings” or
+“Evening review” in desktop command mode. The first two check enabled
+sources on demand and propose up to three 30-minute blocks between 09:00
+and 18:00 PC time for overdue and due tasks. Only the primary calendar is
+checked. No events are written. Evening review uses local tasks only.
+
+Open **Today → Plan my day** for a proposed schedule. Select **Morning
+briefing** to see priorities first. Review again after changing calendars.
+The view expires after five minutes or at local midnight. **Evening review → Move to tomorrow**
+changes the due date and clears the old task alert. Use Remind to replace it.
+**Open Gmail** needs Web browser access and the matching Google account
+in the browser. **Add task** saves the suggested subject locally, even if
+you disconnect later. Repeating it finds the same task until deleted.
+
+## Today tasks in the 0.4 source preview
+
+Personal tasks use a versioned table in `awareness.sqlite3` under the active
+ZENO data directory. It is created on first use. No account, extra dependency,
+model or background monitoring is required. Quit ZENO before backing up
+the database. Earlier builds ignore the table and cannot display these tasks.
+Today is included in the 0.4.0 preview installer. The public 0.3.1 release
+predates this feature. Upgrading keeps your existing profile.
+
+In the Windows desktop workspace, type or say “Add a task to finish the
+project report tomorrow. Next step is to check the figures.” Use today,
+tomorrow or YYYY-MM-DD. A date alone does not schedule an alert. Try
+“List tasks”, “Rename task 1 to Report”, “Mark the report done”, “Show
+completed tasks” and “Reopen task 1”. Use the number shown in your list.
+When a single task was just selected, “Mark it done” also works. Replies
+list up to three matches. Just talk stays conversational. The separate
+`task:` prefix still requests agent execution.
+
+Short spoken numbers work too. Try “Resume task one”, “Complete task two”
+or “What do I need to do today?” Use a numeric ID if the task title itself
+starts with a number.
+
+Ask “What should I work on today?” for overdue and current work. Try
+“Remind me about task 1 tomorrow at 9 AM”, “Snooze task 1” (ten minutes)
+or “Dismiss reminder for task 1”. Each task supports one reminder. A new
+time replaces the old one. Done cancels it and reopening leaves it off.
+Task reminders are desktop-only and separate from “List reminders”.
+For automatic alerts enable both [desktop alarm settings](#answer-formats-and-in-app-alarms).
+Keep the computer awake and ZENO running. Review overdue work after restart.
+
+Open **Today** in the desktop sidebar. Choose **Add task**, enter a title
+and optionally a date and next step. Choose **Remind** to set a local
+time. The island shows a due count while idle. Click it to review tasks.
+**Done** moves work to Completed. Use **Undo** or **Reopen** to restore it.
+**Delete** asks before permanently removing a task. Completed tasks remain
+local until deleted. Today refreshes while open and never marks alerts read.
+The island's **View task** button still opens Activity for a running
+desktop request, even if you have work due today.
+
+Use **Attach** on an open task to pick a permitted .txt or .md file. Enable
+**Files and folders** and **Notepad** in App access to use **Resume** or
+“Resume task 1”. Check the full path before approving. A moved or replaced
+note needs to be attached again. Opening a note leaves the task open.
+Without a note, Resume reads the saved next step. Detach and Delete leave
+the file untouched.
+
+In **Preferences → Saved memories**, choose **Review saved memories**.
+Select a fact or preference, edit its value and save, or choose Delete
+and confirm. Use Hide to clear the panel. Recall and “Forget my …” use the
+exact saved key. If another session changed the entry, reopen the list
+before editing. Updated sessions refresh saved facts and preferences on each lookup.
+Clear conversation history separately if a past message contains a deleted fact.
+
+The updated source coordinates writes using a small `.lock` file beside
+the memory file and another beside `app-access.json`. The same rule applies
+to a custom `MEMORY_FILE`. Keep the parent folders writable. Leave these
+files in place while ZENO is running. Close older versions before upgrading
+because they do not use the locks. Existing profiles need no migration.
+
 The installer places the [MIT License](../LICENSE) for ZENO’s original code in the application folder. Third-party components retain their own terms.
 
 ## Live answers from source
@@ -49,7 +364,7 @@ does not create a Windows Clock alarm.
 
 These additions are in 0.3.0-preview. Quit ZENO before updating, then run
 the new installer or restart the updated source. Existing settings apply.
-**Restore previous preview** now targets 0.3.0. It does not undo changes
+**Restore previous preview** in 0.8.2 targets 0.8.1. It does not undo changes
 made by commands or remove documents created with the new version.
 
 Speak or type “What is 18 percent of 850?”, “Split 750 between 3 people”,
@@ -87,7 +402,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://github.com/parthjaina2107/ZENO/releases/download/v0.3.1-preview/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://raw.githubusercontent.com/parthjaina2107/ZENO/bfc390c53f5ef2002452e0e46a90819ff5bfb3f9/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).
@@ -214,7 +529,7 @@ If you already use [uv](https://docs.astral.sh/uv/), the equivalents are
 `uv pip install --python .venv/Scripts/python.exe -r requirements.txt -r requirements-desktop.txt -r requirements-speech.txt -r requirements-awareness.txt -r requirements-coding.txt`.
 Use either installation method in the same `.venv`.
 
-For optional Windows accessibility tools, install `pywinauto`:
+For CLI-only Windows accessibility tools, install `pywinauto`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install "pywinauto>=0.6.8"
@@ -294,8 +609,9 @@ validation and permission checks. Qwen3 4B handles text requests. To enable loca
 `ollama pull qwen3-vl:2b` with the installed Ollama runtime. If you installed the
 portable runtime under `%LOCALAPPDATA%\ZENO\ollama`, use its `ollama.exe`.
 Set `OLLAMA_VISION_MODEL` to select a different installed vision-capable model.
-Start ZENO and ask “read my screen” or “explain the error on my screen”. ZENO
-captures one primary-monitor image per request. Local mode sends the image to
+In desktop command mode, ask “read my screen” and choose a crop in Assist.
+The separate CLI screen reader captures one primary-monitor image per
+request. Local mode sends the image to
 the loopback Ollama service for inference. Cloud vision
 requires the explicitly enabled free-cloud mode. Free-tier cloud requests can
 send conversation context, requested file contents or explicitly requested screen
@@ -446,7 +762,7 @@ binding can override editor autocomplete. Choose another combination if needed.
 Keep **Microphone** enabled under **App access** to use voice.
 For the installer, use `%LOCALAPPDATA%\Programs\ZENO Desktop` as the project
 root below. Exit the helper from its tray icon before updating or uninstalling.
-Remove its Startup shortcut before uninstalling or rolling back to 0.3.0.
+Remove its Startup shortcut before uninstalling. Quit the helper before rollback.
 
 To listen for the shortcut while the desktop is closed, run
 `.\.venv\Scripts\pythonw.exe -m desktop.standby` from the project root.
@@ -649,8 +965,8 @@ a silent 1.8-second intro on each launch, then shows the current media session
 if one is available. A fresh **Ctrl+Space** or `--desktop --listen` launch
 plays the same intro, then starts one voice request automatically. Wait for
 **Listening** before speaking. If ZENO is already running in the tray, the
-shortcut activates voice directly. Hover to open controls immediately. On first setup,
-the dashboard opens after the island intro. Its 1.6-second intro starts when
+shortcut activates voice directly. Hover to open controls immediately. On every regular desktop launch,
+the dashboard opens after the island intro, including after setup is complete. Its 1.6-second intro starts when
 the dashboard first becomes visible in that session.
 Click or press a key to skip it. Restoring a window does not replay either intro.
 
@@ -846,8 +1162,10 @@ ZENO saves the draft to Gmail and displays the recipient, subject and body.
 To send, say `send draft` followed by the six-digit code in that preview.
 In the desktop app you can also click **Send reviewed draft** under the preview
 after speech playback finishes. Dictating just a number brings back the preview.
-The code is specific to the current draft and session. `Cancel send` clears
-the pending confirmation and leaves the draft in Gmail.
+The code is specific to the current draft and session. Before sending,
+say `Cancel send` or `Don't send it` to clear the pending confirmation.
+The draft stays in Gmail. If you interrupted a save, check Gmail Drafts
+before trying again.
 See [Gmail details](awareness.md#direct-gmail-inbox-connection).
 
 For a multi-turn message, start with `send a mail to my friend`, supply the address
@@ -862,7 +1180,7 @@ before sending.
 
 - In **Preferences → Desktop cleanup**, choose where screenshots should go. Say “always put screenshots in Pictures” to save that choice. Use the dashboard approval to deselect individual files. The island's Allow approves the displayed batch. In **Activity**, select **Undo cleanup** to restore a batch. ZENO skips files that changed, disappeared or would overwrite another file.
 - Expand a request in **Activity** to see its steps and their outcomes. If preparing email is unconfirmed after creating a folder, check Gmail Drafts and use **Review email step** to edit that step before submitting again.
-- In **Preferences → Routines**, name a routine and enter one command per line. Examples include “open Notepad”, “open https://github.com”, “open folder Documents” and “open note Documents/Notes.txt”. Save and run it there or say “run routine” followed by its name. A routine named “Start work” also responds to that phrase. Each step uses normal permissions and approvals.
+- In **Home → Saved actions → Routines**, use the launch buttons or expand **Edit commands or add inputs**. Save and [review it](#07-reviewed-routines) or say “run routine” followed by its name. A routine named “Start work” also responds to that phrase.
 - Pending reminders show a countdown on the island while ZENO is running. Click it for the reminder in Activity. Use **View task** for the current request. An approval stays expanded until answered or expired.
 - Saved rules, routine definitions, setup status and cleanup recovery paths live in desktop-workflows.sqlite3 in the ZENO data folder. Activity conversations are session-only.
-- To update, quit ZENO and run the newer EXE. To roll back this preview, quit ZENO and choose **ZENO → Restore previous preview** in Start. The shortcut downloads and checks the previous installer before opening its wizard. Both versions use the same user profile. The older preview ignores the new workflow settings.
+- To update, quit ZENO and run the newer EXE. To roll back this preview, quit ZENO and choose **ZENO → Restore previous preview** in Start. The shortcut downloads and checks the previous installer before opening its wizard. Both versions use the same user profile. After rollback, routines and reports are in Preferences. The earlier version ignores the new recognition language choice.

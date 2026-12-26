@@ -9,7 +9,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Type, Literal
-from pydantic import BaseModel, Field, conint, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from config import config
 
 logger = logging.getLogger("VoiceAgent.Planner")
@@ -48,7 +48,7 @@ class WebSearchParams(BaseModel):
     query: str = Field(..., min_length=1)
 
 class VolumeParams(BaseModel):
-    level: conint(ge=0, le=100)
+    level: int = Field(ge=0, le=100)
 
 class VolumeMuteParams(BaseModel):
     muted: bool
@@ -162,6 +162,8 @@ class PlannedAction:
 
     input_target: Optional[tuple] = None
     input_app: str = ""
+    # Shared only by an opening step and its dependent inputs in this plan.
+    launch: dict = field(default_factory=dict, repr=False, compare=False)
 
     def __post_init__(self):
         if not self.action_id:
@@ -280,14 +282,18 @@ class ActionPlanner:
 
     def plan(self, nlu_response: Dict[str, Any]) -> List[PlannedAction]:
         actions = self._plan(nlu_response)
-        opened = ""
+        opened = None
         for action in actions:
             if action.action_type == "open_app":
-                opened = action.parameters["app_name"].lower()
+                opened = action
             elif action.action_type in {"type_text", "keyboard_shortcut", "mouse_click"}:
                 from executor.system_ops import foreground_target
-                action.input_app = opened
-                if not opened:
+                if opened:
+                    action.input_app = opened.parameters["app_name"].lower()
+                    action.launch = opened.launch
+                    if action.action_type == "type_text":
+                        opened.launch["bind_editor"] = True
+                else:
                     action.input_target = foreground_target()
         return actions
 
@@ -329,7 +335,7 @@ class ActionPlanner:
 
                 step_params = step.get("parameters", {})
                 validated_params, val_err = validate_action_params(step_action, step_params)
-                if val_err:
+                if val_err or validated_params is None:
                     actions.append(
                         PlannedAction(
                             action_type="unhandled",
@@ -376,7 +382,7 @@ class ActionPlanner:
 
         raw_params = nlu_response.get("parameters", {})
         validated_params, val_err = validate_action_params(action_type, raw_params)
-        if val_err:
+        if val_err or validated_params is None:
             return [
                 PlannedAction(
                     action_type="unhandled",

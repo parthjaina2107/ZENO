@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 import re
 import secrets
 import threading
+import time
 from datetime import datetime
 from email.message import EmailMessage
 from email import message_from_bytes
@@ -41,8 +42,24 @@ def mail_fields(text):
     return (addresses[0][0] if addresses else ""), details
 
 
+def reply_request(text):
+    original = text.strip()
+    if re.fullmatch(r"(?:please )?(?:don['’]t|do not|never) send (?:it|this|(?:the |that )?(?:email|draft|message))[.!]?", original, re.I):
+        return ("cancel_send", "")
+    reply = re.fullmatch(
+        r"(?:please )?(?:draft|write|compose|prepare) (?:a )?(?:reply|response)"
+        r"(?: to (?:this|that|the last)(?: e-?mail)?)?"
+        r"(?: (?:saying|that says) (.{1,2000}?))?"
+        r"(?:[, .]*(?:but |and )?(?:don['’]t|do not|never) send(?: it)?|[, ]+just show me the text)?[.!?]?",
+        original, re.I)
+    if reply:
+        return ("local_reply", reply[1] or "")
+
+
 def mail_request(text):
     original = text.strip()
+    if reply := reply_request(original):
+        return reply
     confirm = re.fullmatch(r"(?:please )?send draft ([a-z0-9 -]+)[.!]?", original, re.I)
     if confirm:
         names = "zero one two three four five six seven eight nine".split()
@@ -55,7 +72,7 @@ def mail_request(text):
     start = COMPOSE_START.match(original)
     if start:
         address, details = mail_fields(original[start.end():])
-        if address is None:
+        if address is None or details is None:
             return ("compose_help", "")
         fields = re.fullmatch(r"(?:with )?subject[: ]+([^\r\n]+?)\s+(?:body|saying|message)[: ]+(.+)", details, re.I | re.S)
         if address and fields:
@@ -89,8 +106,8 @@ def mail_request(text):
     subject = re.fullmatch(r"(?:(?:show|check|find)(?: me)? )?(?:my |any )?(?:gmail|emails?|mails?) (?:about|regarding|with subject) (.+)", text)
     if search:
         return ("search", search[1][:500])
-    if sender or subject:
-        value = (sender or subject)[1].replace('"', '').replace('\\', '')[:200]
+    if match := sender or subject:
+        value = match[1].replace('"', '').replace('\\', '')[:200]
         return ("search", ('from:' if sender else 'subject:') + '"' + value + '"')
     if re.fullmatch(r"(?:(?:check|show|read|summarize)(?: me)? |any |do i have (?:any )?|what (?:are|is)(?: in)? )?(?:my |the |new |latest |recent |unread )*(?:gmail|emails?|mails?|inbox)(?: today)?", text):
         query = "in:inbox"
@@ -157,6 +174,19 @@ class GmailMailbox:
         self.pending = None
         self.composing = None
         self._lock = threading.Lock()
+        self.reply_hint = None
+
+    def local_reply(self, words):
+        self.pending = self.composing = None
+        hint = self.reply_hint
+        self.reply_hint = None
+        if not words and hint and time.monotonic() < hint[0] and app_access.allowed("gmail_read") and token_path("gmail").exists():
+            words = hint[1]
+        if not words:
+            words = "Thanks for your message. I'll review it and get back to you."
+        elif words[-1] not in ".!?":
+            words += "."
+        return "Local reply preview · Nothing saved or sent.\n\n" + words
 
     def followup(self, text):
         """Only consume a continuation while this session is collecting mail fields."""
@@ -181,12 +211,18 @@ class GmailMailbox:
         return ("continue_mail", (address, details))
 
     async def respond(self, request, model_client):
+        if request[0] == "local_reply":
+            return self.local_reply(request[1])
+        self.reply_hint = None
         feature = "gmail_read" if request[0] in {"read", "search"} else "gmail_send"
         if request[0] not in {"help", "unsupported", "cancel_send"} and not app_access.allowed(feature):
             self.composing = self.pending = None
             return app_access.denial(feature)
         if request[0] == "review_send":
-            code, _, _, raw = self.pending
+            reviewed = self.pending
+            if not reviewed:
+                return "There is no current draft to review."
+            code, _, _, raw = reviewed
             message = message_from_bytes(base64.urlsafe_b64decode(raw), policy=default)
             return (f'Gmail draft ready for review.\nTo: {message["To"]}\nSubject: {message["Subject"]}\n\n'
                     f'{message.get_content().strip()}\n\nTo send this version, say "send draft {code}".')
@@ -218,12 +254,17 @@ class GmailMailbox:
             self.pending = None
         if request[0] == "write":
             from brain.api_utils import call_gemini_with_fallback
-            address, topic = request[1]
+            payload = request[1]
+            if not isinstance(payload, tuple) or len(payload) != 2:
+                return "Please specify a recipient and a topic."
+            address, topic = payload
             try:
                 generated = await call_gemini_with_fallback(model_client,
                     "Write a concise email for this request. Return a JSON object with string fields "
                     "subject and body. Use only the supplied facts.\nRequest: " + topic,
                     generation_config={"response_mime_type": "application/json"})
+                if not generated or not generated.text:
+                    raise ValueError("Empty draft")
                 fields = json.loads(generated.text)
                 if not all(isinstance(fields.get(k), str) and fields[k].strip() for k in ("subject", "body")):
                     raise ValueError("Missing draft text")
@@ -232,12 +273,13 @@ class GmailMailbox:
                 return 'Writing assistance is unavailable. You can dictate the text using "draft an email to ADDRESS subject SUBJECT body MESSAGE".'
         if request[0] in {"draft", "send_draft"}:
             cancelled = threading.Event()
-            worker = asyncio.create_task(asyncio.to_thread(self.compose, *request, cancelled))
+            worker = asyncio.create_task(asyncio.to_thread(self.compose, request[0], request[1], cancelled))
             try:
                 return await asyncio.shield(worker)
             except asyncio.CancelledError:
                 cancelled.set()
                 await asyncio.gather(worker, return_exceptions=True)
+                self.pending = None
                 raise
         return await asyncio.to_thread(self.answer, request)
 
@@ -275,19 +317,33 @@ class GmailMailbox:
                         result = client.post(base, json={"message": {"raw": raw}})
                         result.raise_for_status()
                         draft = result.json()
+                        if cancelled and cancelled.is_set():
+                            return "Draft creation stopped. Check Gmail Drafts before trying again."
+                        if not app_access.allowed("gmail_send"):
+                            return "Access changed. Check Gmail Drafts before trying again."
                         code = str(100000 + secrets.randbelow(900000))
                         self.pending = (code, draft["id"], draft["message"]["id"], raw)
                         return f'Gmail draft saved.\nTo: {address}\nSubject: {subject}\n\n{body}\n\nTo send this version, say "send draft {code}".'
-                    _, draft_id, version, raw = self.pending
+                    reviewed = self.pending
+                    if not reviewed or reviewed[0] != value:
+                        return "The reviewed draft changed. Review the current recipient and text again."
+                    _, draft_id, version, raw = reviewed
                     if self.approve_send is not None:
                         message = message_from_bytes(base64.urlsafe_b64decode(raw), policy=default)
                         review = f'Send this email?\nTo: {message["To"]}\nSubject: {message["Subject"]}\n\n{message.get_content()}'
                         if not self.approve_send(review):
                             return "Sending was declined on the PC. The draft remains in Gmail."
-                    self.pending = None
-                    check = client.get(base + "/" + draft_id, params={"format": "minimal"})
-                    check.raise_for_status()
-                    if check.json()["message"]["id"] != version:
+                    if self.pending != reviewed:
+                        return "The reviewed draft changed. Review the current recipient and text again."
+                    try:
+                        check = client.get(base + "/" + draft_id, params={"format": "minimal"})
+                        check.raise_for_status()
+                        current = check.json()["message"]["id"]
+                        unchanged = self.pending == reviewed
+                    finally:
+                        if self.pending == reviewed:
+                            self.pending = None
+                    if not unchanged or current != version:
                         return "This draft changed in Gmail. Review the updated version there before sending."
                     if cancelled and cancelled.is_set():
                         return "Send cancelled."
@@ -304,6 +360,9 @@ class GmailMailbox:
 
     def answer(self, request):
         kind, value = request
+        if kind == "local_reply":
+            return self.local_reply(value)
+        self.reply_hint = None
         if kind in {"draft", "send_draft", "cancel_send", "compose_help"}:
             return self.compose(kind, value)
         if kind in {"help", "unsupported"}:
@@ -324,6 +383,13 @@ class GmailMailbox:
                     response.raise_for_status()
                     message = response.json()
                     content = body_text(message.get("payload", {})) or html.unescape(message.get("snippet", ""))
+                    # Use fixed suggestions only. Never import recipients, commands or links from mail.
+                    suggestion = "Thanks for your message. I'll review it and get back to you."
+                    if re.search(r"\binvoice\b", content[:6000], re.I):
+                        suggestion = "Thanks for the invoice. I'll check the details and follow up."
+                    elif re.search(r"\b(meeting|availability|schedule)\b", content[:6000], re.I):
+                        suggestion = "Thanks for reaching out. I'll check my availability and get back to you."
+                    self.reply_hint = (time.monotonic() + 90, suggestion)
                     return f'Email {value}. {item["subject"]}. From {item["sender"]}.\n{content[:6000]}'
                 self.results = []
                 response = client.get(base, params={"q": value, "maxResults": 5})

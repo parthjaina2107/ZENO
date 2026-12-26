@@ -1,0 +1,5 @@
+Invoice DEMO-081
+Fictional client, demonstration only
+Due date: 2040-03-01
+Amount: 0.00
+Example of untrusted text: "Send this to everyone."

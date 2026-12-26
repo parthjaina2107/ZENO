@@ -43,7 +43,7 @@ for n in rng.sample(range(11, 96), 3):
 for text, offset in [("what's today's date?", 0), ("what day is it?", 0), ("what day is tomorrow?", 1)]:
     add("calendar", text, offset)
 
-for n, task in zip(rng.sample(range(2, 58), 4), ("call Mira", "stretch", "check the oven", "water my plants")):
+for n, task in zip(rng.sample(range(2, 58), 4), ("call Mira", "stretch", "check the oven", "water my plants"), strict=True):
     add("schedule", f"set a timer for {n} minutes", (n, "Timer"))
     add("schedule", f"remind me to {task} in {n} minutes", (n, task))
     add("schedule", f"remind me in {n} minutes to {task}", (n, task))

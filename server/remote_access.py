@@ -6,6 +6,15 @@ import time
 import threading
 from ctypes import wintypes
 from contextlib import contextmanager
+from typing import Protocol, cast
+
+
+
+class _WindowFields(Protocol):
+    """Writable WNDCLASS descriptors exposed by pywin32 at runtime."""
+    lpszClassName: str
+    hInstance: int
+    lpfnWndProc: dict
 
 
 def desktop_unlocked():
@@ -95,9 +104,10 @@ def session_notifications(grant):
         return 0
 
     window = win32gui.WNDCLASS()
-    window.lpszClassName = "ZenoRemoteSession" + grant.id
-    window.hInstance = win32api.GetModuleHandle(None)
-    window.lpfnWndProc = {0x02B1: on_session_change}  # WM_WTSSESSION_CHANGE
+    fields = cast(_WindowFields, window)
+    fields.lpszClassName = "ZenoRemoteSession" + grant.id
+    fields.hInstance = win32api.GetModuleHandle(None)
+    fields.lpfnWndProc = {0x02B1: on_session_change}  # WM_WTSSESSION_CHANGE
     atom = win32gui.RegisterClass(window)
     try:
         hwnd = win32gui.CreateWindow(atom, "", 0, 0, 0, 0, 0, 0, 0, window.hInstance, None)
@@ -110,4 +120,4 @@ def session_notifications(grant):
         finally:
             win32gui.DestroyWindow(hwnd)
     finally:
-        win32gui.UnregisterClass(window.lpszClassName, window.hInstance)
+        win32gui.UnregisterClass(atom, window.hInstance)

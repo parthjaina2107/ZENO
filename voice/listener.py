@@ -9,7 +9,7 @@ import threading
 import app_access
 import time
 import re
-from typing import Optional, Callable
+from typing import Optional, Callable, Protocol, cast
 
 from config import config
 
@@ -65,6 +65,11 @@ def parse_confirmation(text: Optional[str]) -> Optional[bool]:
     return None
 
 
+class _RecognizerSettings(Protocol):
+    # SpeechRecognition initializes this writable option to None.
+    operation_timeout: float | None
+
+
 class VoiceListener:
     def __init__(self, model_size: str = "base", initialize_microphone: bool = True):
         self.model_size = model_size
@@ -75,7 +80,8 @@ class VoiceListener:
         self._running = False
         self._thread = None
         self._mic_available = False
-        self.tts_state = None
+        self.tts_state: Callable[[], tuple[int, bool]] | None = None
+        self.desktop_language = ""
         self.last_uncertain = False
         self.transcription_error = None
 
@@ -88,7 +94,7 @@ class VoiceListener:
             self._recognizer = sr.Recognizer()
             self._recognizer.dynamic_energy_threshold = True
             self._recognizer.pause_threshold = 0.8
-            self._recognizer.operation_timeout = 10
+            cast(_RecognizerSettings, self._recognizer).operation_timeout = 10
             if not self._initialize_microphone or not app_access.allowed("microphone"):
                 return
             
@@ -113,10 +119,9 @@ class VoiceListener:
 
     def calibrate(self, duration: float = 2.0):
         """Listen to ambient noise to set energy threshold."""
-        if not self.is_mic_available() or not self._microphone:
+        if not self.is_mic_available() or not self._microphone or self._recognizer is None:
             return
         try:
-            import speech_recognition as sr
             with self._microphone as source:
                 logger.info(f"Calibrating ambient noise for {duration} seconds...")
                 self._recognizer.adjust_for_ambient_noise(source, duration=duration)
@@ -139,7 +144,8 @@ class VoiceListener:
                         from .local_stt import load_model
                         self._whisper_model = load_model()
                     elif config.STT_BACKEND == 'whisper':
-                        import whisper
+                        from importlib import import_module
+                        whisper = import_module("whisper")
                         self._whisper_model = whisper.load_model(model_name)
                     else:
                         raise ValueError('Unknown STT_BACKEND')
@@ -161,10 +167,10 @@ class VoiceListener:
                 if config.STT_BACKEND == 'faster-whisper':
                     from .local_stt import transcribe
                     quality = {}
-                    text = transcribe(whisper_model, audio_data, quality)
+                    language = getattr(self, "desktop_language", "")
+                    text = transcribe(whisper_model, audio_data, quality, **({"language": language} if language else {}))
                     self.last_uncertain = quality.get('uncertain', False)
                     return text
-                import io
                 import tempfile
                 import os
                 wav_bytes = audio_data.get_wav_data()
@@ -173,6 +179,8 @@ class VoiceListener:
                     tmp_name = f.name
                 try:
                     result = whisper_model.transcribe(tmp_name)
+                    if not isinstance(result, dict):
+                        raise ValueError("Unexpected Whisper response")
                     text = result.get("text", "").strip()
                     return text if text else None
                 finally:
@@ -195,8 +203,11 @@ class VoiceListener:
         # Google fallback sends captured audio online; it can be disabled in .env.
         self.transcription_error = None
         try:
-            text = self._recognizer.recognize_google(audio_data)
-            return text.strip()
+            recognize = getattr(self._recognizer, "recognize_google", None)
+            if not callable(recognize):
+                return None
+            text = recognize(audio_data)
+            return text.strip() if isinstance(text, str) else None
         except Exception:
             # Silence or uncomprehended speech
             return None
@@ -223,6 +234,8 @@ class VoiceListener:
                 return None
             with self._microphone as source:
                 logger.debug("Listening for audio...")
+                if self._recognizer is None:
+                    return None
                 audio = self._recognizer.listen(source, timeout=timeout, phrase_time_limit=phrase_time_limit)
             after = self.tts_state() if self.tts_state else (0, False)
             if not interrupt_only and (after[1] or before[0] != after[0]):

@@ -1,0 +1,55 @@
+<section id="shortcuts" class="view" hidden>
+  <div class="page-heading"><div><h1>Saved actions</h1><p>Review a routine or prepare a report.</p></div><button type="button" data-view="workspace">Back to Home</button></div>
+  <div id="shortcutShelf" class="routineActions"></div>
+<section class="settings glass workflow-settings" id="routinePanel">
+  <h2>Routines</h2>
+  <p>Ask ZENO to do something on Home. Save steps here only if you want to reuse them.</p>
+  <div class="routineActions">
+    <button id="useLastRoutine" type="button" disabled>Save last launch as routine</button>
+    <button id="recordRoutine" type="button">Start recording</button>
+  </div>
+  <label>Saved routines <select id="routineChoice"></select></label>
+  <label>Name <input id="routineName" maxlength="60" placeholder="Start work"></label>
+  <div id="launchPicker" class="routineActions" aria-label="Add a step"></div>
+  <ol id="launchList"></ol>
+  <details id="advancedCommands"><summary>Edit commands or add inputs</summary>
+  <label>One command per line <textarea id="routineSteps" rows="4" placeholder="open Notepad&#10;open https://github.com&#10;open folder Documents"></textarea></label>
+  <p>For a changing folder, try open folder Documents/{project}</p>
+  </details>
+  <div id="routineInputs"></div>
+  <div class="routineActions">
+    <button id="routineSave" class="primary" type="button">Save routine</button>
+    <button id="routineDry" type="button">Preview steps</button>
+    <button id="routineDelete" type="button">Delete saved routine</button>
+  </div>
+  <pre id="routinePreview" hidden></pre>
+  <button id="routineRun" type="button" class="primary" disabled>Run reviewed steps</button>
+  <p id="routineStatus" role="status"></p>
+</section>
+
+
+<section class="settings glass workflow-settings" id="reportPanel">
+  <h2>Weekly report</h2>
+  <p>Preview a new text file in Documents, verify its contents and stop at a draft. Nothing is sent.</p>
+  <label>Week or project<input id="reportLabel" maxlength="60" placeholder="2026-W51"></label>
+  <div class="routineActions"><button type="button" id="reportNotes">Choose notes</button></div>
+  <p id="reportFiles">Select up to five TXT or Markdown notes, or fill in both sections below.</p>
+  <label>Highlights<textarea id="reportDone" maxlength="4000" rows="3"></textarea></label>
+  <label>Next steps<textarea id="reportNext" maxlength="4000" rows="3"></textarea></label>
+  <details>
+    <summary>Optional · Compare two products</summary>
+    <p>Read public HTTPS pages without signing in. Saving checks both pages again. Review prices and currencies before using them.</p>
+    <label>First product<input id="productFirst" maxlength="1000" placeholder="https://store.example/product-a"></label>
+    <label>Second product<input id="productSecond" maxlength="1000" placeholder="https://store.example/product-b"></label>
+    <button id="compareProducts" type="button">Compare pages</button>
+  </details>
+  <div class="routineActions">
+    <button id="reportDry">Preview report</button>
+    <button id="reportWrite" class="primary" disabled>Save or resume and verify</button>
+    <button id="reportStop" hidden>Stop</button>
+    <button id="reportClear">Clear form</button>
+  </div>
+  <p id="reportStatus" role="status"></p>
+  <pre id="reportText" hidden></pre>
+</section>
+</section>

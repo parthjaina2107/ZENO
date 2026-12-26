@@ -25,7 +25,7 @@ from desktop.overlay import ActivityOverlay
 
 
 def main():
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     for name in ('segoeui.ttf', 'seguisb.ttf', 'segoeuib.ttf'):
         font = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / name
         if font.is_file():

@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from awareness.service import AwarenessService, in_quiet_hours, digest
+from awareness.service import AwarenessService, in_quiet_hours
 from awareness.sources import WorkAndSystem, event
 from awareness.store import EventStore
 from config import config
@@ -14,6 +14,23 @@ from config import config
 @pytest.fixture
 def store(tmp_path):
     return EventStore(tmp_path / 'events.sqlite3')
+
+
+def test_restart_then_briefing_acknowledges_due_reminder(store, monkeypatch):
+    clock = datetime(2026, 12, 14, 9).timestamp()
+    monkeypatch.setattr(time, 'time', lambda: clock)
+    AwarenessService(store, []).handle_command('remind me in 5 minutes to review figures')
+    clock += 600
+    reopened = EventStore(store.path)
+    source = WorkAndSystem(reopened, [])
+    monkeypatch.setattr(source, 'collect', lambda: [])
+    service = AwarenessService(reopened, [source])
+    service.poll()
+    assert [e['title'] for e in reopened.events(pending=True)] == ['review figures']
+    assert 'review figures' in service.briefing(details=True)
+    service.poll()
+    assert not reopened.events(pending=True)
+    assert len(reopened.events()) == 1
 
 
 def test_notification_baseline_deduplication_and_persistence(store, monkeypatch):

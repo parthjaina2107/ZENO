@@ -11,7 +11,7 @@ import tempfile
 import stat
 from pathlib import Path
 import logging
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from brain.planner import ActionResult
 from config import BASE_DIR, config
 from user_paths import user_folder
@@ -161,8 +161,8 @@ class FileOps:
 
     def directory_listing(self, directory):
         valid, target, error = self._resolve_and_validate_path(directory)
-        if not valid:
-            return ActionResult(False, error, error="PATH_VALIDATION_FAILED")
+        if not valid or target is None:
+            return ActionResult(False, error or "Invalid directory.", error="PATH_VALIDATION_FAILED")
         names = []
         try:
             with os.scandir(target) as entries:
@@ -264,8 +264,8 @@ class FileOps:
                 return ActionResult(False, "Destination already exists.", error="PATH_EXISTS")
             res = d_target / s_target.name if d_target.is_dir() else d_target
             valid, res, reason = self._resolve_and_validate_path(str(res))
-            if not valid:
-                return ActionResult(False, reason, error="DEST_PATH_ERROR")
+            if not valid or res is None:
+                return ActionResult(False, reason or "Invalid destination.", error="DEST_PATH_ERROR")
             if os.name == "nt":
                 try:
                     os.rename(s_target, res)
@@ -299,8 +299,8 @@ class FileOps:
         try:
             res = d_target / s_target.name if s_target.is_file() and d_target.is_dir() else d_target
             valid, res, reason = self._resolve_and_validate_path(str(res))
-            if not valid:
-                return ActionResult(False, reason, error="DEST_PATH_ERROR")
+            if not valid or res is None:
+                return ActionResult(False, reason or "Invalid destination.", error="DEST_PATH_ERROR")
             if s_target.is_dir() and res.is_relative_to(s_target):
                 return ActionResult(False, "A folder cannot be copied inside itself.", error="INVALID_DESTINATION")
             res.parent.mkdir(parents=True, exist_ok=True)

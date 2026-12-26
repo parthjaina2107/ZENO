@@ -1,7 +1,5 @@
 import asyncio
 import json
-import os
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 import zipfile
@@ -34,6 +32,30 @@ async def test_external_coding_disabled_before_accessing_workspace(monkeypatch):
 def plan(*files):
     return cw.CodingPlan(status='ready', summary='Completed tutorial', question='',
                          files=[cw.ProposedFile(path=p, content=c) for p, c in files], suggested_checks=[])
+
+
+def apply_reviewed(root, changes, original, run):
+    approved = cw.review_signature(cw.validate_plan(root, changes, original))
+    return cw.apply_plan(root, changes, original, run, approved)
+
+
+@pytest.mark.parametrize("mutation", ["content", "rename", "add", "drop", "reorder"])
+def test_changed_approval_never_starts_batch(tmp_path, mutation):
+    changes = plan(("a.py", "a=1"), ("b.py", "b=1"))
+    approved = cw.review_signature(cw.validate_plan(tmp_path, changes, {}))
+    if mutation == "content":
+        changes.files[1].content = "b=2"
+    elif mutation == "rename":
+        changes.files[1].path = "other.py"
+    elif mutation == "add":
+        changes.files.append(cw.ProposedFile(path="c.py", content="pass"))
+    elif mutation == "drop":
+        changes.files.pop()
+    else:
+        changes.files.reverse()
+    with pytest.raises(ValueError, match="changed after review"):
+        cw.apply_plan(tmp_path, changes, {}, tmp_path / "run", approved)
+    assert not list(tmp_path.iterdir())
 
 
 def test_intent_requires_explicit_task_and_literal_workspace():
@@ -69,7 +91,7 @@ def test_snapshot_and_apply_preserve_secrets_backup_and_verify(tmp_path):
     assert set(original) == {'task.py'}
     changes = plan(('task.py', 'answer = 3\n'), ('src/new.py', 'print(3)\n'))
     run = tmp_path / 'run'
-    manifest = cw.apply_plan(tmp_path, changes, original, run)
+    manifest = apply_reviewed(tmp_path, changes, original, run)
     assert (tmp_path / 'task.py').read_text() == 'answer = 3\n'
     assert (run / 'backups/task.py').read_text() == 'answer = 1\n'
     assert cw.digest((tmp_path / 'src/new.py').read_bytes()) == manifest[1]['after_sha256']
@@ -81,11 +103,11 @@ def test_stale_and_invalid_batch_never_writes(tmp_path):
     (tmp_path / 'task.py').write_bytes(old)
     original = cw.snapshot(tmp_path)
     with pytest.raises(SyntaxError):
-        cw.apply_plan(tmp_path, plan(('task.py', 'value = 2\n'), ('bad.py', 'def :')), original, tmp_path / 'run')
+        apply_reviewed(tmp_path, plan(('task.py', 'value = 2\n'), ('bad.py', 'def :')), original, tmp_path / 'run')
     assert (tmp_path / 'task.py').read_bytes() == old
     (tmp_path / 'task.py').write_text('user edit')
     with pytest.raises(ValueError, match='changed'):
-        cw.apply_plan(tmp_path, plan(('task.py', 'value = 2\n')), original, tmp_path / 'run')
+        apply_reviewed(tmp_path, plan(('task.py', 'value = 2\n')), original, tmp_path / 'run')
     assert (tmp_path / 'task.py').read_text() == 'user edit'
 
 
@@ -100,12 +122,11 @@ def test_duplicate_outputs_and_unread_files_rejected(tmp_path):
 def test_failed_batch_rolls_back_saved_files(tmp_path, monkeypatch):
     (tmp_path / 'a.py').write_text('value = 1')
     original = cw.snapshot(tmp_path)
-    replace = cw.os.replace
     def fail_replace(source, dest):
         raise OSError('simulated write failure')
     monkeypatch.setattr(cw.os, 'replace', fail_replace)
     with pytest.raises(OSError):
-        cw.apply_plan(tmp_path, plan(('new.py', 'pass'), ('a.py', 'value = 2')), original, tmp_path / 'run')
+        apply_reviewed(tmp_path, plan(('new.py', 'pass'), ('a.py', 'value = 2')), original, tmp_path / 'run')
     assert not (tmp_path / 'new.py').exists()
     assert (tmp_path / 'a.py').read_text() == 'value = 1'
 
@@ -191,7 +212,6 @@ def test_approval_exposes_folder_usage_and_changes():
 def test_propose_uses_read_only_schema_and_parses_fake_cli(tmp_path, monkeypatch):
     import subprocess
     import sys
-    import threading
     staging = tmp_path / 'snapshot'
     staging.mkdir()
     (staging / 'existing.py').write_text('answer = 1\n', encoding='utf-8')
@@ -252,7 +272,7 @@ def test_new_file_sync_failure_leaves_no_partial_output(tmp_path, monkeypatch):
         raise OSError("disk full")
     monkeypatch.setattr(cw.os, "fsync", reject_sync)
     with pytest.raises(OSError, match="disk full"):
-        cw.apply_plan(tmp_path, plan(("new.py", "pass")), {}, tmp_path / "run")
+        apply_reviewed(tmp_path, plan(("new.py", "pass")), {}, tmp_path / "run")
     assert not (tmp_path / "new.py").exists()
     assert not list(tmp_path.glob(".zeno-*"))
 

@@ -91,6 +91,8 @@ def test_interrupts_do_not_match_embedded_or_negated_commands(text):
 def bare_speaker():
     value = object.__new__(VoiceSpeaker)
     value._speech_queue = queue.Queue()
+    value._running = True
+    value.speech_generation = 0
     value._generation = 0
     value._queue_lock = threading.Lock()
     return value
@@ -185,6 +187,30 @@ def test_worker_interrupts_neural_playback_and_can_speak_again(monkeypatch):
         speaker.wait_until_idle()
     finally:
         speaker.stop()
+
+
+def test_stop_during_playback_drains_once_and_cannot_queue_late_work(monkeypatch):
+    from config import config
+    monkeypatch.setattr(config, 'TTS_BACKEND', 'edge')
+    started = threading.Event()
+    def neural(text, active):
+        started.set()
+        while active():
+            threading.Event().wait(.01)
+    monkeypatch.setattr('voice.neural.speak_neural', neural)
+    monkeypatch.setattr('win32com.client.Dispatch', lambda _: MagicMock())
+    speaker = VoiceSpeaker()
+    try:
+        speaker.speak('current')
+        assert started.wait(3)
+        speaker.speak('pending')
+    finally:
+        speaker.stop()
+    speaker.stop()
+    speaker.speak('too late')
+    assert not speaker._worker_thread.is_alive()
+    assert not speaker.is_busy
+    assert speaker.speech_state() == (2, False)
 
 
 @pytest.mark.skipif(sys.platform != 'win32', reason='Windows SAPI worker')

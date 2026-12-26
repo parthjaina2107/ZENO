@@ -35,11 +35,13 @@ def controls(part):
     from executor.system_ops import APP_EXECUTABLE_MAP
     text = part.lower().rstrip(" .?!")
     text = re.sub(r",? please$", "", text)
-    m = re.fullmatch(r"(?:open|launch|start|pull up|bring up|go to|visit) (.+)", text)
+    m = re.fullmatch(r"(?:open(?: up)?|launch|start|pull up|bring up|go to|visit) (.+)", text)
     if m:
         steps = []
-        for name in LIST.split(m[1]):
-            name = name.removeprefix("the ")
+        for name in LIST.split(m[1].replace(" & ", " and ")):
+            name = re.sub(r"^(?:the |windows )+", "", name)
+            name = re.sub(r"^(note ?pad|calculator) app$", r"\1", name)
+            name = {"note pad": "notepad"}.get(name, name)
             name = {"vs code": "vscode", "visual studio code": "vscode",
                     "google maps": "maps", "google drive": "drive", "google docs": "docs"}.get(name, name)
             if name in KNOWN_WEBSITES:
@@ -116,7 +118,7 @@ def file_steps(part, context):
         if not folder or not folder["name"]:
             return None
         root = folder["location"] + "/" + folder["name"]
-        children = [folder_name(n) for n in LIST.split(parts[1])] if len(parts) == 2 else []
+        children = [folder_name(n) or "" for n in LIST.split(parts[1])] if len(parts) == 2 else []
         if not all(children) or len({c.casefold() for c in children}) != len(children):
             return None
     context["folder"] = root

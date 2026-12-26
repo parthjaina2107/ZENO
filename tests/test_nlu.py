@@ -4,7 +4,7 @@ Unit tests for NLU Engine and Action Planner.
 
 import pytest
 from brain.nlu import NLUEngine
-from brain.planner import ActionPlanner, PlannedAction
+from brain.planner import ActionPlanner
 
 
 @pytest.mark.asyncio
@@ -28,7 +28,7 @@ async def test_nlu_screenshot():
 @pytest.mark.asyncio
 async def test_nlu_blocked_command():
     engine = NLUEngine(api_key="")
-    res = await engine.understand("run command format c:")
+    await engine.understand("run command format c:")
     # Either blocked by regex or understood with safety flag
     sanitized = engine._sanitize_command({
         "understood": True,

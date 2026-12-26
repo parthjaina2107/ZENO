@@ -30,4 +30,11 @@ and checks that uninstall keeps a user-created file. Rebuild the EXE when changi
 packaged application files.
 Speech and Ollama downloads are separate optional checks.
 
-For a signed build, pass -SigningThumbprint with the thumbprint of an installed trusted code-signing certificate with its private key. The builder timestamps the EXE, verifies the signature, then calculates its checksum. Omit the parameter for an unsigned preview. Manually dispatch the Windows tests workflow to test both model downloads and rollback on a fresh runner.
+The Windows installer job includes rollback to 0.8.1 and reinstalls 0.8.2 to verify
+task, routine, memory, permission and work preference preservation. It also
+checks an isolated Windows test button and a direct upgrade from 0.7.1.
+Manual dispatch checks both optional models.
+Locally use `-WithRollback` or `-WithModels` on the test
+script in a disposable account. For signing, pass `-SigningThumbprint` with
+the thumbprint of an installed trusted signing certificate with its private
+key to the build script. Omit it for unsigned previews.

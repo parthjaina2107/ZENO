@@ -4,7 +4,6 @@ Tests for Step 3.5 (Windows details) and Step 3.6 (Clipboard restore).
 
 from contextlib import nullcontext
 
-import pytest
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 from executor.system_ops import SystemOps
@@ -63,7 +62,7 @@ def test_type_text_restores_clipboard():
     ops = SystemOps()
 
     with patch("executor.system_ops.pyperclip") as mock_clip, \
-         patch("executor.system_ops.pyautogui") as mock_gui:
+         patch("executor.system_ops.pyautogui") as _mock_gui:
         mock_clip.paste.return_value = "original_content"
 
         result = ops.type_text("hello world")
@@ -86,6 +85,7 @@ def test_type_text_restores_clipboard_on_error():
         mock_gui.hotkey.side_effect = RuntimeError("paste failed")
 
         result = ops.type_text("hello")
+        assert not result.success
         # Should still try to restore clipboard
         restore_calls = [c for c in mock_clip.copy.call_args_list if c.args[0] == "precious_data"]
         assert len(restore_calls) >= 1
@@ -132,3 +132,20 @@ def test_app_lookup_ignores_executable_in_working_directory(tmp_path, monkeypatc
     import os
     monkeypatch.setenv("PATH", os.pathsep.join([str(working), str(installed)]))
     assert installed_application("sample.exe") == installed / "sample.exe"
+
+
+def test_unavailable_automation_does_not_touch_clipboard():
+    ops = SystemOps()
+    with patch("executor.system_ops.pyautogui", None), patch("executor.system_ops.pyperclip") as clipboard:
+        assert not ops.screenshot().success
+        assert not ops.type_text("test").success
+        assert not clipboard.mock_calls
+
+
+def test_missing_process_support_blocks_only_dependent_tools():
+    ops = SystemOps()
+    with patch("executor.system_ops.psutil", None):
+        for kind in ("battery", "cpu", "ram", "disk"):
+            assert not ops.system_info(kind).success
+        assert ops.system_info("time").success
+        assert not ops.type_text("test", target=(1, 2)).success

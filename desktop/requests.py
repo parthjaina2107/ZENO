@@ -1,0 +1,232 @@
+"""Native desktop turns. Proposals carry literal values, never executable prose."""
+from dataclasses import dataclass, field
+import json
+import re
+import time
+from uuid import uuid4
+
+from brain.everyday import answer
+from brain.workflows import controls
+from brain.companion import request_body
+from brain.nlu import excludes_execution
+from .documents import Lookup, parse_lookup
+
+
+@dataclass(frozen=True)
+class Request:
+    original: str
+    source: str = "typed"
+    mode: str = "command"
+    speech: str = "none"
+    turn: str = field(default_factory=lambda: uuid4().hex)
+
+
+@dataclass(frozen=True)
+class Plan:
+    apps: tuple = ()
+    value: str = ""
+    reply: str = ""
+    today: bool = False
+    work: bool = False
+    save_work: bool = False
+    forget_work: bool = False
+    condition: str = ""
+    lookup: Lookup | None = None
+
+    def actions(self, planner):
+        steps = [{"action": "open_app", "parameters": {"app_name": app}} for app in self.apps]
+        if self.value:
+            steps.append({"action": "type_text", "parameters": {"text": self.value}})
+        return planner.plan({"understood": True, "action": "multi_step", "parameters": {"steps": steps}})
+
+
+def app_names(text):
+    from executor.system_ops import APP_EXECUTABLE_MAP
+    text = text.replace(" and also ", " and ")
+    value = re.sub(r"(?:,? please| for me| for us| up)$", "", text.strip())
+    value = re.sub(r"^(?:get|bring|fire up|pop open|load|run the app) ", "open ", value)
+    value = re.sub(r"\b(?:a blank |a |my )(?=note ?pad|calculator)", "", value)
+    steps = controls(value)
+    if steps and len(steps) <= 8 and all(s["action"] == "open_app" for s in steps):
+        requested = {}
+        for step in steps:
+            name = step["parameters"]["app_name"]
+            requested.setdefault(APP_EXECUTABLE_MAP[name], name)
+        return tuple(requested.values())
+    return ()
+
+
+async def suggest(text, candidates):
+    """Local model can only propose a question about explicitly mentioned apps."""
+    import app_access
+    from config import config
+    from brain.local_llm import generate_local
+    if not config.LOCAL_LLM_ENABLED or not app_access.allowed("local_ai"):
+        return ()
+    schema = {"type": "object", "additionalProperties": False, "required": ["apps"],
+              "properties": {"apps": {"type": "array", "maxItems": len(candidates),
+                                      "items": {"type": "string", "enum": list(candidates)}}}}
+    try:
+        result = await generate_local(json.dumps({"request": text, "choices": candidates}),
+                                      {"response_schema": schema, "response_mime_type": "application/json",
+                                       "temperature": 0, "system_instruction":
+                                       "Select requested app launches in order. For questions, conditions, "
+                                       "negation or other actions return an empty list."})
+        data = json.loads(result.text)
+        if (isinstance(data, dict) and set(data) == {"apps"} and isinstance(data["apps"], list)
+                and tuple(data["apps"]) == candidates):
+            return candidates
+    except Exception:
+        pass
+    return ()
+
+
+class Dialogue:
+    """Only the immediately preceding relevant turn can supply a reference."""
+    def __init__(self):
+        self.clear()
+
+    def clear(self):
+        self.expires = 0
+        self.number = ""
+        self.launched = False
+        self.proposal = ()
+        self.pending = ""
+        self.work = None
+        self.remaining = ()
+        self.repeat = ""
+        self.conditional_app = ""
+        self.folder = ""
+        self.invoice = None
+
+    def remember(self, **fields):
+        self.clear()
+        self.expires = time.monotonic() + 90
+        for key, value in fields.items():
+            setattr(self, key, value)
+
+    async def resolve(self, request, body):
+        if time.monotonic() >= self.expires:
+            self.clear()
+        previous = vars(self).copy()
+        self.clear()
+        if request.mode != "command" or request.speech == "uncertain":
+            return None
+        text = " ".join(request_body(body).casefold().replace("’", "'").split()).rstrip("!?. ")
+        if len(text) > 512 or not text or text.startswith(("chat:", "just talk:", "coding task", "task:")):
+            return None
+        if re.match(r"^(?:don't|do not|never|just talk about)\b", text):
+            from awareness.gmail import reply_request
+            if reply_request(text) == ("cancel_send", ""):
+                return None
+            return Plan(reply="No actions taken.")
+        if re.fullmatch(r"how (?:do|can) i open (?:the )?(calculator|notepad)", text):
+            return Plan(reply="Press the Windows key, type " + text.split()[-1].title() + " and press Enter.")
+        conditional = re.fullmatch(r"(open|start|launch) ([\w ]+?) (?:only )?if (.+) exists", text)
+        if conditional and (names := app_names(conditional[1] + " " + conditional[2])) and len(names) == 1:
+            self.remember(conditional_app=names[0])
+            return Plan(reply=f"Which file should I check before opening {names[0]}? Give a path like Documents/Report.txt.")
+        if previous["conditional_app"]:
+            name = previous["conditional_app"]
+            if change := re.fullmatch(r"(?:actually,? )?use (documents|desktop|downloads)", text):
+                self.remember(conditional_app=name, folder=change[1].title())
+                return Plan(reply=f"Which file in {self.folder} should I check before opening {name}?")
+            path = re.sub(r"^(?:actually,? )?use ", "", body.strip(), flags=re.I).strip('"')
+            if previous["folder"] and "/" not in path and "\\" not in path:
+                path = previous["folder"] + "/" + path
+            if re.fullmatch(r"(?:documents|desktop|downloads)[\\/][\w -]{1,120}\.(?:txt|md|pdf|docx|csv|xlsx)", path, re.I):
+                return Plan((name,), condition=path)
+            if "/" in path or "\\" in path:
+                return Plan(reply="Please use a supported file directly in Documents, Desktop or Downloads.")
+        if (re.match(r"^(?:open|start|launch|pull up|bring up|get) .*\b(?:if|unless|provided|only when)\b", text)
+                and not re.match(r"^open notepad (?:and|then) type ", text)):
+            return Plan(reply="I can only check whether a named file exists before opening an app.")
+        if excludes_execution(text):
+            return None
+        if lookup := parse_lookup(text, previous["invoice"]):
+            return Plan(lookup=lookup)
+        if text == "resume launches":
+            return Plan(previous["remaining"]) if previous["remaining"] else Plan(reply="No pending launches.")
+        if text in {"save it", "save for later", "save the routine"}:
+            if previous["repeat"]:
+                return None  # Explicit saving is handled by the routine editor.
+            if text != "save it":
+                return Plan(reply="Choose a verified launch on Home or ask me to save a routine.")
+        if text in {"get me ready for work", "start work", "prepare for work", "today skip chrome",
+                    "show my work preference", "forget my work preference"}:
+            from executor.desktop_data import setting, routines
+            if text == "start work" and text in routines():
+                return None
+            if text == "forget my work preference":
+                return Plan(forget_work=True)
+            saved = setting("work_apps")
+            if isinstance(saved, dict) and isinstance(saved.get("apps"), list):
+                from executor.system_ops import APP_EXECUTABLE_MAP
+                apps = tuple(saved["apps"])
+                if len(apps) > 8 or not all(isinstance(a, str) and a in APP_EXECUTABLE_MAP for a in apps):
+                    return Plan(reply="Please forget the invalid work preference and choose apps again.")
+                today = saved.get("today") is True
+                if text == "show my work preference":
+                    return Plan(reply="Saved for work: " + ", ".join(apps + (("Today",) if today else ())) + ".")
+                if text == "today skip chrome":
+                    apps = tuple(a for a in apps if a not in {"chrome", "google chrome"})
+                return Plan(apps, today=today, work=True, reply="" if apps else "No apps to open.")
+            if text == "show my work preference":
+                return Plan(reply="No work preference saved.")
+            self.remember(pending="work")
+            return Plan(reply="What do you want open? For example, Chrome and today’s tasks.")
+        if previous["pending"] == "work":
+            part = re.sub(r"(?:,? and |, )?(?:today's tasks|today|my tasks)$", "", text)
+            today = part != text
+            if not part and today:
+                return Plan(today=True, work=True)
+            if apps := app_names(re.sub(r"^(?:open )?", "open ", part, count=1)):
+                return Plan(apps, today=today, work=True)
+        if text in {"remember that for next time", "remember this for next time", "save my work preference"}:
+            if previous["work"]:
+                return Plan(previous["work"].apps, today=previous["work"].today, save_work=True)
+            return Plan(reply="Ask me to get ready for work first, then tell me what to remember.")
+        if previous["proposal"] and text in {"yes", "yes please", "open them", "go ahead"}:
+            return Plan(previous["proposal"])
+        if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) (?:number|answer|result)) (?:in|into|on) note ?pad", text):
+            if previous["number"]:
+                return Plan(("notepad",), value=previous["number"])
+            self.remember(pending="number")
+            return Plan(reply="Which number should I put in Notepad?")
+        if previous["pending"] == "number" and re.fullmatch(r"-?\d{1,32}(?:\.\d{1,12})?", text):
+            return Plan(("notepad",), value=text)
+        follow = re.fullmatch(r"(?:and|also) (.+?)(?: too| as well)?", text)
+        if follow and (apps := app_names("open " + follow[1])):
+            return Plan(apps) if previous["launched"] else Plan(reply="What would you like me to open?")
+        if result := answer(text):
+            if re.fullmatch(r"-?\d+(?:\.\d+)?\.", result):
+                self.remember(number=result[:-1])
+            return Plan(reply=result)
+        for split in re.finditer(r",? (?:and then|and|then) (?:tell me |calculate |work out )?", text):
+            if not (apps := app_names(text[:split.start()])):
+                continue
+            question = re.sub(r"^what (.+) is$", r"\1", text[split.end():])
+            if result := answer(question):
+                if re.fullmatch(r"-?\d+(?:\.\d+)?\.", result):
+                    self.remember(number=result[:-1])
+                return Plan(apps, reply=result)
+        if apps := app_names(text):
+            return Plan(apps)
+        if re.fullmatch(r"i (?:need|want) (.+?)[,.]? (?:bring|pull|get) them both up", text):
+            names = re.sub(r"[,.]? (?:bring|pull|get) them both up$", "", text)
+            if apps := app_names("open " + names.split(" ", 2)[2]):
+                return Plan(apps)
+        # Limit model exposure to short, app-related requests with no payload.
+        if (len(text) <= 120 and re.fullmatch(
+                r"(?:i need|i want|i could (?:really )?use|give me|let's use|bring|pull|get|open up|fire up|load) [a-z ,]+", text)
+                and not re.search(r"\b(?:type|write|file|send|save|search|delete|close|if|without|except|not)\b", text)):
+            from executor.system_ops import APP_EXECUTABLE_MAP
+            aliases = "|".join(re.escape(app) for app in sorted(APP_EXECUTABLE_MAP, key=len, reverse=True))
+            candidates = tuple(dict.fromkeys(re.findall(rf"\b(?:{aliases})\b", text.replace("note pad", "notepad"))))
+            if not candidates or len(candidates) > 8:
+                return None
+            if await suggest(text, candidates):
+                self.remember(proposal=candidates)
+                return Plan(reply="Open " + " and ".join(candidates) + "?")
+            return Plan(reply="Which apps should I open? Try “Open Notepad and Calculator”.")
+        return None

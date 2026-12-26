@@ -58,7 +58,7 @@ class WorkAndSystem:
         results = []
         battery = psutil.sensors_battery()
         low = bool(battery and battery.percent <= 20 and not battery.power_plugged)
-        if low and not self.store.get('battery_low', False):
+        if battery and low and not self.store.get('battery_low', False):
             results.append(event('System', str(time.time_ns()), f'Battery is at {int(battery.percent)}%. Please connect the charger.', priority=1))
         self.store.set('battery_low', low)
         self.cpu_samples = self.cpu_samples + 1 if psutil.cpu_percent() >= 90 else 0
@@ -105,11 +105,5 @@ class WorkAndSystem:
         return results
 
     def collect_reminders(self):
-        results = []
-        reminders = self.store.get('reminders', [])
-        for reminder in reminders:
-            if reminder['due'] <= time.time() and not self.store.contains('Reminders:' + reminder['id']):
-                results.append(event('Reminders', reminder['id'], reminder['text'], priority=1))
-        # Retain until ingestion is confirmed, so a crash between collection and save cannot lose it.
-        self.store.set('reminders', [r for r in reminders if not self.store.contains('Reminders:' + r['id'])])
-        return results
+        return [event('Reminders', r['id'], r['text'], priority=1)
+                for r in self.store.collect_due(time.time())]

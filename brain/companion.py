@@ -115,6 +115,8 @@ def conversation_text(text):
         return match.group(1).strip() or 'I would like to talk.'
     if short_request_email(text) or quick_routine(text):
         return text.strip()
+    if re.match(r"^(?:write|draft) a (?:polite |short )?reminder (?:to|for) ", text, re.I):
+        return text.strip()
     if re.match(r"^remind me (?:how|why|what|where|which|who)\b", text, re.I):
         return text.strip()
     if re.match(r"^(?:write|draft|compose|rewrite|prepare|create)\b", text, re.I) and re.search(
@@ -254,7 +256,7 @@ def social_opening(text):
 
 
 def instructions(memory, chat_only=False, examples=True):
-    prefs = getattr(memory, 'long_term_data', {}).get('user_preferences', {})
+    prefs = memory.saved_values('user_preferences') if hasattr(memory, 'saved_values') else {}
     style = prefs.get('conversation_style', 'balanced') if isinstance(prefs, dict) else 'balanced'
     if not isinstance(style, str) or style not in STYLES:
         style = 'balanced'

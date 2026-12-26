@@ -1,9 +1,8 @@
 """Desktop coordinator: one black dashboard and one compact island."""
 import sys
 import logging
-import json
-import sqlite3
 import time
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject, Qt, QLockFile, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
@@ -15,6 +14,9 @@ from .controller import DesktopController
 from .hotkey import GlobalHotkey
 from .settings import DesktopSettings
 from .overlay import ActivityOverlay
+
+if TYPE_CHECKING:
+    from awareness.service import AwarenessService
 
 
 def show_native_dashboard(hwnd):
@@ -79,9 +81,12 @@ def app_icon():
 class DesktopApplication(QObject):
     def __init__(self, application, settings, settings_path, controller=None):
         super().__init__()
+        self.proactive: "AwarenessService | None" = None
         self.application, self.settings, self.settings_path = application, settings, settings_path
         self.controller = controller or DesktopController(settings)
         self.overlay = ActivityOverlay()
+        from .marker import Marker
+        self.marker = Marker()
         self.dashboard = None
         self.closing = False
         self.capturing_shortcut = False
@@ -89,9 +94,14 @@ class DesktopApplication(QObject):
         self.hotkey = GlobalHotkey(application, self.toggle)
         self.overlay.dashboard_requested.connect(self.open_dashboard)
         self.overlay.activity_requested.connect(self.open_activity)
+        self.overlay.today_requested.connect(self.open_today)
         self.reminder_timer = QTimer(self)
         self.reminder_timer.setInterval(1000)
         self.reminder_refresh_at = 0.0
+        from .today import TodayWorker
+        self.today_worker = TodayWorker(self)
+        self.today_worker.finished.connect(self.apply_snapshot)
+        self.refresh_pending = False
         self.reminder_timer.timeout.connect(self.refresh_reminder)
         self.reminder_timer.start()
         self.overlay.quit_requested.connect(self.request_quit)
@@ -100,7 +110,9 @@ class DesktopApplication(QObject):
         self.overlay.stop_requested.connect(self.controller.stop)
         self.overlay.text_requested.connect(self.send_island_text)
         self.overlay.approval_decided.connect(self.decide_island)
-        self.controller.event.connect(self.on_event)
+        self.overlay.persistent_access.connect(lambda key: self.decide_island(key, "always"))
+        self.reminder_timer.timeout.connect(self.check_session)
+        self.controller.notification.connect(self.on_event)
         self.controller.approval.connect(self.on_approval)
         self.controller.idle.connect(self.on_idle)
         self.tray = QSystemTrayIcon(app_icon(), self)
@@ -144,12 +156,34 @@ class DesktopApplication(QObject):
             if self.tray.isVisible():
                 self.tray.showMessage('ZENO shortcut', self.settings_message)
 
+    def check_session(self):
+        from server.remote_access import desktop_unlocked
+        engine = self.controller.engine
+        dialogue = getattr(engine, "dialogue", None)
+        assist = self.dashboard.bridge.assist if self.dashboard else None
+        if sys.platform == "win32" and (dialogue or self.controller.busy or assist) and not desktop_unlocked():
+            if assist and (assist.busy or assist.pending or assist.source or assist.preview or assist.image):
+                assist.request({"op": "clear"})
+            if dialogue:
+                dialogue.clear()
+            mailbox = getattr(getattr(engine, "brain", None), "gmail_mailbox", None)
+            if mailbox:
+                mailbox.reply_hint = None
+                mailbox.pending = None
+            if self.controller.busy and self.controller.control and not self.controller.control.cancelled.is_set():
+                self.controller.stop()
+
     def toggle(self):
         if not self.closing and not (self.capturing_shortcut and not self.controller.busy):
+            if not self.controller.busy:
+                from .guidance import foreground
+                self.controller.screen_window = foreground()
             self.controller.activate()
 
     def send_island_text(self, text):
         if text.strip() and not self.controller.busy and not self.closing:
+            self.controller.screen_window = getattr(self.overlay, "original_window", None)
+            self.overlay.original_window = None
             self.controller.activate(text)
 
     def listen_conversation(self):
@@ -163,13 +197,50 @@ class DesktopApplication(QObject):
     def decide_island(self, request_id, approved):
         if request_id == self.approval_id:
             self.controller.answer_approval(request_id, approved)
+            self.overlay.always.setEnabled(False)
             self.overlay.allow.setEnabled(False)
             self.overlay.deny.setEnabled(False)
 
     def on_event(self, kind, value):
+        if kind == "assist_offer":
+            control = self.controller.control
+            result = getattr(control, "assist_result", None)
+            if control and result and not control.cancelled.is_set():
+                control.assist_result = None
+                self.open_dashboard()
+                if self.dashboard:
+                    self.dashboard.bridge.assist.offer(result)
+            return
+        if kind == "guide":
+            control = self.controller.control
+            guide_id, _, frame = value.partition(":")
+            if not control or control.guide_id != guide_id:
+                return
+            if not frame or control.cancelled.is_set():
+                self.marker.clear()
+                return
+            if not self.marker.isVisible():
+                self.overlay.collapse()
+            self.marker.present(frame)
+            if self.marker.isVisible():
+                control.guide_shown.set()
+            return
+        if kind == "state" and value in {"Stopping", "Ready", "Preparing"}:
+            self.marker.clear()
         if kind == 'state' and self.controller.control and self.controller.control.cancelled.is_set() and value not in {'Ready', 'Stopping'}:
             return
         self.overlay.handle_event(kind, value)
+        if kind == 'reusable':
+            self.overlay.reusable = value
+        if kind == "show_today":
+            self.open_today()
+            return
+        if kind == "shortcut_offer":
+            self.overlay.shortcut_offer = value
+            self.open_dashboard()
+            if self.dashboard and self.dashboard.bridge.connected:
+                self.dashboard.bridge.show_offer()
+            return
         if kind == 'state' and value == 'Preparing':
             self.overlay.recent_events = []
         if kind in {'transcript', 'step', 'outcome', 'reply'} or (kind == 'state' and value == 'Ready'):
@@ -186,7 +257,7 @@ class DesktopApplication(QObject):
         self.approval_id = request_id
         self.overlay.set_approval(request_id, prompt)
         self.overlay.cleanup_choices = getattr(self.controller, 'pending_moves', None) if request_id else None
-        if self.dashboard:
+        if self.dashboard and not request_id.startswith("access-"):
             self.dashboard.set_approval(request_id, prompt)
 
     def open_dashboard(self):
@@ -202,6 +273,8 @@ class DesktopApplication(QObject):
                 dashboard.bridge.settings_request.connect(self.handle_settings)
                 dashboard.bridge.quit_requested.connect(self.request_quit)
                 dashboard.bridge.capture_changed.connect(self.set_capture)
+                dashboard.bridge.task_changed.connect(self.update_today)
+                dashboard.bridge.controller = self.controller
                 dashboard.setWindowIcon(app_icon())
                 self.dashboard = dashboard
             except Exception:
@@ -221,29 +294,29 @@ class DesktopApplication(QObject):
         self.dashboard.activateWindow()
 
     def refresh_reminder(self):
-        now = time.time()
-        path = config.DATA_DIR / 'awareness.sqlite3'
         reminder = self.overlay.next_reminder
-        if time.monotonic() >= self.reminder_refresh_at or (reminder and reminder['due'] <= now):
+        if reminder:
+            self.overlay.set_reminder(reminder)
+        if not self.refresh_pending and time.monotonic() >= self.reminder_refresh_at:
+            self.refresh_pending = True
             self.reminder_refresh_at = time.monotonic() + 5
-            reminder = None
-            if config.AWARENESS_ENABLED and path.is_file():
-                try:
-                    db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=0)
-                    try:
-                        row = db.execute("SELECT value FROM state WHERE key='reminders'").fetchone()
-                    finally:
-                        db.close()
-                    items = json.loads(row[0]) if row else []
-                    reminder = min((r for r in items if r['due'] > now), key=lambda r: r['due'], default=None)
-                except (sqlite3.Error, ValueError, TypeError, KeyError):
-                    return
-        if not reminder and not self.overlay.next_reminder:
-            return
-        self.overlay.set_reminder(reminder)
+            self.today_worker.submit(None)
+
+    def update_today(self):
+        self.reminder_refresh_at = 0
+        self.refresh_reminder()
+
+    def apply_snapshot(self, result):
+        self.refresh_pending = False
+        if not self.closing and "error" not in result:
+            self.overlay.set_reminder(result.get('reminder'), result.get('count', 0))
+
+    def open_today(self):
+        self.overlay.show_today = True
+        self.open_activity()
 
     def open_activity(self):
-        self.overlay.show_activity = True
+        self.overlay.show_activity = not getattr(self.overlay, "show_today", False)
         self.open_dashboard()
         if self.dashboard and self.dashboard.bridge.connected:
             self.dashboard.bridge.workflow_state()
@@ -267,8 +340,8 @@ class DesktopApplication(QObject):
             try:
                 for index in range(audio.get_device_count()):
                     info = audio.get_device_info_by_index(index)
-                    if info.get('maxInputChannels', 0) > 0:
-                        devices.append({'id': index, 'name': info['name'] + ' - ' + str(index)})
+                    if int(info.get("maxInputChannels", 0)) > 0:
+                        devices.append({'id': index, 'name': str(info['name']) + ' - ' + str(index)})
             finally:
                 audio.terminate()
         except Exception:
@@ -289,9 +362,10 @@ class DesktopApplication(QObject):
             spoken = data.get('spoken_replies')
             microphone = data.get('microphone')
             pause = data.get('pause_seconds')
+            language = data.get("speech_language", self.settings.speech_language)
             if (not isinstance(shortcut, str) or len(shortcut) > 64 or type(spoken) is not bool
                     or (microphone is not None and type(microphone) is not int)
-                    or pause not in (0.6, 0.9, 1.4)):
+                    or language not in ("", "en", "hi") or pause not in (0.6, 0.9, 1.4)):
                 self.publish_settings('Invalid settings. Please review your choices.')
                 return
             if microphone not in [item['id'] for item in self.microphones()]:
@@ -309,6 +383,7 @@ class DesktopApplication(QObject):
             self.settings.spoken_replies = spoken
             self.settings.microphone = microphone
             self.settings.pause_seconds = pause
+            self.settings.speech_language = language
             try:
                 self.settings.save(self.settings_path)
                 message = 'Saved. Changes apply to your next request.'
@@ -323,6 +398,7 @@ class DesktopApplication(QObject):
                 'type': 'desktop_settings', 'shortcut': self.settings.shortcut,
                 'spoken_replies': self.settings.spoken_replies,
                 'microphone': self.settings.microphone, 'pause_seconds': self.settings.pause_seconds,
+                'speech_language': self.settings.speech_language,
                 'microphones': self.microphones(), 'message': message,
             })
 
@@ -333,6 +409,8 @@ class DesktopApplication(QObject):
 
     def show_proactive_update(self):
         if self.closing or self.controller.busy or self.capturing_shortcut:
+            return
+        if self.proactive is None:
             return
         message = self.proactive.next_announcement(desktop=True)
         if message:
@@ -351,10 +429,11 @@ class DesktopApplication(QObject):
             self.finish_quit()
 
     def finish_quit(self):
+        self.marker.clear()
         self.overlay.close()
         if self.controller.engine:
             self.controller.engine.close()
-        elif getattr(self, 'proactive', None):
+        elif self.proactive:
             self.proactive.stop()
         self.tray.hide()
         if self.dashboard:
@@ -394,26 +473,31 @@ def run_desktop(*, listen=False):
     media = MediaMonitor(desktop)
     media.changed.connect(desktop.overlay.set_playback)
     player = desktop.overlay.player
-    player.command.connect(lambda action: media.commands.put((player.playback[-1], action)))
-    media.worker.start()
-    from executor.desktop_data import setting
-    first_run = not setting('setup_seen', False)
-    desktop.overlay.show_at_launch()
-    if listen or first_run:
-        def after_intro():
-            # A second shortcut press can already have started a request.
-            # Toggling again would cancel it.
-            if desktop.closing or desktop.controller.busy:
-                return
-            if listen:
-                desktop.toggle()
-            elif desktop.dashboard is None:
-                desktop.open_dashboard()
 
-        if desktop.overlay.intro is None:
-            QTimer.singleShot(0, after_intro)
-        else:
-            desktop.overlay.intro_finished.connect(after_intro, Qt.ConnectionType.QueuedConnection)
+    def media_command(action):
+        playback = player.playback
+        if playback:
+            media.commands.put((playback[-1], action))
+
+    player.command.connect(media_command)
+    media.worker.start()
+    desktop.overlay.show_at_launch()
+
+    def after_intro():
+        # A second shortcut press can already have started a request.
+        # Toggling again would cancel it.
+        if desktop.closing or desktop.controller.busy:
+            return
+        if listen:
+            desktop.toggle()
+        elif desktop.dashboard is None:
+            desktop.open_dashboard()
+
+    if desktop.overlay.intro is None:
+        QTimer.singleShot(0, after_intro)
+    else:
+        desktop.overlay.intro_finished.connect(after_intro, Qt.ConnectionType.QueuedConnection)
+
     try:
         return application.exec()
     finally:

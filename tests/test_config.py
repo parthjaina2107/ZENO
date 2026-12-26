@@ -3,7 +3,7 @@ Unit tests for config.py
 """
 
 from pathlib import Path
-from config import config, Config
+from config import config
 
 
 def test_config_defaults():

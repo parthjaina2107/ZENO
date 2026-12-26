@@ -114,7 +114,12 @@ function renderAccess(items) {
   $("accessStatus").textContent = "";
 }
 function view(name) {
-  if (desktopMode && ["preferences", "activity"].includes(name)) send({type: "workflows"});
+  if (desktopMode && name !== "shortcuts" && !$("shortcuts").hidden) send({type:"report", op:"clear"});
+  if (desktopMode && name !== "assist" && !$("assist").hidden) send({type:"assist", op:"clear"});
+  if (desktopMode && name !== "today" && !$("today").hidden) clearPlan();
+  if (desktopMode && name !== "preferences") clearMemoryPanel();
+  if (desktopMode && name === "today") send({type: "today"});
+  if (desktopMode && ["preferences", "activity","shortcuts"].includes(name)) send({type: "workflows"});
   if (desktopMode && name === "access") send({type: "app_access"});
   if (desktopMode && name === "preferences") send({type: "get_desktop_settings"});
   document
@@ -127,6 +132,11 @@ function view(name) {
   });
   $("pageTitle").textContent = name === "access" ? "App access" : name[0].toUpperCase() + name.slice(1);
   if (name === "activity") renderActivity();
+  if (desktopMode) {
+    if (name === "workspace") $("pageTitle").textContent = "Home";
+    if (name === "shortcuts") $("pageTitle").textContent = "Saved actions";
+    document.querySelector(".workspace-scroll")?.scrollTo(0,0);
+  }
 }
 document
   .querySelectorAll("[data-view]")
@@ -270,11 +280,46 @@ function assistantPhase(state) {
 }
 function handle(data) {
   switch (data.type) {
+    case "day_result":
+      if (desktopMode && !$("today").hidden) showPlan(data);
+      break;
+    case "day_error":
+      if (desktopMode) clearPlan(data.text);
+      break;
+    case "day_saved":
+      if (desktopMode) {
+        clearPlan("Follow-up linked to task #" + data.id + ". Refresh the plan to review changes.");
+        taskRequest("list");
+      }
+      break;
+    case "memory_review":
+      if (desktopMode && !$("preferences").hidden) renderMemoryPanel(data);
+      break;
+    case "assist":
+      if (desktopMode) renderAssist(data);
+      break;
+    case "today":
+      if (desktopMode) renderToday(data);
+      break;
     case "workflow_state":
       renderWorkflows(data);
       break;
     case "workflow_error":
+      if (desktopMode) $("routineStatus").textContent = data.text;
       notify(data.text);
+      break;
+    case "report_state":
+      if (desktopMode) reportState(data);
+      break;
+    case "shortcut_offer":
+      if (desktopMode) shortcutOffer(data);
+      break;
+    case "routine_preview":
+    case "routine_started":
+    case "routine_saved":
+    case "routine_capture":
+    case "routine_stop":
+      if (desktopMode) routineEvent(data);
       break;
     case "desktop_step":
       if (currentRun) {
@@ -289,6 +334,7 @@ function handle(data) {
       $("desktopShortcut").value = data.shortcut || "";
       $("desktopSpoken").checked = data.spoken_replies;
       $("desktopPause").value = String(data.pause_seconds);
+      $("speechLanguage").value = data.speech_language || "";
       $("desktopMicrophone").replaceChildren();
       for (const device of data.microphones || []) {
         const option = document.createElement("option");
@@ -300,6 +346,7 @@ function handle(data) {
       $("desktopSettingsMessage").textContent = data.message || "Changes apply to your next request.";
       break;
     case "desktop_state":
+      if (desktopMode && data.state === "Ready" && !$("today").hidden) send({type:"today"});
       if ($("sendReviewedDraft")) {
         $("sendReviewedDraft").disabled = data.state !== "Ready";
         if (["Preparing", "Stopping"].includes(data.state)) $("sendReviewedDraft").hidden = true;
@@ -374,6 +421,10 @@ function handle(data) {
     case "app_access_saved":
     case "access_error":
       if (desktopMode) {
+        if ($("quickPermission").dataset.feature === data.feature) {
+          $("quickPermission").textContent = data.type === "app_access_saved" ?
+            "Access updated. Repeat your request when ready." : "Could not update access.";
+        }
         const toggle = data.feature && $("accessGroups").querySelector('[data-feature="' + CSS.escape(data.feature) + '"]');
         if (toggle) {
           if (data.type === "app_access_saved") toggle.defaultChecked = data.enabled;
@@ -503,7 +554,7 @@ function connect() {
   if (desktopMode) {
     new QWebChannel(qt.webChannelTransport, (channel) => {
       desktopBridge = channel.objects.zeno;
-      desktopBridge.event.connect((raw) => handle(JSON.parse(raw)));
+      desktopBridge.notification.connect((raw) => handle(JSON.parse(raw)));
       send({type: "hello"});
       send({type: "get_desktop_settings"});
       send({type: "motion", reduced: $("motion").checked});
@@ -940,7 +991,7 @@ document.addEventListener("keydown", (event) => {
     focusCommand();
   }
 });
-$("today").textContent = new Date().toLocaleDateString(undefined, {
+$("workspaceDate").textContent = new Date().toLocaleDateString(undefined, {
   weekday: "long",
   month: "long",
   day: "numeric",
@@ -999,9 +1050,15 @@ if (desktopMode) {
   $("settingsDisconnect").closest(".setting").hidden = true;
   $("speech").closest(".setting").hidden = true;
   $("language").closest(".setting").hidden = true;
-  const note = document.createElement("p");
+  $("activity").querySelector("h1").textContent = "Activity";
+  $("preferences").querySelector("h1").textContent = "Preferences";
+  const note = $("preferences").querySelector(".page-heading p");
   note.textContent = "Manage shortcuts, voice and microphone here. Reduced motion applies to the dashboard and island for this session.";
-  $("preferences").prepend(note);
+  document.querySelectorAll(".nav").forEach(item => {
+    item.title = item.dataset.view === "workspace" ? "Home" : item.dataset.view === "access" ? "App access" :
+      item.dataset.view[0].toUpperCase() + item.dataset.view.slice(1);
+    item.setAttribute("aria-label",item.title);
+  });
   $("desktopShortcut").addEventListener("focus", () => send({type: "shortcut_capture", active: true}));
   $("desktopShortcut").addEventListener("blur", () => send({type: "shortcut_capture", active: false}));
   $("desktopShortcut").addEventListener("keydown", (event) => {
@@ -1022,7 +1079,7 @@ if (desktopMode) {
     send({type: "save_desktop_settings", shortcut: $("desktopShortcut").value,
       spoken_replies: $("desktopSpoken").checked,
       microphone: $("desktopMicrophone").value === "default" ? null : Number($("desktopMicrophone").value),
-      pause_seconds: Number($("desktopPause").value)});
+      speech_language: $("speechLanguage").value, pause_seconds: Number($("desktopPause").value)});
   });
   $("quitDesktop").addEventListener("click", () => send({type: "quit"}));
   document.querySelector(".brand").addEventListener("click", (event) => {
@@ -1142,15 +1199,18 @@ function chooseRoutine() {
   const name = $("routineChoice").value;
   $("routineName").value = name;
   $("routineSteps").value = (workflowSnapshot?.routines[name] || []).join("\n");
-  $("routineRun").disabled = $("routineDelete").disabled = !name;
+  $("routineDelete").disabled = !name;
+  routineFields();
 }
 
 function renderWorkflows(data) {
   if (!desktopMode) return;
   const previous = workflowSnapshot;
   workflowSnapshot = data;
+  if (data.reusable) lastLaunch(JSON.parse(data.reusable));
   $("screenshotRule").value = data.screenshots;
   if (!previous || JSON.stringify(previous.routines) !== JSON.stringify(data.routines)) {
+    drawShortcuts(data.routines);
     const select = $("routineChoice");
     const current = $("routineName").value.trim().toLowerCase() || select.value;
     select.replaceChildren(new Option("New routine", ""));
@@ -1171,7 +1231,8 @@ function renderWorkflows(data) {
   }
   $("nextReminder").textContent = data.reminder
     ? data.reminder.text + " · " + new Date(data.reminder.due * 1000).toLocaleString() : "";
-  if (data.show_activity) {
+  if (data.show_today) view("today");
+  else if (data.show_activity) {
     view("activity");
     const latest = $("activityList").querySelector("details");
     if (latest) latest.open = true;
@@ -1201,8 +1262,622 @@ if (desktopMode) {
   $("reviewDesktop").onclick = () => tryCommand("organize my desktop");
   $("screenshotRule").onchange = () => send({type:"screenshot_rule", value:$("screenshotRule").value});
   $("routineChoice").onchange = chooseRoutine;
-  $("routineSave").onclick = () => send({type:"save_routine", name:$("routineName").value.trim(),
-    steps:$("routineSteps").value.split("\n").map(line => line.trim()).filter(Boolean)});
+  $("routineSave").onclick = () => {
+    const name = $("routineName").value.trim().toLowerCase();
+    const steps = $("routineSteps").value.split("\n").map(line => line.trim()).filter(Boolean);
+    if (Object.hasOwn(workflowSnapshot?.routines || {},name) && name !== $("routineChoice").value) {
+      $("routineStatus").textContent = "That name is taken. Choose another name or select the saved routine to edit it.";
+      return;
+    }
+    send({type:"save_routine",name,steps});
+  };
   $("routineDelete").onclick = () => send({type:"delete_routine", name:$("routineChoice").value});
-  $("routineRun").onclick = () => tryCommand("run routine " + $("routineChoice").value);
+  $("routineDry").onclick = () => routineRequest("dry_run");
+  $("routineRun").onclick = () => routineRequest("run_reviewed");
+}
+
+
+let editingTask = null, taskSnapshot = "";
+function taskRequest(op, item, values = {}) {
+  if (op !== "list" && $("today").hasAttribute("aria-busy")) return;
+  if (op !== "list") $("today").setAttribute("aria-busy", "true");
+  send({type:"today", op, id:item?.id, revision:item?.revision, ...values});
+}
+function editTask(item, alarm = false) {
+  editingTask = item;
+  $("taskEditor").hidden = alarm;
+  $("taskAlarm").hidden = !alarm;
+  if (alarm) {
+    $("alarmLabel").textContent = "Remind me about " + item.title;
+    $("alarmTime").value = "";
+  } else {
+    $("todayTitle").value = item?.title || "";
+    $("taskDate").value = item?.due || "";
+    $("taskStep").value = item?.step || "";
+  }
+  const input = $(alarm ? "alarmTime" : "todayTitle");
+  input.scrollIntoView({block:"center"});
+  input.focus();
+}
+function closeTaskEditor() {
+  $("taskEditor").hidden = $("taskAlarm").hidden = true;
+  editingTask = null;
+}
+function taskElement(parent, tag, text, style = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = style;
+  parent.append(el);
+  return el;
+}
+function renderToday(data) {
+  if (data.op !== "list") $("today").removeAttribute("aria-busy");
+  const message = $("todayMessage");
+  if (data.error) {
+    message.textContent = data.error;
+    return;
+  }
+  if (data.op !== "list") {
+    clearPlan("Tasks changed. Plan again to see the latest schedule.");
+    closeTaskEditor();
+    message.textContent = data.op === "delete" ? "Task deleted." : "Saved task #" + data.changed + ".";
+    if (data.op === "done") {
+      const item = data.groups.Completed.find(t => t.id === data.changed);
+      if (item) taskElement(message, "button", "Undo").onclick = () => taskRequest("reopen", item);
+    }
+    if (data.op === "reopen") message.textContent += " Use Remind to set a new alert.";
+  }
+  const snapshot = JSON.stringify([data.groups, data.reminders, data.alerts]);
+  if (snapshot === taskSnapshot) return;
+  taskSnapshot = snapshot;
+  const groups = $("taskGroups");
+  groups.replaceChildren();
+  const due = data.groups.Overdue.length + data.groups.Today.length;
+  $("todaySummary").textContent = due ? due + " due or overdue · " + data.groups.Later.length + " later" :
+    "Nothing due today · " + data.groups.Later.length + " later";
+  $("taskAlerts").textContent = data.alerts ? "Alerts require ZENO running and your PC awake." :
+    "Desktop alerts are off. You can still review overdue tasks here.";
+  for (const [label, items] of Object.entries(data.groups)) {
+    if (!items.length) continue;
+    taskElement(groups, "h2", label + " · " + items.length);
+    for (const item of items) {
+      const row = taskElement(groups, "article", "", "task-row " + label.toLowerCase());
+      const body = taskElement(row, "div", "");
+      taskElement(body, "strong", "#" + item.id + "  " + item.title);
+      if (item.step) taskElement(body, "p", item.step);
+      if (item.attached) taskElement(body, "p", item.note || "Note attached · Files access off");
+      const detail = [];
+      if (item.due) detail.push("Due " + item.due);
+      if (item.remind_at) detail.push("Reminder " + new Date(item.remind_at*1000).toLocaleString());
+      if (detail.length) taskElement(body, "p", detail.join(" · "));
+      const buttons = taskElement(row, "div", "", "task-controls");
+      const button = (text, fn, style) => taskElement(buttons, "button", text, style).onclick = fn;
+      if (item.attached) button("Detach", () => taskRequest("detach", item));
+      if (item.done) button("Reopen", () => taskRequest("reopen", item));
+      else {
+        button("Done", () => taskRequest("done", item), "primary");
+        button("Edit", () => editTask(item));
+        button("Attach", () => taskRequest("attach", item));
+        if (item.attached || item.step) button("Resume", () => {
+          view("workspace");
+          run("resume task " + item.id, "agent");
+        });
+        button("Remind", () => editTask(item, true));
+        if (item.remind_at) {
+          button("Snooze 10 min", () => taskRequest("snooze", item));
+          button("Dismiss", () => taskRequest("dismiss", item));
+        }
+      }
+      button("Delete", () => {
+        message.textContent = "Permanently delete task #" + item.id + "? ";
+        taskElement(message, "button", "Delete permanently").onclick = () => taskRequest("delete", item);
+        taskElement(message, "button", "Cancel").onclick = () => {message.textContent = "";};
+        message.scrollIntoView({block:"nearest"});
+      });
+    }
+  }
+  if (data.reminders.length) taskElement(groups, "h2", "Other reminders");
+  for (const r of data.reminders)
+    taskElement(groups, "p", r.text + " · " + new Date(r.due*1000).toLocaleString());
+  if (!groups.childElementCount) taskElement(groups, "p", "Add your first task or say “Add a task to finish the report tomorrow”.");
+}
+if (desktopMode) {
+  $("taskNew").onclick = () => editTask(null);
+  $("taskCancel").onclick = $("alarmCancel").onclick = closeTaskEditor;
+  $("taskEditor").onsubmit = e => {
+    e.preventDefault();
+    taskRequest(editingTask ? "edit" : "add", editingTask, {title:$("todayTitle").value,
+      due:$("taskDate").value, step:$("taskStep").value});
+  };
+  $("taskAlarm").onsubmit = e => {
+    e.preventDefault();
+    taskRequest("schedule", editingTask, {time:$("alarmTime").value});
+  };
+  setInterval(() => {
+    if (!document.hidden && !$("today").hidden && ready) taskRequest("list");
+  }, 15000);
+}
+
+
+let memoryItems = [];
+function clearMemoryPanel() {
+  memoryItems = [];
+  $("memoryEditor").hidden = true;
+  $("memoryValue").value = "";
+  $("memoryKey").replaceChildren();
+  $("memoryStatus").textContent = "";
+}
+function selectMemory() {
+  $("memoryValue").value = memoryItems[$("memoryKey").selectedIndex]?.value || "";
+  $("memoryDelete").textContent = "Delete";
+}
+function renderMemoryPanel(data) {
+  if (data.error) {
+    $("memoryStatus").textContent = data.error;
+    return;
+  }
+  const old = memoryItems[$("memoryKey").selectedIndex];
+  clearMemoryPanel();
+  memoryItems = data.items;
+  for (const item of memoryItems) {
+    const group = item.category === "facts" ? "Fact" : "Preference";
+    $("memoryKey").add(new Option(group + " · " + item.key));
+  }
+  const index = memoryItems.findIndex(i => i.category === old?.category && i.key === old.key);
+  if (index >= 0) $("memoryKey").selectedIndex = index;
+  $("memoryEditor").hidden = !memoryItems.length;
+  selectMemory();
+  $("memoryStatus").textContent = !memoryItems.length ? "No saved facts or preferences." :
+    data.op === "list" ? "Choose a saved entry." : "Saved memories updated.";
+}
+if (desktopMode) {
+  $("memoryShow").onclick = () => send({type:"review_memory"});
+  $("memoryHide").onclick = clearMemoryPanel;
+  $("memoryKey").onchange = selectMemory;
+  function changeMemory(op) {
+    const item = memoryItems[$("memoryKey").selectedIndex];
+    if (item) send({type:"review_memory", op, key:item.key, category:item.category,
+      previous:item.value, value:$("memoryValue").value});
+  }
+  $("memorySave").onclick = () => changeMemory("edit");
+  $("memoryDelete").onclick = () => {
+    if ($("memoryDelete").textContent === "Delete") $("memoryDelete").textContent = "Confirm deletion";
+    else changeMemory("delete");
+  };
+}
+
+
+let planExpiry;
+function clearPlan(message = "Review your day with the sources enabled in App access.") {
+  clearTimeout(planExpiry);
+  $("planResults").replaceChildren();
+  $("planStatus").textContent = message;
+  send({type:"day_plan", mode:"clear"});
+}
+function loadPlan(mode) {
+  $("planResults").replaceChildren();
+  clearTimeout(planExpiry);
+  $("planStatus").textContent = mode === "evening" ? "Reviewing unfinished tasks…" : "Checking enabled sources…";
+  send({type:"day_plan", mode});
+}
+function reportSuggestions(root, data) {
+  const choices = [...(data.tasks || []).map(t => "Task · " + t.title)];
+  if (data.calendar?.status === "Updated")
+    for (const event of data.calendar.rows) choices.push("Meeting · " + event.title);
+  if (!choices.length) return;
+  const panel = taskElement(root, "details", "");
+  taskElement(panel, "summary", "Use items in a weekly report");
+  const inputs = choices.map(title => {
+    const label = taskElement(panel, "label", "", "task-row");
+    const box = taskElement(label, "input", "");
+    box.type = "checkbox";
+    taskElement(label, "span", title);
+    return box;
+  });
+  const copy = taskElement(panel, "button", "Copy selected titles to next steps");
+  const message = taskElement(panel, "p", "");
+  copy.onclick = () => {
+    const selected = choices.filter((_, i) => inputs[i].checked).join("\n");
+    if (!selected || selected.length > 4000) {
+      message.textContent = "Choose at least one item and keep the total under 4,000 characters.";
+      return;
+    }
+    if ($("reportNext").value || $("reportNext").disabled) {
+      message.textContent = "Finish or clear your existing report first.";
+      return;
+    }
+    showReport();
+    $("reportNext").value = selected;
+    reportState({});
+  };
+}
+function showPlan(data) {
+  const root = $("planResults");
+  root.replaceChildren();
+  const clock = seconds => new Date(seconds*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  const heading = text => taskElement(root, "h2", text);
+  const line = text => taskElement(root, "p", text);
+  const note = data.count + " due or overdue · " + data.overdue + " overdue";
+  $("planStatus").textContent = note + " · Reviewed " + clock(data.created);
+  const expiry = Math.min(data.created, data.calendar?.checked || Infinity, data.mail?.checked || Infinity);
+  clearTimeout(planExpiry);
+  const midnight = new Date().setHours(24,0,0,0);
+  planExpiry = setTimeout(() => clearPlan("Review expired. Refresh to check availability."),
+    Math.max(0, Math.min(midnight, expiry*1000+300000)-Date.now()));
+  if (data.mode === "evening") {
+    heading("Carry over to tomorrow");
+    line(data.count ? "Moving a task clears its old reminder. Set a new alert with Remind." : "Nothing due. Enjoy your evening.");
+    for (const t of data.tasks) {
+      const row = taskElement(root, "div", "", "task-row");
+      taskElement(row, "strong", t.title);
+      const move = taskElement(row, "button", "Move to tomorrow");
+      move.onclick = () => taskRequest("tomorrow", t);
+    }
+    reportSuggestions(root, data);
+    return;
+  }
+  if (data.mode === "morning") {
+    heading("Start here");
+    for (const task of data.tasks.slice(0,3)) line("#" + task.id + " · " + task.title);
+    if (!data.count) line("No tasks due today.");
+  }
+  const source = s => s.status + (s.checked ? " " + clock(s.checked) : "");
+  heading("Google Calendar · " + source(data.calendar));
+  for (const e of data.calendar.rows)
+    line((e.all_day ? "All day" : clock(e.start) + " – " + clock(e.end)) + " · " + e.title + (e.busy ? "" : " · Free"));
+  if (data.calendar.status !== "Updated") line("Free time is unknown. Check Google Calendar in App access.");
+  else {
+    if (!data.calendar.rows.length) line("No events on your primary calendar today.");
+    heading("Suggested focus time");
+    line("Based on your primary calendar only. No events will be created.");
+    for (const b of data.blocks) line(clock(b.start) + " – " + clock(b.end) + " · " + b.title);
+    if (!data.blocks.length) line(data.count ? "No 30-minute openings left before 18:00." : "Add a task due today to see suggestions.");
+  }
+  heading("Gmail follow-ups · " + source(data.mail));
+  if (data.mail.status === "Updated" && !data.mail.rows.length) line("No suggestions among the messages checked.");
+  for (const item of data.mail.rows) {
+    const row = taskElement(root, "article", "", "task-row");
+    const text = taskElement(row, "div", "");
+    taskElement(text, "strong", item.subject);
+    taskElement(text, "p", item.sender + " · " + item.reason);
+    const controls = taskElement(row, "div", "", "task-controls");
+    for (const [mode,label] of [["open","Open Gmail"],["save","Add task"]]) {
+      taskElement(controls,"button",label).onclick = () => send({type:"day_plan", mode, key:item.key});
+    }
+  }
+  reportSuggestions(root, data);
+}
+if (desktopMode) {
+  $("planDay").onclick = () => loadPlan("plan");
+  $("morningPlan").onclick = () => loadPlan("morning");
+  $("eveningPlan").onclick = () => loadPlan("evening");
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !$("today").hidden) clearPlan();
+  });
+}
+
+
+function askAssist(op, values = {}) {
+  if (op !== "clear" && $("assist").hasAttribute("aria-busy")) return;
+  $("assist").setAttribute("aria-busy", "true");
+  $("assistStatus").textContent = "Working…";
+  if (op === "read" || op === "apply") $("assistStatus").textContent =
+    "Switch to the selected text within 4 seconds. Clear session to cancel.";
+  send({type:"assist", op, ...values});
+}
+function renderAssist(data) {
+  if (data.show) view("assist");
+  if (data.clear || data.image) {
+    $("regionImage").hidden = $("transcribeRegion").hidden = !data.image;
+    if (data.image) $("regionImage").src = "data:image/png;base64," + data.image;
+    else $("regionImage").removeAttribute("src");
+  }
+  $("passage").readOnly = false;
+  if (data.clear) {
+    $("passage").value = $("assistPreview").value = $("targetLanguage").value = "";
+    $("applyPreview").hidden = true;
+  }
+  if (data.passage) $("passage").value = data.passage;
+  if (data.preview) {
+    $("assistPreview").value = data.preview;
+    $("applyPreview").hidden = !data.canApply;
+  }
+  $("assist").removeAttribute("aria-busy");
+  $("assistStatus").textContent = data.error || data.message || "";
+  if (data.clear) $("findPassage").reset();
+  if (data.clear || "folder" in data) {
+    $("folderName").textContent = data.folder || "No folder selected";
+    $("fileHits").replaceChildren();
+  }
+  if (data.rows) {
+    $("assistStatus").textContent = data.rows.length + " matches" +
+      (data.partial ? " · Limit reached. Choose a smaller folder." : "") +
+      (data.skipped ? " · Incomplete reads: " + data.skipped : "");
+    for (const row of data.rows) {
+      const hit = taskElement($("fileHits"),"article","");
+      taskElement(hit,"strong",row.path);
+      taskElement(hit,"p",row.modified + (row.page ? " · Page " + row.page : ""));
+      if (row.excerpt) taskElement(hit,"blockquote",row.excerpt);
+      if (row.excerpt) {
+        const use = taskElement(hit,"button","Use excerpt");
+        use.type = "button";
+        use.onclick = () => {
+          if ($("assist").hasAttribute("aria-busy")) return;
+          $("passage").value = row.excerpt;
+          $("passage").oninput();
+          $("passage").focus();
+        };
+      }
+    }
+  }
+}
+if (desktopMode) {
+  $("assistClear").onclick = () => askAssist("clear");
+  $("passage").oninput = () => {
+    $("applyPreview").hidden = true;
+    $("assistPreview").value = "";
+  };
+  for (const op of ["pick","transcribe","read","apply","explain","rewrite","professional","translate"]) {
+    const id = {pick:"pickRegion",transcribe:"transcribeRegion",read:"readSelection",apply:"applyPreview"}[op] || op;
+    $(id).onclick = () => {
+      if ($("assist").hasAttribute("aria-busy")) return;
+      if (op !== "apply") $("passage").oninput();
+      if (op === "pick" || op === "transcribe") {
+        $("regionImage").hidden = $("transcribeRegion").hidden = true;
+        $("regionImage").removeAttribute("src");
+      }
+      $("applyPreview").hidden = true;
+      $("passage").readOnly = true;
+      askAssist(op, {text:$("passage").value,language:$("targetLanguage").value});
+    };
+  }
+  $("assistFolder").onclick = () => askAssist("folder");
+  $("findPassage").onsubmit = e => {
+    e.preventDefault();
+    if ($("assist").hasAttribute("aria-busy")) return;
+    $("fileHits").replaceChildren();
+    askAssist("search",{query:$("phrase").value,since:$("modifiedFrom").value,until:$("modifiedTo").value});
+  };
+}
+
+
+let recorded = null, lastSteps = [];
+function clearRoutinePreview() {
+  $("routineRun").disabled = $("routinePreview").hidden = true;
+  $("routinePreview").textContent = "";
+}
+function routineFields() {
+  clearRoutinePreview();
+  const list = $("launchList");
+  list.replaceChildren();
+  const lines = $("routineSteps").value.split("\n").filter(x=>x.trim());
+  lines.forEach((line,i)=>{
+    const item = taskElement(list,"li","");
+    taskElement(item,"span",displayStep(line));
+    const remove = taskElement(item,"button","Remove");
+    remove.setAttribute("aria-label","Remove step " + (i+1));
+    remove.onclick = () => {
+      lines.splice(i,1);
+      $("routineSteps").value = lines.join("\n");
+      routineFields();
+    };
+  });
+  $("routineDry").disabled = !$("routineChoice").value;
+  $("routineDelete").hidden = $("routineDry").hidden = !$("routineChoice").value;
+  const inputs = $("routineInputs");
+  inputs.replaceChildren();
+  const names = [...$("routineSteps").value.matchAll(/\{([a-z][a-z0-9_]{0,29})\}/g)].map(m => m[1]);
+  for (const name of new Set(names)) {
+    const field = taskElement(taskElement(inputs,"label",name),"input","");
+    field.name = name;
+    field.maxLength = 80;
+    field.oninput = clearRoutinePreview;
+  }
+}
+function routineRequest(type) {
+  clearRoutinePreview();
+  const values = Object.fromEntries([...$("routineInputs").querySelectorAll("input")].map(el=>[el.name,el.value.trim()]));
+  send({type, name:$("routineName").value.trim().toLowerCase(), values,
+    steps:$("routineSteps").value.split("\n").map(x=>x.trim()).filter(Boolean)});
+}
+function lastLaunch(steps) {
+  lastSteps = steps;
+  $("useLastRoutine").disabled = !steps.length;
+  $("saveLastLaunch").hidden = !steps.length;
+}
+function importRoutine(steps, proposed="") {
+  view("shortcuts");
+  $("routineChoice").value = "";
+  chooseRoutine();
+  let base = proposed || steps.map(displayStep).join(" and ").replace(/[^\w -]/g,"").slice(0,54).trim() || "New routine";
+  let name = base, count = 2;
+  while (Object.hasOwn(workflowSnapshot?.routines || {},name.toLowerCase())) name = base+" "+count++;
+  $("routineName").value = name;
+  $("routineSteps").value = steps.join("\n");
+  routineFields();
+  $("routineName").select();
+  $("routineStatus").textContent = "Check the name and steps, then save. Runs only on request.";
+}
+function stopRecording() {
+  if (!recorded) return;
+  const steps = recorded;
+  recorded = null;
+  $("stopRecording").hidden = true;
+  $("recordRoutine").textContent = "Start recording";
+  if (steps.length) importRoutine(steps);
+  else $("routineStatus").textContent = "Recording stopped. No supported launches captured.";
+}
+function routineEvent(data) {
+  switch (data.type) {
+    case "routine_saved":
+      clearRoutinePreview();
+      $("routineStatus").textContent = "Saved. Find it on Home or say “Run routine " + data.name + "”.";
+      break;
+    case "routine_preview":
+      $("routineStatus").textContent = "Preview only. Normal app permissions and approvals still apply.";
+      $("routinePreview").textContent = data.lines.map((line,i)=>(i+1)+". "+line).join("\n");
+      $("routinePreview").hidden = $("routineRun").disabled = false;
+      $("routineRun").scrollIntoView({block:"nearest"});
+      break;
+    case "routine_started":
+      clearRoutinePreview();
+      view("workspace");
+      break;
+    case "routine_capture":
+      lastLaunch(data.steps);
+      if (recorded) {
+        if (recorded.length + data.steps.length > 12) {
+          stopRecording();
+          notify("Limit reached. The last group was excluded.");
+          return;
+        }
+        recorded.push(...data.steps);
+        $("stopRecording").textContent = "Recording launches ("+recorded.length+") · Stop";
+      }
+      break;
+    case "routine_stop":
+      clearRoutinePreview();
+      stopRecording();
+      break;
+  }
+}
+if (desktopMode) {
+  const stop = taskElement(document.body,"button","Recording launches · Stop");
+  stop.id = "stopRecording";
+  stop.hidden = true;
+  stop.onclick = stopRecording;
+  $("recordRoutine").onclick = () => {
+    if (recorded) return stopRecording();
+    recorded = [];
+    stop.textContent = "Recording launches (0) · Stop";
+    stop.hidden = false;
+    $("recordRoutine").textContent = "Stop recording";
+    view("workspace");
+  };
+  $("useLastRoutine").onclick = () => importRoutine(lastSteps);
+  $("routineName").oninput = clearRoutinePreview;
+  $("routineSteps").oninput = routineFields;
+}
+
+
+function reportFields() {
+  return [$("reportLabel"), $("reportDone"), $("reportNext"), $("productFirst"), $("productSecond")];
+}
+function reportBusy(busy) {
+  for (const field of reportFields()) field.disabled = busy;
+  $("compareProducts").disabled = $("reportDry").disabled = busy;
+  $("reportNotes").disabled = busy;
+  $("reportWrite").disabled = true;
+  $("reportStop").hidden = !busy;
+}
+function reportState(data) {
+  reportBusy(false);
+  if (data.clear) for (const field of reportFields()) field.value = "";
+  if (data.clear) $("reportFiles").textContent = "Select up to five TXT or Markdown notes, or fill in both sections below.";
+  if (data.notes) {
+    $("reportFiles").textContent = "Review suggestions from " + data.notes.join(", ") + ". Fill in any missing details.";
+    $("reportDone").value = data.done;
+    $("reportNext").value = data.next;
+  }
+  $("reportText").textContent = data.preview || data.draft || data.comparison || "";
+  $("reportText").hidden = !$("reportText").textContent;
+  $("reportWrite").disabled = !data.preview;
+  $("reportStatus").textContent = data.error || (data.comparison ? "Page metadata · Check prices against both sources." :
+    data.preview ? "Preview only · " + data.path :
+    data.draft ? "Verified · Review draft below. Nothing sent. " + data.path : "");
+}
+function reportRequest(op) {
+  if (op !== "clear" && op !== "stop") {
+    reportBusy(true);
+    $("reportStatus").textContent = "Working…";
+  }
+  send({type:"report",op,label:$("reportLabel").value,done:$("reportDone").value,next:$("reportNext").value,
+    urls:[$("productFirst").value.trim(),$("productSecond").value.trim()]});
+}
+if (desktopMode) {
+  for (const field of reportFields()) field.oninput = () => reportState({});
+  $("reportDry").onclick = () => reportRequest("preview");
+  $("reportNotes").onclick = () => reportRequest("notes");
+  $("compareProducts").onclick = () => reportRequest("compare");
+  $("reportWrite").onclick = () => reportRequest("write");
+  $("reportStop").onclick = () => reportRequest("stop");
+  $("reportClear").onclick = () => reportRequest("clear");
+}
+
+function displayStep(line) {
+  return line.replace(/^open https:\/\/mail\.google\.com\/?$/i,"Open Gmail")
+             .replace(/^open /i,"Open ");
+}
+function drawShortcuts(routines) {
+  for (const target of ["shortcutShelf","homeSaved"]) {
+    const area = $(target);
+    area.replaceChildren();
+    for (const [name, lines] of Object.entries(routines)) {
+      const button = taskElement(area,"button",name);
+      button.title = lines.map(displayStep).join("\n");
+      button.onclick = () => {
+        view("shortcuts");
+        $("routineChoice").value = name;
+        chooseRoutine();
+        if ($("routineInputs").firstChild) $("routineInputs").querySelector("input").focus();
+        else routineRequest("dry_run");
+      };
+    }
+  }
+}
+function showReport() {
+  view("shortcuts");
+  $("reportLabel").focus({preventScroll:true});
+  $("reportPanel").scrollIntoView({block:"start"});
+}
+function shortcutOffer(data) {
+  if (data.target === "routine") importRoutine(data.steps,data.name);
+  if (data.target === "report") showReport();
+  if (data.target === "search") {
+    view("assist");
+    $("phrase").value = data.query;
+    $("fileHits").replaceChildren();
+    $("assistFolder").focus();
+  }
+  if (data.target === "permission") {
+    view("workspace");
+    const area = $("quickPermission");
+    area.dataset.feature = data.feature;
+    area.replaceChildren();
+    taskElement(area,"p","Enable "+data.label+" to launch or close apps in this group? This stays on until disabled in App access.");
+    taskElement(area,"button","Enable "+data.label).onclick = () =>
+      send({type:"set_app_access",feature:data.feature,enabled:true});
+    taskElement(area,"button","Dismiss").onclick = () => area.replaceChildren();
+    area.scrollIntoView({block:"nearest"});
+  }
+}
+if (desktopMode) {
+  for (const [label,step] of [["Notepad","open Notepad"],["Calculator","open Calculator"],
+      ["Gmail","open Gmail"],["Documents","open folder Documents"],["Chrome","open Chrome"]]) {
+    taskElement($("launchPicker"),"button","+ "+label).onclick = () => {
+      const old = $("routineSteps").value.trim();
+      $("routineSteps").value = old ? old+"\n"+step : step;
+      routineFields();
+      if (!$("routineName").value.trim()) $("routineName").value = "Open "+label;
+    };
+  }
+  const quick = document.querySelector("#workspace .suggestions");
+  quick.replaceChildren();
+  quick.className = "homeShortcuts";
+  const tools = taskElement(quick,"div","","routineActions");
+  const save = taskElement(tools,"button","Save for later","primary");
+  save.id = "saveLastLaunch";
+  save.hidden = true;
+  save.onclick = () => importRoutine(lastSteps);
+  const saved = taskElement(tools,"button","Saved actions");
+  saved.id = "savedActions";
+  saved.onclick = () => view("shortcuts");
+  taskElement(tools,"button","Weekly report").onclick = showReport;
+  taskElement(tools,"button","Find a file").onclick = () => {
+    view("assist");
+    $("assistFolder").focus();
+    $("findPassage").scrollIntoView({block:"start"});
+  };
+  taskElement(quick,"div","","routineActions").id = "homeSaved";
+  taskElement(quick,"div","","routineActions").id = "quickPermission";
 }

@@ -53,7 +53,7 @@ class MusicIsland(QWidget):
         toggle.setText('\ue103' if playing else '\ue102')
         toggle.setAccessibleName('Pause' if playing else 'Play')
         toggle.setToolTip(toggle.accessibleName())
-        for name, enabled in zip(('Previous', 'Pause', 'Next'), (controls[0], controls[1 if playing else 2], controls[3])):
+        for name, enabled in zip(('Previous', 'Pause', 'Next'), (controls[0], controls[1 if playing else 2], controls[3]), strict=True):
             self.buttons[name].setEnabled(enabled)
         for button in self.buttons.values():
             button.setVisible(large)
@@ -111,7 +111,8 @@ class MusicIsland(QWidget):
         label(QRectF(left, y+size/2, wave_x-left-6, size/2), artist or ('Playing' if playing else 'Paused'), 12 if self.large else 10, '#a5a5aa')
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor('#dbada1'))
-        phase = self.parentWidget()._phase if playing and not self.parentWidget().reduced_motion else 0
+        parent = self.parentWidget()
+        phase = getattr(parent, "_phase", 0) if playing and not getattr(parent, "reduced_motion", True) else 0
         for i, base in enumerate((6, 13, 19, 11, 6)):
             h = base * (.7 + .3 * math.sin(phase*7+i)) if playing else 3
             p.drawRoundedRect(QRectF(wave_x+i*4, y+size/2-h/2, 2.5, h), 1.25, 1.25)

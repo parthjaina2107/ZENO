@@ -80,7 +80,8 @@ class VoiceSpeaker:
                 pyttsx_engine = pyttsx3.init()
                 pyttsx_engine.setProperty("rate", 155)
                 pyttsx_engine.setProperty("volume", self.volume / 100)
-                for voice in pyttsx_engine.getProperty("voices"):
+                voices = pyttsx_engine.getProperty("voices")
+                for voice in voices if isinstance(voices, (list, tuple)) else ():
                     if config.TTS_LOCAL_VOICE.lower() in voice.name.lower():
                         pyttsx_engine.setProperty("voice", voice.id)
                         break
@@ -92,11 +93,9 @@ class VoiceSpeaker:
 
         self._ready_event.set()
 
-        while self._running:
-            try:
-                item = self._speech_queue.get(timeout=0.5)
-            except queue.Empty:
-                continue
+        # Consume the shutdown sentinel even when stop arrives during playback.
+        while True:
+            item = self._speech_queue.get()
 
             if item is None:
                 self._speech_queue.task_done()
@@ -121,7 +120,7 @@ class VoiceSpeaker:
             if config.TTS_BACKEND in {"edge", "elevenlabs"} and app_access.allowed("online_playback") and time.monotonic() >= self._neural_retry_at:
                 try:
                     from .neural import speak_neural
-                    speak_neural(clean, lambda: self._running and generation == self._generation)
+                    speak_neural(clean, lambda current=generation: self._running and current == self._generation)
                     self._speech_queue.task_done()
                     continue
                 except Exception as exc:
@@ -149,9 +148,7 @@ class VoiceSpeaker:
                     logger.error(f"SAPI Speak error: {e}")
                     # Re-init SAPI voice if needed
                     try:
-                        import pythoncom
                         import win32com.client
-                        pythoncom.CoInitialize()
                         sapi_voice = win32com.client.Dispatch("SAPI.SpVoice")
                         self._configure_sapi(sapi_voice)
                         # Do not replay a partially spoken reply after a backend failure.
@@ -184,14 +181,15 @@ class VoiceSpeaker:
 
     def speak(self, text: str):
         """Queue text to be spoken aloud asynchronously."""
-        if text:
-            self.speech_generation = getattr(self, "speech_generation", 0) + 1
-            with self._queue_lock:
+        with self._queue_lock:
+            if self._running and text and isinstance(text, str):
+                self.speech_generation += 1
                 self._speech_queue.put((self._generation, text))
 
     def speech_state(self):
         """A capture spanning any TTS utterance must not be treated as a user command."""
-        return self.speech_generation, self._speech_queue.unfinished_tasks > 0
+        with self._queue_lock:
+            return self.speech_generation, self._speech_queue.unfinished_tasks > 0
 
     def speak_sync(self, text: str):
         """Speak and block until finished speaking aloud."""
@@ -230,8 +228,11 @@ class VoiceSpeaker:
 
     def stop(self):
         """Shutdown worker thread."""
-        self._running = False
+        with self._queue_lock:
+            if not self._running:
+                return
+            self._running = False
         self.interrupt()
         self._speech_queue.put(None)
-        if self._worker_thread and self._worker_thread.is_alive():
+        if self._worker_thread and self._worker_thread is not threading.current_thread() and self._worker_thread.is_alive():
             self._worker_thread.join(timeout=3.0)

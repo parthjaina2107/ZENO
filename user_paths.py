@@ -1,6 +1,34 @@
-"""Resolve Windows' configured user folders, including OneDrive redirection."""
+"""Resolve Windows user folders and coordinate updates to local profiles."""
+from contextlib import contextmanager
 import os
 from pathlib import Path
+from threading import RLock
+
+
+_profile_lock = RLock()
+
+
+@contextmanager
+def profile_update(path):
+    """Hold a stable lock across read, edit and atomic file replacement."""
+    with _profile_lock:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.with_name(path.name + ".lock").open("a+b") as stream:
+            stream.seek(0)
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(stream, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                if os.name == "nt":
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    fcntl.flock(stream, fcntl.LOCK_UN)
 
 
 def user_folder(name):

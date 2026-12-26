@@ -6,13 +6,11 @@ Unit and integration tests for ZENO Cognitive Brain:
 - ZenoBrain Routing & Persona
 """
 
-import os
 import pytest
 from pathlib import Path
 from brain.memory import ZenoMemory
 from brain.vision import ScreenVision
-from brain.zeno_brain import ZenoBrain, BrainResponse
-from config import config
+from brain.zeno_brain import ZenoBrain
 
 
 @pytest.fixture

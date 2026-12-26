@@ -5,8 +5,6 @@ Unit tests for Executor subsystems: SystemOps, FileOps, BrowserOps.
 from pathlib import Path
 from executor.system_ops import SystemOps
 from executor.file_ops import FileOps
-from executor.browser_ops import BrowserOps
-from brain.planner import PlannedAction
 
 
 def test_system_info_cpu():
@@ -99,7 +97,6 @@ def test_create_and_copy_never_replace_existing_files(tmp_path, monkeypatch):
 
 
 def test_diagnostic_argument_policy_and_executable_resolution(monkeypatch):
-    from unittest.mock import Mock
     from unittest.mock import MagicMock
     run = MagicMock()
     monkeypatch.setattr("executor.system_ops.subprocess.Popen", run)

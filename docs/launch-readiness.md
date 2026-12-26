@@ -6,6 +6,12 @@ implied. Record evidence and the tested commit before checking off a release gat
 
 ## Repository foundation
 
+The [0.8.2 preview checks](preview-082-verification.md) covered the
+Windows installer and a native test button. Keep the screen help checks
+open for physical monitors at different scales, real microphone input,
+focus changes, password controls and live editors. Synthetic tests do
+not verify user hardware, online providers or the usability pilot.
+
 - [x] Source installation and upgrade instructions, including account setup links.
 - [x] Desktop shortcut and cancellation documentation.
 - [x] Data-flow/storage overview, security-reporting route and support instructions.

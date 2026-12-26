@@ -155,7 +155,9 @@ def cricket(raw, team):
     if b"<!" in raw or b"\x00" in raw:
         raise ValueError("Unexpected XML declaration")
     channel = ElementTree.fromstring(raw).find("channel")
-    stamp = parsedate_to_datetime(channel.findtext("pubDate"))
+    if channel is None or not (published := channel.findtext("pubDate")):
+        raise ValueError("Missing cricket feed date")
+    stamp = parsedate_to_datetime(published)
     if abs((datetime.now(timezone.utc) - stamp).total_seconds()) > 1800:
         raise ValueError("Stale cricket feed")
     rows = []

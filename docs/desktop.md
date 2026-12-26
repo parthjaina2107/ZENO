@@ -4,6 +4,25 @@ This optional Windows interface uses the existing ZENO brain, tools, permissions
 voice settings and awareness sources. It does not start the remote-control server.
 CLI, text and wake-word modes remain available separately.
 
+For [screen help](setup.md#082-screen-help), keep your app in front
+and use the global voice shortcut. Ask “Where is Export?” or select text
+and say “Make this sound professional”. Assist opens for review before
+any replacement. Desktop screen questions now offer a user-selected crop.
+
+Talk or type on Home. Try “Open Calculator and tell me what 18% of 750
+is”. The native island offers **Allow once**, **Always allow** and
+**Cancel** for supported launches when you have not chosen access yet.
+See [natural requests](setup.md#080-natural-desktop-requests).
+
+In **Home → Saved actions**, review routines before
+running them with new inputs. **Weekly report** can include two product
+sources, verifies a new text file and stops for draft review.
+
+Open [Assist](setup.md#06-desktop-assist) from the desktop sidebar to
+search a permitted folder and work with a passage. You can paste text,
+read a selection or review a screen crop for local transcription. Leaving
+the view clears the session.
+
 ## Start
 
 For a fresh checkout, first follow the [complete Windows setup guide](setup.md).
@@ -17,6 +36,16 @@ uv pip install --python .venv/Scripts/python.exe -r requirements-desktop.txt
 
 Alternatively, double-click `Start-ZENO.cmd` after installing dependencies. It
 opens the app without a terminal. No automatic startup is enabled.
+
+In the 0.4 source preview, choose **Today** to save a task, set a reminder
+or attach a text note. Select the island's due count to return to that list.
+Use **View task** for the current desktop operation. See the [Today guide](setup.md#today-tasks-in-the-04-source-preview)
+for voice examples, permissions, memory review and upgrade behavior.
+
+In 0.5 use [Today → Morning briefing](setup.md#05-day-planner-accounts)
+to review priorities, see today's events and check suggested Gmail follow-ups.
+**Plan my day** suggests focus blocks. **Evening review** works offline.
+Plans expire after five minutes or at local midnight, whichever comes first.
 
 The island animates once at launch. On the first dashboard opening, the ZENO
 wordmark moves into the sidebar. Restoring the dashboard is immediate.

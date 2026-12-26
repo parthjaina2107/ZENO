@@ -64,8 +64,11 @@ async def route_request(brain, text):
             + SYSTEM_PROMPT.split('Available actions:\n', 1)[1].split('\nRisk levels:', 1)[0]
             + '\nReturn only kind and message, never an action plan.\nRequest and context:\n' + json.dumps({
                 'request': text,
-                'recent_conversation': brain.memory.get_recent_history(limit=10),
-                'user_facts': brain.memory.get_all_facts(),
+                'recent_conversation': brain.memory.get_recent_history(limit=10) if (
+                    getattr(brain, "awaiting_clarification", False) or
+                    re.search(r"\b(it|that|this|those|them|they|earlier|previous|again|same|more|above|continue|instead|also|another)\b",
+                              text, re.I)) else [],
+                'user_facts': brain.memory.get_all_facts() if re.search(r"\b(my|me|remember)\b", text, re.I) else {},
             }, ensure_ascii=False)
         ),
         generation_config={'system_instruction': instructions(brain.memory),
@@ -93,7 +96,9 @@ async def outcome_reply(brain, request, records, status=None, detail=''):
     failed = next((r for r in records if not r['success']), None)
     if status in {'failed', 'blocked', 'cancelled', 'incomplete'} or failed:
         reason = str((failed or {}).get('message') or detail).lower()
-        if 'outside permitted' in reason or 'access denied' in reason:
+        if failed and failed.get("error") in {"ACCESS_DISABLED", "APP_NOT_FOUND"}:
+            reply = failed["message"]
+        elif 'outside permitted' in reason or 'access denied' in reason:
             reply = 'That location is outside the permitted folders. Use Desktop, Documents or Downloads and give me the folder or file name.'
         elif 'reasoning' in reason or 'model' in reason or 'timeout' in reason:
             reply = 'Local AI could not finish planning the next step. Try a shorter, specific request. Completed steps have not been undone.'
@@ -122,7 +127,7 @@ async def outcome_reply(brain, request, records, status=None, detail=''):
     elif any(r['action'] == 'type_text' for r in records):
         reply = 'The text is in Notepad.'
     elif len(records) == 1 and records[0]['action'] == 'open_app':
-        reply = 'Opened ' + str(records[0].get('parameters', {}).get('app_name', 'the app')) + '.'
+        reply = records[0]["message"]
     else:
         reply = 'Done.'
 
@@ -159,6 +164,8 @@ def action_record(action, result):
     record = {'action': action.action_type, 'parameters': action.parameters,
               'success': result.success, 'message': result.message[:2000],
               'error': result.error, 'output': str(output)[:4000]}
+    if action.action_type == "open_app":
+        record["verified"] = False
     if isinstance(output, dict) and 'verified' in output:
         record['verified'] = output['verified']
     return record

@@ -4,7 +4,6 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 import uuid
-import time
 import re
 
 import app_access
@@ -67,7 +66,7 @@ class TaskRunner:
         feature = app_access.action_feature(action)
         if feature and not app_access.allowed(feature):
             raise ValueError(app_access.denial(feature))
-        if action.action_type == "type_text" and self.brain.planner.executor.system._last_opened_app not in ("notepad", "notepad.exe"):
+        if action.action_type == "type_text" and not action.launch.get("editor"):
             raise ValueError("Task typing currently requires opening Notepad first so its editor can be verified.")
         if action.action_type in ("keyboard_shortcut", "mouse_click"):
             raise ValueError("Task mode cannot yet verify the target window for keyboard/mouse input. Use a direct command for this operation.")
@@ -114,17 +113,8 @@ class TaskRunner:
             valid, path, error = executor.file._resolve_and_validate_path(params['path'])
             return bool(valid and path.is_dir()), error or 'Folder existence checked.'
         if action.action_type == "open_app":
-            from executor.system_ops import APP_EXECUTABLE_MAP
-            import psutil
-            executable = APP_EXECUTABLE_MAP.get(params["app_name"].lower(), params["app_name"])
-            expected = Path(executable).name.lower()
-            if not expected.endswith(".exe"):
-                return False, "App launch requested, but no executable identity is available for verification."
-            for _ in range(6):
-                if any((p.info.get("name") or "").lower() == expected for p in psutil.process_iter(["name"])):
-                    return True, f"Observed running process {expected}."
-                time.sleep(0.5)
-            return False, f"Could not observe running process {expected}."
+            verified = isinstance(result.output, dict) and result.output.get("verified") is True
+            return verified, result.message
         if action.action_type in ("file_create", "file_copy", "file_move", "file_delete"):
             def resolve(value):
                 valid, path, error = executor.file._resolve_and_validate_path(value)
@@ -186,10 +176,19 @@ class TaskRunner:
             return await asyncio.to_thread(self.brain.planner.execute_action, action)
 
         report = TaskReport(goal)
+        launch = {}
         literal_match = re.search(r'with exactly (?:this |the )?text\s*:\s*"([^"]*)"', goal, re.IGNORECASE)
         expected_literal = literal_match.group(1) if literal_match else None
         # Preserve an explicit opening instruction instead of letting the model skip it.
-        initial_open = re.match(r"^(?:open|launch|start)\s+([\w ]+?)(?=,|\s+(?:and|then)\b|$)", goal, re.IGNORECASE)
+        initial_open = re.fullmatch(
+            r"(?:open|launch|start)\s+([\w ]+?)(?:,? then report the result)?[.!]?", goal, re.I)
+        from .workflows import controls
+        if initial_open and not controls("open " + initial_open[1]):
+            initial_open = None
+        if re.match(r"^(?:open|launch|start)\s", goal, re.I) and re.search(
+                r"\b(?:if|unless|provided|except|only when|don't|do not)\b", goal, re.I):
+            report.status, report.message = "blocked", "Conditional launches need clarification."
+            return report
         initial_decision = None
         if initial_open:
             from .nlu import NLUEngine
@@ -222,6 +221,12 @@ class TaskRunner:
                 if len(plan) != 1 or plan[0].action_type in ("unhandled", "unknown"):
                     raise ValueError("Task requested an unsupported action or invalid parameters.")
                 action = plan[0]
+                if action.action_type == "open_app":
+                    launch = action.launch
+                    launch["bind_editor"] = True
+                elif action.action_type == "type_text":
+                    action.input_app = "notepad"
+                    action.launch = launch
                 existing_result = await asyncio.to_thread(self.preflight, action)
                 checkpoint()
                 if any(step["action_id"] == action.action_id for step in report.steps):
@@ -251,6 +256,9 @@ class TaskRunner:
                 await progress(f"{result.message}\nVerification: {evidence}")
                 if not result.success:
                     report.status, report.message = "failed", result.message
+                    break
+                if action.action_type == "open_app" and not verified:
+                    report.status, report.message = "unverified", evidence
                     break
             else:
                 report.message = "Step limit reached; task stopped."

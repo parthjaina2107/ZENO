@@ -13,7 +13,10 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Dict, Any, List, Optional
+from typing import TYPE_CHECKING, Dict, Any, List, Optional
+if TYPE_CHECKING:
+    from awareness.service import AwarenessService
+
 from config import config
 from .nlu import NLUEngine
 from .planner import ActionPlanner, PlannedAction
@@ -35,6 +38,8 @@ class BrainResponse:
 
 
 class ZenoBrain:
+    selected_task = None
+
     def __init__(self, api_key: Optional[str] = None, executor=None):
         self.api_key = api_key or config.GEMINI_API_KEY
         self.assistant_name = config.ASSISTANT_NAME  # "ZENO"
@@ -47,7 +52,8 @@ class ZenoBrain:
         self.awaiting_clarification = False
         self.pending_folder_location = None
         self.gmail_mailbox = None
-        self.awareness = None
+        self.awareness: "AwarenessService | None" = None
+        self.conversation_unavailable = False
         self._init_chat_client()
 
     def _init_chat_client(self):
@@ -77,12 +83,13 @@ class ZenoBrain:
                                 offline_reply, quick_routine, short_request_email)
         from .answers import constraints, guidance, direct_question, local_answer
         self.conversation_unavailable = False
-        if draft := short_request_email(user_text) or quick_routine(user_text) or local_answer(user_text):
+        from .everyday import answer
+        if draft := answer(user_text) or short_request_email(user_text) or quick_routine(user_text) or local_answer(user_text):
             return draft
         if reasoning_available(self.client):
             try:
                 rule, fields, schema = answer_format(user_text)
-                options = {"system_instruction": instructions(self.memory, chat_only=True)}
+                options: dict[str, object] = {"system_instruction": instructions(self.memory, chat_only=True)}
                 prompt = context(self.memory, user_text)
                 if rule or direct_question(user_text) or re.match(
                         r"^(?:suggest|recommend|brainstorm|help me (?:decide|think through|choose)|remind me how)\b",
@@ -90,14 +97,14 @@ class ZenoBrain:
                     options.update(answer_only=True, temperature=0)
                     options["system_instruction"] = instructions(self.memory, chat_only=True, examples=False)
                     options["system_instruction"] += "\n" + guidance(user_text)
-                    if not self.memory.get_recent_history(limit=1) and not self.memory.get_all_facts():
+                    if not re.search(r"\b(it|that|this|those|them|they|me|my|earlier|previous|again|same|more|above)\b", user_text, re.I):
                         prompt = re.sub(r"^remind me how to ", "How do I ", user_text, flags=re.I)
                     if requirements := constraints(user_text):
                         prompt += "\n" + requirements
                     if rule:
                         options["system_instruction"] += "\n" + rule
                 if fields == ["reply"] and not options.get("answer_only"):
-                    options["system_instruction"] += (
+                    options["system_instruction"] = str(options["system_instruction"]) + (
                         "\nReturn the final user-facing answer in the reply field. "
                         "Do not repeat the request. For suggestions, provide concrete options now. "
                         "When asked how to do something, give the actual steps.")
@@ -119,7 +126,7 @@ class ZenoBrain:
         self.conversation_unavailable = True
         return offline_reply(user_text)
 
-    async def think(self, raw_user_text: str, agent_mode: bool = False) -> BrainResponse:
+    async def think(self, raw_user_text: str, agent_mode: bool = False, *, task_control=None) -> BrainResponse:
         """
         Master cognitive decision pipeline:
         1. Parse persona / wake word
@@ -129,6 +136,7 @@ class ZenoBrain:
         5. Fallback to conversational Q&A & reasoning (Gemini Chat)
         """
         raw_text = raw_user_text.strip()
+        selected, self.selected_task = self.selected_task, None
         if not raw_text:
             return BrainResponse(
                 kind="chat",
@@ -145,6 +153,13 @@ class ZenoBrain:
                                 "", clean_text, flags=re.I)
         lowered = clean_text.lower().strip(".!?,")
 
+        # A no-send constraint is part of the local reply request.
+        from awareness.gmail import reply_request
+        if reply_request_data := reply_request(clean_text):
+            self.pending_folder_location = None
+            self.awaiting_clarification = False
+            return BrainResponse(kind="chat", message=await self.respond_to_mail(reply_request_data))
+
         from .companion import conversation_text, social_opening, CLEAR_REQUESTS, STYLES, PROFILES
         chat_text = conversation_text(clean_text)
         if lowered in CLEAR_REQUESTS or (chat_text is not None and chat_text.lower().rstrip('.!?') in CLEAR_REQUESTS):
@@ -158,14 +173,16 @@ class ZenoBrain:
             style = style_match.group(1)
             if style not in STYLES:
                 return BrainResponse(kind='chat', message='Choose balanced, gentle, playful or direct.')
-            self.memory.remember_fact('conversation_style', style, category='user_preferences')
+            if not self.memory.save_fact('conversation_style', style, category='user_preferences'):
+                return BrainResponse(kind='memory', message="I couldn't save that style. Check your memory file.")
             return BrainResponse(kind='memory', message=f'Conversation style set to {style}.')
         profile_match = re.fullmatch(r'assistant[ -]+profile[ -]+(\w+)', lowered)
         if profile_match and chat_text is None:
             profile = profile_match.group(1)
             if profile not in PROFILES:
                 return BrainResponse(kind='chat', message='Choose balanced, focused or warm.')
-            self.memory.remember_fact('assistant_profile', profile, category='user_preferences')
+            if not self.memory.save_fact('assistant_profile', profile, category='user_preferences'):
+                return BrainResponse(kind='memory', message="I couldn't save that profile. Check your memory file.")
             return BrainResponse(kind='memory', message=f'Assistant profile set to {profile}.')
         if lowered in CAPABILITY_REQUESTS:
             reply = capability_reply(self.awareness is not None)
@@ -185,6 +202,21 @@ class ZenoBrain:
             return BrainResponse(kind='chat', message=reply,
                                  data={'conversation_only': True, 'service_error': 'unavailable'}
                                  if self.conversation_unavailable else {'conversation_only': True})
+
+        from awareness import task_commands
+        personal = task_commands.parse(clean_text)
+        if personal:
+            if task_control is None:
+                return BrainResponse(kind="chat", message="Personal tasks are available on the native desktop.")
+            self.pending_folder_location = None
+            self.awaiting_clarification = False
+            if self.gmail_mailbox:
+                self.gmail_mailbox.composing = None
+            reply, self.selected_task = await task_control.call(task_commands.execute, personal, selected)
+            if isinstance(reply, PlannedAction):
+                return BrainResponse(kind="action", actions=[reply], message=reply.description,
+                                     data={"personal_task": True})
+            return BrainResponse(kind="chat", message=reply)
 
         from .live import lookup, request as live_request
         if self.awareness is None and (
@@ -232,6 +264,7 @@ class ZenoBrain:
             if following and following[0] in {"collect", "draft", "write"}:
                 first = await self.think(parts[0], agent_mode=agent_mode or tool_text != clean_text)
                 if first.kind == 'action':
+                    first.data = first.data or {}
                     first.data['following_mail'] = following
                     first.data['following_mail_text'] = parts[1]
                 return first
@@ -250,12 +283,16 @@ class ZenoBrain:
             self.awaiting_clarification = False
             reply = await self.respond_to_mail(request)
             return BrainResponse(kind="chat", message=reply, data={"mail_read_only": request[0] in {"read", "search"},
-                                "review_send": request[0] == "review_send" and bool(self.gmail_mailbox.pending)})
+                                "review_send": request[0] == "review_send" and bool(self.gmail_mailbox and self.gmail_mailbox.pending)})
 
         from .everyday import answer
-        if not self.pending_folder_location and not self.awaiting_clarification:
+        if re.fullmatch(r"(?:open|launch) (?:the )?(?:calculate|calculation|calculater)", lowered):
+            return BrainResponse(kind="chat", message="Did you mean Calculator? Say “Open Calculator” or type it.")
+        if not self.pending_folder_location or re.match(r"^(?:what|calculate|convert|how much)\b", clean_text, re.I):
             local_answer = answer(clean_text)
             if local_answer:
+                self.pending_folder_location = None
+                self.awaiting_clarification = False
                 self.memory.add_turn('user', clean_text)
                 self.memory.add_turn('zeno', local_answer)
                 return BrainResponse(kind='chat', message=local_answer)
@@ -284,9 +321,11 @@ class ZenoBrain:
         from .folder_intent import folder_name
         folder_text = next((part for part in task_match.groups() if part), clean_text) if task_match else clean_text
         from .workflows import compile_request
-        if not (self.awaiting_clarification or task_match or agent_mode):
+        if not (task_match or agent_mode) and (not self.awaiting_clarification or
+                re.match(r"^(?:open|launch)\s", clean_text, re.I)):
             local_plan = compile_request(clean_text)
             if local_plan:
+                self.awaiting_clarification = False
                 self.pending_folder_location = None
                 checked = self.nlu._sanitize_command(local_plan)
                 if not checked.get("understood"):
@@ -369,7 +408,7 @@ class ZenoBrain:
             from .answers import direct_question, local_answer
             reply = local_answer(clean_text)
             if reply or direct_question(clean_text):
-                info = {"conversation_only": True}
+                info: dict[str, str | bool] = {"conversation_only": True}
                 if not reply:
                     reply = await self._generate_conversational_reply(clean_text)
                     if self.conversation_unavailable:

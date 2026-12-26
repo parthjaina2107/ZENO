@@ -9,10 +9,12 @@ import json
 import logging
 import os
 import re
+import tempfile
 import time
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 from config import config
+from user_paths import profile_update
 
 logger = logging.getLogger("VoiceAgent.Memory")
 
@@ -34,39 +36,94 @@ class ZenoMemory:
                     pass  # Another process migrated the same profile.
         self.short_term_history: List[Dict[str, Any]] = []
         self.max_history_turns = 12
-        self.long_term_data: Dict[str, Any] = {
-            "facts": {},
-            "user_preferences": {},
-            "custom_aliases": {}
-        }
         self._load_long_term_memory()
+        if not self.load_failed and not self.storage_path.exists():
+            try:
+                with profile_update(self.storage_path):
+                    if self.storage_path.exists():
+                        self._load_long_term_memory()
+                    else:
+                        self.load_failed = not self._save_long_term_memory()
+            except OSError:
+                self.load_failed = True
 
     def _load_long_term_memory(self):
         """Load persistent memory from JSON file if available."""
-        if self.storage_path.exists():
-            try:
-                with open(self.storage_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    if isinstance(data, dict):
-                        self.long_term_data.update(data)
-                logger.info(f"Loaded {len(self.long_term_data.get('facts', {}))} facts from {self.storage_path}")
-            except Exception as e:
-                logger.warning(f"Could not load persistent memory from {self.storage_path}: {e}")
-        else:
-            self._save_long_term_memory()
+        current = {"facts": {}, "user_preferences": {}, "custom_aliases": {}}
+        self.load_failed = False
+        try:
+            with open(self.storage_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict) or any(not isinstance(data.get(k, {}), dict) for k in current):
+                raise ValueError("Invalid saved memory")
+            current.update(data)
+        except FileNotFoundError:
+            pass
+        except (ValueError, OSError, RecursionError) as exc:
+            self.load_failed = True
+            logger.warning("Could not load persistent memory (%s).", type(exc).__name__)
+        self.long_term_data = current
 
     def _save_long_term_memory(self):
         """Persist long-term memory to disk atomically via temp file + os.replace."""
+        if self.load_failed:
+            return False
+        tmp_path = None
         try:
-            self.storage_path.parent.mkdir(parents=True, exist_ok=True)
-            tmp_path = str(self.storage_path) + ".tmp"
-            with open(tmp_path, "w", encoding="utf-8") as f:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.storage_path.parent,
+                                             prefix=".zeno-memory-", suffix=".tmp", delete=False) as f:
+                tmp_path = Path(f.name)
                 json.dump(self.long_term_data, f, indent=2, ensure_ascii=False)
                 f.flush()
                 os.fsync(f.fileno())
-            os.replace(tmp_path, str(self.storage_path))
+            os.replace(tmp_path, self.storage_path)
+            return True
         except Exception as e:
             logger.error(f"Failed to save persistent memory to {self.storage_path}: {e}")
+            return False
+        finally:
+            if tmp_path is not None:
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except OSError:
+                    logger.warning("Could not remove a temporary memory file.")
+
+    def review(self, data):
+        """Review a single exact key from a freshly loaded local profile."""
+        with profile_update(self.storage_path):
+            self._load_long_term_memory()
+            return self._review_current(data)
+
+    def _review_current(self, data):
+        from .companion import STYLES, PROFILES
+        if self.load_failed:
+            raise ValueError("Saved memory could not be read. Check your memory file.")
+        categories = ("facts", "user_preferences")
+        op = data.get("op", "list")
+        if op != "list":
+            category, key = data.get("category"), data.get("key")
+            if category not in categories or not isinstance(key, str):
+                raise ValueError("Choose a saved memory.")
+            values = self.long_term_data[category]
+            if key not in values or values[key] != data.get("previous"):
+                raise ValueError("That entry changed. Reload saved memories.")
+            if op == "delete":
+                del values[key]
+            elif op == "edit":
+                value = data.get("value")
+                if not isinstance(value, str) or not value.strip() or len(value) > 2000:
+                    raise ValueError("Enter a value of up to 2,000 characters.")
+                allowed = {"conversation_style": STYLES, "assistant_profile": PROFILES}.get(key)
+                if category == "user_preferences" and allowed and value not in allowed:
+                    raise ValueError("Choose one of " + ", ".join(sorted(allowed)) + ".")
+                values[key] = value.strip()
+            else:
+                raise ValueError("Unknown memory action.")
+            if not self._save_long_term_memory():
+                values[key] = data["previous"]
+                raise ValueError("Memory could not be saved. Check your data folder.")
+        return [dict(category=c, key=k, value=v) for c in categories
+                for k, v in self.long_term_data[c].items() if isinstance(v, str)]
 
     # === SHORT-TERM CONVERSATIONAL MEMORY ===
 
@@ -108,51 +165,65 @@ class ZenoMemory:
 
     def remember_fact(self, key: str, value: str, category: str = "facts") -> str:
         """Save a key-value fact into long-term memory."""
-        k = key.lower().strip().replace(" ", "_")
-        v = value.strip()
-        if category not in self.long_term_data:
-            self.long_term_data[category] = {}
-        self.long_term_data[category][k] = v
-        self._save_long_term_memory()
-        logger.info(f"Remembered in {category}: '{k}' = '{v}'")
+        if not self.save_fact(key, value, category):
+            return "I couldn't save that memory. Check your memory file."
+        logger.info("Saved a memory entry.")
         return f"I've committed that to memory: {key} is {value}."
+
+    def save_fact(self, key: str, value: str, category: str = "facts") -> bool:
+        k = key.lower().strip().replace(" ", "_")
+        if not k or not value.strip():
+            return False
+        try:
+            with profile_update(self.storage_path):
+                self._load_long_term_memory()
+                if self.load_failed:
+                    return False
+                old = self.long_term_data.get(category, {})
+                self.long_term_data[category] = {**old, k: value.strip()}
+                if self._save_long_term_memory():
+                    return True
+                self.long_term_data[category] = old
+        except OSError:
+            logger.warning("Could not update saved memory.")
+        return False
+
+    def saved_values(self, category):
+        """Read a complete snapshot without changing this session's history."""
+        try:
+            with profile_update(self.storage_path):
+                self._load_long_term_memory()
+                values = self.long_term_data.get(category)
+                return dict(values) if isinstance(values, dict) else {}
+        except OSError:
+            return {}
 
     def recall_fact(self, key: str, category: str = "facts") -> Optional[str]:
         """Retrieve a specific fact by key."""
         k = key.lower().strip().replace(" ", "_")
-        category_data = self.long_term_data.get(category, {})
-        # Exact match
-        if k in category_data:
-            return category_data[k]
-        # Partial match
-        for existing_key, val in category_data.items():
-            if k in existing_key or existing_key in k:
-                return val
-        return None
+        category_data = self.saved_values(category)
+        return category_data.get(k)
 
     def forget_fact(self, key: str, category: str = "facts") -> bool:
         """Remove a fact from long-term memory."""
         k = key.lower().strip().replace(" ", "_")
-        category_data = self.long_term_data.get(category, {})
-        if k in category_data:
-            del category_data[k]
-            self._save_long_term_memory()
-            return True
-        # Try partial match
-        matched_key = None
-        for existing_key in category_data:
-            if k in existing_key:
-                matched_key = existing_key
-                break
-        if matched_key:
-            del category_data[matched_key]
-            self._save_long_term_memory()
-            return True
+        try:
+            with profile_update(self.storage_path):
+                self._load_long_term_memory()
+                category_data = self.long_term_data.get(category, {})
+                if k not in category_data:
+                    return False
+                previous = category_data.pop(k)
+                if self._save_long_term_memory():
+                    return True
+                category_data[k] = previous
+        except OSError:
+            logger.warning("Could not remove saved memory.")
         return False
 
     def get_all_facts(self) -> Dict[str, Any]:
         """Return all stored memories."""
-        return self.long_term_data.get("facts", {})
+        return self.saved_values("facts")
 
     def format_memory_for_prompt(self) -> str:
         """Format persistent facts for injecting into LLM system prompt."""
@@ -207,7 +278,7 @@ class ZenoMemory:
             if success:
                 msg = f"I've removed {key} from my memory."
             else:
-                msg = f"I don't have any recorded memory for '{key}'."
+                msg = "I couldn't remove that exact entry. Review saved memories in desktop Preferences."
             return {"action": "memory_forget", "key": key, "message": msg}
 
         # 4. Recalling a specific fact: "What is my X?" or "What did I tell you about my X?"

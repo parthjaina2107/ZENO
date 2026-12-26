@@ -15,7 +15,7 @@ import io
 import datetime
 import time
 from pathlib import Path
-from typing import Optional, List, Dict, Any
+from typing import List
 from brain.planner import ActionResult
 from config import config
 
@@ -133,19 +133,28 @@ def check_input_target(expected, point=None):
         raise ValueError("The click falls outside the intended window.")
 
 
-def wait_for_opened_window(app):
+def application_names(app):
     name = app.strip().lower()
-    executable = APP_EXECUTABLE_MAP.get(name, name)
+    executable = APP_EXECUTABLE_MAP.get(name) or name
     if "." not in executable and not executable.endswith(":"):
         executable += ".exe"
     expected = {"code.cmd": "code.exe", "ms-settings:": "systemsettings.exe",
                 "wt.exe": "windowsterminal.exe", "calc.exe": "calculatorapp.exe"}.get(executable, executable)
-    deadline = time.monotonic() + 2
+    return {expected.casefold(), executable.casefold()}
+
+
+def wait_for_opened_window(app):
+    if psutil is None:
+        return None
+    names = application_names(app)
+    deadline = time.monotonic() + 3
     while time.monotonic() < deadline:
         target = foreground_target()
         try:
-            if target and psutil.Process(target[1]).name().casefold() in {expected, executable}:
-                return target
+            if target and psutil.Process(target[1]).name().casefold() in names:
+                import win32gui
+                if win32gui.IsWindowVisible(target[0]) and not win32gui.IsIconic(target[0]):
+                    return target
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
         time.sleep(0.05)
@@ -207,6 +216,7 @@ class SystemOps:
                 return ActionResult(False, "Specify an installed application name.", error="INVALID_APP")
             target = name_clean.removesuffix(".exe") + ".exe"
 
+        previous = foreground_target()
         try:
             if target == "ms-settings:":
                 os.startfile(target)
@@ -215,7 +225,12 @@ class SystemOps:
                 if executable is None:
                     return ActionResult(False, "Application executable was not found.", error="APP_NOT_FOUND")
                 os.startfile(str(executable))
-            return ActionResult(True, f"Requested launch of '{app_name}'.")
+            window = wait_for_opened_window(name_clean)
+            if not window:
+                return ActionResult(True, f"Requested {app_name}, but could not confirm its window.",
+                                    output={"verified": False})
+            message = f"{app_name} is already in focus." if previous == window else f"{app_name} is in focus."
+            return ActionResult(True, message, output={"verified": True, "window": window})
         except Exception as e:
             logger.error(f"Failed to open app '{app_name}': {e}")
             return ActionResult(success=False, message=f"Failed to open '{app_name}'.", error=str(e))
@@ -357,6 +372,8 @@ class SystemOps:
     def screenshot(self) -> ActionResult:
         """Capture screenshot, save to file, and return base64 encoded thumbnail."""
         try:
+            if pyautogui is None:
+                return ActionResult(False, "Screenshot support is unavailable.")
             shot = pyautogui.screenshot()
             
             # Ensure screenshots directory
@@ -391,6 +408,8 @@ class SystemOps:
 
         try:
             if clean_type in ("battery", "power"):
+                if psutil is None:
+                    return ActionResult(False, "System monitoring is unavailable.")
                 battery = psutil.sensors_battery()
                 if not battery:
                     return ActionResult(success=True, message="No battery sensor detected (Desktop PC or plugged in AC).")
@@ -405,6 +424,8 @@ class SystemOps:
                 )
 
             elif clean_type in ("cpu", "processor"):
+                if psutil is None:
+                    return ActionResult(False, "System monitoring is unavailable.")
                 cpu = psutil.cpu_percent(interval=0.5)
                 cores = psutil.cpu_count(logical=True)
                 return ActionResult(
@@ -414,6 +435,8 @@ class SystemOps:
                 )
 
             elif clean_type in ("ram", "memory"):
+                if psutil is None:
+                    return ActionResult(False, "System monitoring is unavailable.")
                 mem = psutil.virtual_memory()
                 used_gb = round(mem.used / (1024**3), 2)
                 total_gb = round(mem.total / (1024**3), 2)
@@ -425,6 +448,8 @@ class SystemOps:
 
             elif clean_type in ("disk", "storage"):
                 anchor = Path.home().anchor
+                if psutil is None:
+                    return ActionResult(False, "System monitoring is unavailable.")
                 disk = psutil.disk_usage(anchor)
                 free_gb = round(disk.free / (1024**3), 1)
                 total_gb = round(disk.total / (1024**3), 1)
@@ -464,15 +489,22 @@ class SystemOps:
 
     # ==================== KEYBOARD & MOUSE ====================
 
-    def type_text(self, text: str, target=None) -> ActionResult:
+    def type_text(self, text: str, target=None, editor_id=None) -> ActionResult:
         """Type text using clipboard paste for Unicode safety, restoring clipboard in finally."""
-        if target and psutil.Process(target[1]).name().lower() == "notepad.exe":
+        if psutil is None:
+            return ActionResult(False, "Cannot verify the target application.")
+        is_notepad = target and psutil.Process(target[1]).name().lower() == "notepad.exe"
+        if editor_id and not is_notepad:
+            return ActionResult(False, "Notepad lost focus.", error="FOCUS_CHANGED")
+        if is_notepad:
             try:
                 from .notepad_input import NotepadInput
-                output = NotepadInput().paste(text, pyperclip, pyautogui, target=target)
+                output = NotepadInput().paste(text, pyperclip, pyautogui, target=target, editor_id=editor_id)
                 return ActionResult(True, f"Typed and verified {len(text)} characters in Notepad.", output=output)
             except Exception as exc:
                 return ActionResult(False, f"Could not verify Notepad typing: {exc}", error="NOTEPAD_INPUT_FAILED")
+        if pyperclip is None or pyautogui is None:
+            return ActionResult(False, "Clipboard input is unavailable.")
         old_clip = None
         try:
             try:
@@ -608,6 +640,8 @@ class SystemOps:
                 timer = threading.Timer(30, expire)
                 timer.start()
                 try:
+                    if proc.stdout is None:
+                        raise RuntimeError("Command output unavailable.")
                     data = proc.stdout.read(65537)
                     if len(data) > 65536:
                         proc.kill()

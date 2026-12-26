@@ -5,10 +5,9 @@ Central dispatching engine routing PlannedAction objects to specialized subsyste
 """
 
 import logging
-from typing import Dict, Any
 import app_access
 from brain.planner import PlannedAction, ActionResult
-from .system_ops import SystemOps, wait_for_opened_window, check_input_target
+from .system_ops import SystemOps, check_input_target
 from .browser_ops import BrowserOps
 from .file_ops import FileOps
 from .ui_inspector import UIInspector
@@ -39,7 +38,7 @@ class TaskExecutor:
             if act_type == "open_work_folder":
                 import os
                 valid, target, error = self.file._resolve_and_validate_path(params["path"])
-                if not valid or not target.is_dir():
+                if not valid or target is None or not target.is_dir():
                     return ActionResult(False, error or "Choose an existing folder.")
                 os.startfile(str(target), "explore")
                 return ActionResult(True, f"Asked Explorer to open {target}.")
@@ -49,11 +48,16 @@ class TaskExecutor:
                 if not app_access.allowed("notepad"):
                     return ActionResult(False, app_access.denial("notepad"))
                 valid, target, error = self.file._resolve_and_validate_path(params["path"])
-                if not valid or target.suffix.lower() not in {".md", ".txt"} or not target.is_file():
+                if not valid or target is None or target.suffix.lower() not in {".md", ".txt"} or not target.is_file():
                     return ActionResult(False, error or "Choose an existing .txt or .md note.")
                 program = installed_application("notepad.exe")
                 if not program:
                     return ActionResult(False, "Notepad is unavailable.")
+                if "task_id" in params:
+                    from .task_notes import verify_resume
+                    verify_resume(params)
+                    if str(target) != params["path"]:
+                        return ActionResult(False, "The note changed. Review it in Today.")
                 subprocess.Popen([str(program), str(target)])
                 return ActionResult(True, f"Asked Notepad to open {target.name}.")
             if act_type == "organize_desktop":
@@ -70,7 +74,19 @@ class TaskExecutor:
             # === APPLICATION MANAGEMENT ===
             if act_type == "open_app":
                 app_name = params.get("app_name", "")
-                return self.system.open_app(app_name)
+                result = self.system.open_app(app_name)
+                binding = action.launch
+                bind_editor = binding.get("bind_editor")
+                binding.clear()
+                if result.success and isinstance(result.output, dict) and result.output.get("verified"):
+                    target = result.output.get("window")
+                    binding["window"] = target
+                    if (target and bind_editor and app_name.lower() in {"notepad", "notepad.exe"}
+                            and app_access.allowed("input")):
+                        from .notepad_input import NotepadInput
+                        check_input_target(target)
+                        binding["editor"] = NotepadInput().current_id(target)
+                return result
 
             elif act_type == "close_app":
                 proc_name = params.get("process_name", "")
@@ -92,23 +108,27 @@ class TaskExecutor:
 
             # === KEYBOARD & MOUSE ===
             if act_type in {"type_text", "keyboard_shortcut", "mouse_click"}:
-                target = wait_for_opened_window(action.input_app) if action.input_app else action.input_target
+                target = action.launch.get("window") if action.input_app else action.input_target
                 if target is None:
                     return ActionResult(False, "Focus the intended application and retry.", error="FOCUS_CHANGED")
                 check_input_target(target)
-            if act_type == "type_text":
-                text = params.get("text", "")
-                return self.system.type_text(text, target)
+                if act_type == "type_text":
+                    text = params.get("text", "")
+                    if action.input_app in {"notepad", "notepad.exe"}:
+                        if not action.launch.get("editor") or not app_access.allowed("notepad"):
+                            return ActionResult(False, "Cannot confirm the Notepad editor.", error="FOCUS_CHANGED")
+                        return self.system.type_text(text, target, editor_id=action.launch["editor"])
+                    return self.system.type_text(text, target)
 
-            elif act_type == "keyboard_shortcut":
-                keys = params.get("keys", [])
-                return self.system.keyboard_shortcut(keys, target)
+                elif act_type == "keyboard_shortcut":
+                    keys = params.get("keys", [])
+                    return self.system.keyboard_shortcut(keys, target)
 
-            elif act_type == "mouse_click":
-                x = params.get("x", 0)
-                y = params.get("y", 0)
-                btn = params.get("button", "left")
-                return self.system.mouse_click(x, y, btn, target)
+                else:  # mouse_click
+                    x = params.get("x", 0)
+                    y = params.get("y", 0)
+                    btn = params.get("button", "left")
+                    return self.system.mouse_click(x, y, btn, target)
 
             # === TERMINAL ===
             elif act_type == "run_command":

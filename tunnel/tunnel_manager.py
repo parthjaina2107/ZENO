@@ -6,7 +6,6 @@ and writes connection details to remote_url.txt.
 
 import logging
 import socket
-from pathlib import Path
 from typing import Optional
 from config import config
 
@@ -66,6 +65,8 @@ class TunnelManager:
         if self._tunnel:
             try:
                 from pyngrok import ngrok
+                if not self._tunnel.public_url:
+                    raise ValueError("Missing tunnel URL")
                 ngrok.disconnect(self._tunnel.public_url)
                 logger.info("Ngrok tunnel closed.")
             except Exception as e:

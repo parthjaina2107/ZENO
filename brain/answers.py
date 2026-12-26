@@ -56,6 +56,18 @@ def direct_question(text):
 
 def local_answer(text):
     value = text.strip().rstrip(" .?!")
+    reminder = re.fullmatch(r"(?:write|draft) a (?:polite |short )?reminder (?:to|for) "
+                            r"(?:my |a |the )?(?:team|teammate|colleague|classmate|friend) to "
+                            r"([^.!?\n]{1,140})", value, re.I)
+    if reminder and not re.search(r"\b(?:and|then|also|without|include|mention)\b", reminder[1], re.I):
+        return f"Please remember to {reminder[1]}. Thank you!"
+    decline = re.fullmatch(r"(?:give me|write|draft) a polite refusal for "
+                           r"([^.!?\n]{1,80}) without (?:excuses|giving a reason)", value, re.I)
+    if decline:
+        return f"Thank you for asking. I’m afraid I’ll have to decline {decline[1]}."
+    if re.fullmatch(r"(?:what(?:'s| is) a polite way to|how (?:do|can) i politely) decline "
+                    r"(?:an |the )?invitation without (?:giving (?:a|any) reason|explaining why)", value, re.I):
+        return "Thank you for inviting me. I’m sorry I can’t make it, and I hope you have a lovely time."
     synonyms = re.fullmatch(
         r'(?:give me |suggest |list )?(one|two|three|four|[1-4]) (?:alternatives? to|synonyms? for) '
         r'["“\x27]?very ([a-z]+)["”\x27]?', value, re.I)
@@ -83,8 +95,9 @@ def local_answer(text):
     if apology and not re.search(r"\b(?:and|also|include|mention|with|but|without|add)\b", apology[1], re.I):
         return f"I'm sorry for {apology[1]}."
     # A short extractive summary avoids dropping a qualifier shared by several actions.
-    summary = re.fullmatch(r"(?:write|give me) (?:two|2) bullet points summarizing (?:this|the) note: "
-                           r"([^.!?]{1,100})\. ([^.!?]{1,100})\. (Both [^.!?]{1,80})\.?", text, re.I)
+    summary = re.fullmatch(r"(?:(?:write|give me) (?:two|2) bullet points summarizing (?:this|the) note|"
+                           r"summari[sz]e (?:this|the) note in (?:two|2) bullet points):\s+"
+                           r"([^.!?\n]{1,100})\.\s+([^.!?\n]{1,100})\.\s+(Both [^.!?\n]{1,80})\.?", text, re.I)
     if summary:
         return f"- {summary[1]}.\n- {summary[2]}. {summary[3]}."
     order = re.fullmatch(r"(?:which|what) (?:word )?(?:comes|goes) first "
@@ -163,12 +176,13 @@ def structure(text):
     if re.search(r"\b(?:make|prepare) (?:\w+ade|juice|coffee|tea|bread|soup|pasta|sauce|cake|pizza|jam) from scratch\b", text, re.I):
         return ["ingredients", "directions"], "If preparing food or drink give amounts and complete preparation steps."
     count = re.search(r"\b(one|two|three|four|five|six|seven|eight|nine|ten|[1-9]|10)[ -]"
-                      r"(?:(?:short|quick|simple|indoor|easy|creative|different|brief) )*"
-                      r"(bullet(?:ed)?(?: points?)?|alternatives|synonyms|ideas|suggestions|"
+                      r"(?:(?:short|quick|simple|indoor|easy|creative|different|brief|low-cost) )*"
+                      r"(bullets?|bulleted points?|alternatives|synonyms|ideas|suggestions|"
                       r"names|examples|options|games|tips|ways|reasons|steps|activities)\b", text, re.I)
     if count:
         number = count[1].lower()
-        n = int(number) if number.isdigit() else "one two three four five six seven eight nine ten".split().index(number) + 1
+        words: list[str] = list("one two three four five six seven eight nine ten".split())
+        n = int(number) if number.isdigit() else words.index(number) + 1
         return [f"item_{i+1}" for i in range(n)], (
             f"Give exactly {n} distinct entries, one per field, without numbering. "
             "For synonyms or alternatives, preserve meaning, tone and intensity.")

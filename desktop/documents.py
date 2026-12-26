@@ -1,0 +1,192 @@
+"""Local document commands. Only a validated date can feed a reminder."""
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+import re
+from uuid import uuid4
+
+import app_access
+from executor.passage_search import FileOps, LIMIT, passages, permitted, search
+
+
+@dataclass(frozen=True)
+class Invoice:
+    path: Path
+    revision: tuple
+    due: date
+    citation: str
+
+
+@dataclass(frozen=True)
+class Choices:
+    root: Path
+    files: tuple
+
+
+@dataclass(frozen=True)
+class SearchContext:
+    folder: str
+
+
+@dataclass(frozen=True)
+class Lookup:
+    folder: str = ""
+    query: str = ""
+    newest: bool = False
+    reminder: bool = False
+    source: Invoice | None = None
+    selection: tuple = ()
+
+
+def parse_lookup(text, source):
+    text = text.replace("’", "'")
+    if isinstance(source, SearchContext):
+        if re.fullmatch(r"(?:when(?: is|'s) (?:the )?(?:latest|newest)(?: invoice| one)? due|"
+                        r"what(?: is|'s) the due date (?:on|for|of) the (?:latest|newest)(?: invoice| one)?)", text):
+            return Lookup(source.folder, "invoice", newest=True)
+        source = None
+    if isinstance(source, Choices):
+        choice = re.fullmatch(r"(?:(?:use|choose) )?(?:number )?([1-5]|one|two|three|four|five)", text)
+        if choice:
+            words: list[str] = list("one two three four five".split())
+            index = int(choice[1]) if choice[1].isdigit() else words.index(choice[1]) + 1
+            if index <= len(source.files):
+                return Lookup(selection=(source.root, *source.files[index-1]))
+        source = None
+    folder = r"(?:my )?(documents|desktop|downloads)"
+    if match := re.fullmatch(r'(?:find|search for) files containing (.{1,160}) (?:in|on) ' + folder, text):
+        query = match[1].strip(' "“”')
+        if query:
+            return Lookup(match[2], query)
+    if match := re.fullmatch(
+            r"(?:find|show me) (?:the |my )?(?:latest|newest) invoice in " + folder +
+            r" and (?:tell me|show me) (?:when it(?:'s| is) due|(?:its |the )?due date)", text):
+        return Lookup(match[1], "invoice", newest=True)
+    if match := re.fullmatch(
+            r"(?:when is (?:the |my )?(?:latest|newest) invoice due|"
+            r"(?:what's|what is) (?:the )?due date (?:of|for|on) (?:the |my )?(?:latest|newest) invoice)"
+            r" in " + folder, text):
+        return Lookup(match[1], "invoice", newest=True)
+    if re.fullmatch(r"remind me (?:the|one) day before at (?:9|nine)(?::00)? *(?:a\.?m|in the morning)", text):
+        return Lookup(reminder=True, source=source)
+
+
+def revision(path):
+    info = path.stat()
+    return info.st_dev, info.st_ino, info.st_mtime_ns, info.st_size
+
+
+DATE_TEXT = (r"(\d{4}-\d{2}-\d{2}|\d{1,2} [a-z]{3,9} \d{4}|[a-z]{3,9} \d{1,2},? \d{4}"
+             r"|\d{1,4}[./-]\d{1,2}[./-]\d{1,4})\b")
+DUE_LABEL = re.compile(r"\b(?:due date|payment due|due)\b(?:\s{1,8}on)?(?:\s{0,8}[:\-])?\s{0,16}" + DATE_TEXT, re.I)
+NEXT_DATE = re.compile(r"\s*(?:,?\s*(?:or|and|to|through|until)|[,/&–—-])\s*" + DATE_TEXT, re.I)
+
+
+def read_invoice(path, control):
+    if not app_access.allowed("files") or not permitted(FileOps(), path):
+        raise PermissionError
+    before = revision(path)
+    found = {}
+    for page, body in passages(path, [LIMIT]):
+        control.check()
+        for match in DUE_LABEL.finditer(body):
+            control.check()
+            if re.search(r"\b(?:not|no longer|previous|original)\s+$", body[max(0, match.start()-24):match.start()], re.I):
+                return None
+            current = match
+            while current:
+                control.check()
+                for fmt in ("%Y-%m-%d", "%d %B %Y", "%d %b %Y", "%B %d %Y", "%b %d %Y"):
+                    try:
+                        due = datetime.strptime(current[1].replace(",", ""), fmt).date()
+                        break
+                    except ValueError:
+                        continue
+                else:
+                    return None
+                if found and due not in found:
+                    return None
+                if not found:
+                    location = f"page {page}" if page else f"line {body.count(chr(10), 0, match.start()) + 1}"
+                    found[due] = location + ' — “' + ' '.join(match[0].split()) + '”'
+                current = NEXT_DATE.match(body, current.end())
+    if before != revision(path) or not app_access.allowed("files"):
+        raise PermissionError
+    if len(found) != 1:
+        return None
+    due, citation = found.popitem()
+    return Invoice(path, before, due, citation)
+
+
+def save_reminder(source, control, awareness):
+    if not source:
+        return "Which invoice? Ask when the latest invoice is due in Documents first."
+    if not awareness:
+        return "Enable local reminders before setting this alert."
+    if read_invoice(source.path, control) != source:
+        return "The invoice changed. Please check the due date again."
+    local = datetime.combine(source.due - timedelta(days=1), time(9))
+    stamp = local.timestamp()
+    label = f"Invoice due tomorrow — {source.path.name}"
+    key = f"{source.revision[0]}-{source.revision[1]}"
+    with awareness.lock, awareness.store.edit_reminders() as (_, items):
+        control.check()
+        if not app_access.allowed("files") or revision(source.path) != source.revision:
+            raise PermissionError
+        if local <= datetime.now() or datetime.fromtimestamp(stamp) != local:
+            return "That local reminder time has passed or is unavailable. What time would you prefer?"
+        exists = any(item["due"] == stamp and item.get("invoice") == key for item in items)
+        if not exists:
+            items.append(dict(id=uuid4().hex, due=stamp, text=label, invoice=key))
+    status = "Already set" if exists else "Reminder set"
+    return f"{status} for {local:%Y-%m-%d} at 9 AM local time for {source.path.name}. Keep ZENO running."
+
+
+def selected_invoice(root, path, info, control):
+    invoice = read_invoice(path, control)
+    if not invoice or invoice.revision != info:
+        return f"I couldn't verify one due date in {path.name}. Can you check the document?", None
+    return f"Due {invoice.due}. {path.relative_to(root)}, {invoice.citation}", invoice
+
+
+def lookup_document(request, control, awareness):
+    control.check()
+    if not app_access.allowed("files"):
+        return "Enable Files and folders in App access first.", None
+    try:
+        if request.reminder:
+            return save_reminder(request.source, control, awareness), None
+        if request.selection:
+            folder, selected, info = request.selection
+            return selected_invoice(folder, selected, info, control)
+        ok, root, _ = FileOps()._resolve_and_validate_path(request.folder)
+        if not ok or root is None:
+            raise PermissionError
+        result = search(root, request.query, active=lambda: not control.cancelled.is_set())
+        control.check()
+        if not result or not app_access.allowed("files"):
+            raise PermissionError
+        incomplete = result["partial"] or result["skipped"]
+        rows = result["rows"]
+        if not request.newest:
+            names = [str(Path(row["path"]).relative_to(root)) for row in rows[:5]]
+            prefix = "Incomplete search. " if incomplete else ""
+            message = f"Found {len(rows)} in {request.folder.title()}."
+            context = SearchContext(request.folder) if rows and request.query == "invoice" else None
+            return prefix + message + (" " + ", ".join(names) if names else ""), context
+        if incomplete:
+            return "Search incomplete. I can't verify which invoice is newest. Please check Assist.", None
+        if not rows:
+            return "No matching invoice found. Try another folder in Assist.", None
+        candidates = [(Path(row["path"]), revision(Path(row["path"]))) for row in rows]
+        newest = max(info[2] for _, info in candidates)
+        winners = [(path, info) for path, info in candidates if info[2] == newest]
+        if len(winners) > 5:
+            return "More than five invoices share the newest timestamp. Review the files in Assist.", None
+        if len(winners) > 1:
+            options = ", ".join(f"{i}. {p.relative_to(root)}" for i, (p, _) in enumerate(winners, 1))
+            return f"Same modification time. Which number? {options}", Choices(root, tuple(winners))
+        return selected_invoice(root, *winners[0], control)
+    except Exception:
+        control.check()
+        return "I couldn't verify the file or reminder. Check access and your reminder list before retrying.", None

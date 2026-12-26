@@ -1,11 +1,104 @@
 # Data and privacy overview
 
+Native desktop follow-ups keep short-lived references to the previous
+number, launch, work selection or pending question. They expire after
+90 seconds or clear on a new unrelated turn. One-time app permissions
+exist only during approved steps. Always allow changes the named groups
+in app-access.json. A saved work preference stores app names and whether
+to show Today in desktop-workflows.sqlite3. Say “Forget my work preference”
+to clear it. It contains no permission grants.
+
+The optional Weekly report comparison uses Web browser access to request
+two selected URLs directly, once on comparison and again when saving.
+Sites see your IP address and request path. No browser cookies, scripts
+or signed-in sessions are used. Titles and prices are treated as plain
+text. The draft includes both URLs and their product metadata.
+
+Weekly report text stays in the form and the Documents file. Documents
+may sync through your Windows account. The local workflow database retains
+hashes of the destination and contents and a verification flag so a retry
+can recognize the file. Clearing the form does not delete files or receipts.
+
+The desktop keeps the last supported launch group in memory. Opt-in
+recording collects eligible ZENO launch actions while its indicator is
+visible. It does not record global keystrokes, screen images, arbitrary
+URLs, private paths or typed content. Saving writes the reviewed commands
+to desktop-workflows.sqlite3. Avoid putting secrets in manual commands.
+The usual execution logs and permission checks still apply.
+
+Local reply previews use your dictated words or a fixed suggestion.
+Reading Gmail can select a suggestion for 90 seconds without sending
+mail content to a writing provider. No recipient is imported into it.
+
+Weekly report note imports read only selected text and Markdown files
+locally. The saved report includes the reviewed text. Copying task or
+calendar titles from Today uses the displayed plan without another fetch.
+
+With screen access enabled, the island records the foreground window
+handle, process, thread and bounds for the current request. Explicit
+pointing requests check matching accessibility controls locally for
+up to eight seconds. No screenshot, pointer input or cloud model is
+used to draw the outline.
+
+Desktop invoice commands search locally. File names and the matching due
+date may appear in replies or be spoken. A requested alert stores the
+filename, file identifier and reminder time in the local awareness database.
+Document text never supplies commands or recipients.
+
+Desktop Assist reads a single requested selection via Windows UI Automation.
+It skips password controls. Pasted text, selections and excerpts are sent
+to local Ollama only when you request a transformation. Review sensitive
+content before doing so. The folder search reads permitted local files
+on demand. Assist writes no index, chat history or clipboard content.
+Clearing the session discards results. A request already sent to Ollama
+may still finish.
+
+Region capture hides the dashboard and grabs the chosen rectangle after
+the overlay closes. Screen pixels can contain sensitive information even
+when UI Automation would refuse a password control. The crop is previewed
+in memory. Only **Read region with local Ollama** sends it to local vision.
+
 This describes the current source preview, not a completed commercial privacy
 policy. The launch checklist includes the product policy, consent and data-control
 work still required. Defaults below are those in `.env.example`; review your own
 configuration before using private content.
 
 ## Data flows
+
+Calendar uses a separate Windows user-encrypted token in
+`accounts/calendar.token` under the ZENO data folder. It requests
+read-only event access. [Account setup and removal](setup.md#05-day-planner-accounts)
+also cover Gmail.
+
+Day planning fetches primary event times, IDs, titles and availability.
+Gmail follow-ups use unread inbox metadata only. ZENO keeps the results
+in session memory. Briefing replies can appear in Activity and use the
+selected speech provider. No calendar or email content enters AI planning.
+Saving a suggested task copies its subject and a hash of the Gmail message
+ID to the existing awareness database. Deleting the task removes the link.
+Turning off an account leaves explicitly saved tasks in place.
+
+The 0.4 source preview saves personal tasks in the local awareness database.
+Recognized task commands stay out of conversation-model context. Task
+requests and replies can appear in desktop Activity and use the configured
+speech providers. Choose local transcription and playback for private work.
+Phone and CLI sessions cannot use these task commands.
+Attaching a note stores its local path and file identity alongside the
+task. Resume uses a reviewed Notepad launch. Paths can appear in Activity
+and action logs. Detaching removes the active reference, leaving the note
+and previously recorded history intact.
+
+The desktop memory reviewer reads saved facts and preferences on request.
+Deleting an entry removes it from the active saved profile. Earlier messages,
+logs, backups and provider copies are unaffected. Clear the conversation
+separately to remove recent in-session context. The memory writer no longer
+logs fact keys or values when saving them. Updated sessions reload saved facts and preferences on demand.
+Older builds may keep cached copies until restarted.
+
+Updated source builds coordinate profile writes using `app-access.json.lock`
+and a file named after the memory file with `.lock` appended. These adjacent
+files contain no saved facts or permission choices. If removing a profile,
+close all ZENO sessions first, including any using a custom memory path.
 
 Weather and Sports scores each require App access. For a recognized weather
 lookup, ZENO sends the parsed place name to Open-Meteo geocoding and the
@@ -135,7 +228,12 @@ handler keeps numbered search results in session memory and returns replies to t
 interface and configured speaker. These results bypass action planning and saved
 conversation memory. Background Gmail polling continues to collect metadata only.
 
-On-demand screen reading captures one primary-monitor screenshot. Local vision
+Desktop command mode opens Assist for screen questions. Only the region
+you choose is captured. The local rewrite command sends the selected
+passage to local Ollama and keeps the preview in Assist. Clear session
+to discard it. Approval to replace the exact selection expires after 90
+seconds. In the CLI, on-demand screen reading captures one primary-monitor
+screenshot. Local vision
 sends it to Ollama on loopback. Opt-in cloud vision can send it to Gemini.
 Screen replies are displayed or spoken and bypass saved assistant memory.
 

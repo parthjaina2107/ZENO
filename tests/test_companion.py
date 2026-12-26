@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from brain.companion import conversation_text, instructions, offline_reply, social_opening
+from brain.companion import instructions, offline_reply
 from brain.memory import ZenoMemory
 from brain.zeno_brain import ZenoBrain
 from desktop.control import RunControl
@@ -168,6 +168,15 @@ async def test_native_chat_voice_wraps_transcript_before_command(monkeypatch):
     await engine.run(None, control, AsyncMock(), emit, DesktopSettings(spoken_replies=False))
     emit.assert_any_call('draft', 'Chat: open VS Code and write a script')
     engine.command.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", ["assistant profile focused", "conversation style direct"])
+async def test_failed_preferences_are_not_reported_as_saved(brain, monkeypatch, command):
+    monkeypatch.setattr(brain.memory, "_save_long_term_memory", lambda: False)
+    response = await brain.think(command)
+    assert "couldn't save" in response.message
+    assert not brain.memory.long_term_data["user_preferences"]
 
 
 @pytest.mark.asyncio

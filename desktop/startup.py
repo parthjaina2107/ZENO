@@ -60,7 +60,7 @@ def dimensions(t):
             mix(50 * settle(t, 0, 310) + 28 * unfurl, 35, dock))
 
 
-def color(rgb, alpha=1):
+def color(rgb, alpha: float = 1):
     c = QColor(rgb)
     c.setAlphaF(cl(alpha))
     return c
@@ -222,7 +222,7 @@ class IslandIntro:
         layout.endLayout()
         self.glyphs = [(run.rawFont().pathForGlyph(g), pos.x())
                        for run in layout.glyphRuns()
-                       for g, pos in zip(run.glyphIndexes(), run.positions())]
+                       for g, pos in zip(run.glyphIndexes(), run.positions(), strict=True)]
         self.label_x = island.title.mapTo(island, QPoint()).x() - island.width() / 2
         self.status_x = island.status.mapTo(island, QPoint()).x() - island.width() / 2
 

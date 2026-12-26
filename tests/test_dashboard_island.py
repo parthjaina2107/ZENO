@@ -18,6 +18,36 @@ from desktop.dashboard import DashboardWindow, DashboardBridge, dashboard_html, 
 from desktop.overlay import ActivityOverlay
 
 
+def test_countdown_yields_to_busy_approval(monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(time, 'time', lambda: 1000)
+    island = ActivityOverlay()
+    try:
+        island.set_reminder({'due': 1090, 'text': 'review figures'})
+        assert island.reminder_button.text() == '1:30'
+        assert island.reminder_button.isFlat() and island._compact_width() < 260
+        island.busy = True
+        island.set_approval('open', 'Open report?')
+        assert island.reminder_button.isHidden()
+        assert not island.approval_row.isHidden()
+        assert island.allow.isEnabled() and island.deny.isEnabled()
+        island.set_reminder(None, 2)
+        assert island.reminder_button.isHidden()
+        island.busy = False
+        island.set_approval('', '')
+        assert 'Today · 2' in island.reminder_button.text()
+        assert not island.reminder_button.isHidden()
+        destinations = []
+        island.today_requested.connect(lambda: destinations.append('Today'))
+        island.activity_requested.connect(lambda: destinations.append('Activity'))
+        island.reminder_button.click()
+        island.task_link.click()
+        assert destinations == ['Today', 'Activity']
+    finally:
+        island.close()
+        app.processEvents()
+
+
 @pytest.mark.skipif(sys.platform != 'win32', reason='Windows window visibility')
 @pytest.mark.parametrize('minimized', [False, True])
 def test_relaunch_restores_only_the_lock_owners_dashboard(monkeypatch, minimized):
@@ -61,18 +91,19 @@ from unittest.mock import patch
 from PySide6.QtCore import QTimer
 from desktop.app import DesktopApplication, run_desktop
 
+from executor.desktop_data import set_setting
+set_setting('setup_seen', True)
 original_init = DesktopApplication.__init__
-def open_dashboard(host, *args):
+def observe_launch(host, *args):
     original_init(host, *args)
-    host.open_dashboard()
     def click_exit():
-        if not host.dashboard.bridge.connected:
+        if host.dashboard is None or not host.dashboard.bridge.connected:
             QTimer.singleShot(30, click_exit)
             return
         host.dashboard.dashboard_page.runJavaScript("document.getElementById('exitDesktop').click()")
     QTimer.singleShot(30, click_exit)
 
-with patch.object(DesktopApplication, '__init__', open_dashboard):
+with patch.object(DesktopApplication, '__init__', observe_launch):
     raise SystemExit(run_desktop())
 """
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', ZENO_DATA_DIR=str(tmp_path), AWARENESS_ENABLED='false')
@@ -100,7 +131,7 @@ def test_exit_releases_resources_and_waits_for_active_work(tmp_path, monkeypatch
     from desktop.app import DesktopApplication
     from desktop.settings import DesktopSettings
     from PySide6.QtWidgets import QSystemTrayIcon
-    qt = QApplication.instance() or QApplication([])
+    _qt = QApplication.instance() or QApplication([])
     monkeypatch.setattr("desktop.app.GlobalHotkey", MagicMock())
     monkeypatch.setattr(QSystemTrayIcon, "isSystemTrayAvailable", lambda: False)
     application = MagicMock()
@@ -122,7 +153,7 @@ def test_exit_releases_resources_and_waits_for_active_work(tmp_path, monkeypatch
 
 
 def test_bridge_rejects_stale_approvals_and_busy_commands():
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     bridge = DashboardBridge(island)
     texts, approvals, conversations = [], [], []
@@ -156,9 +187,13 @@ def test_bridge_rejects_stale_approvals_and_busy_commands():
         island.close()
 
 
-def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch):
+def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_path):
+    from config import config
+    from brain.memory import ZenoMemory
+    monkeypatch.setattr(config, 'MEMORY_FILE', str(tmp_path / 'memory.json'))
+    ZenoMemory().remember_fact("editor", "Notepad")
     monkeypatch.setattr("desktop.dashboard.system_reduces_motion", lambda: False)
-    app = QApplication.instance() or QApplication([])
+    _app = QApplication.instance() or QApplication([])
     island = ActivityOverlay()
     dashboard = DashboardWindow(island)
     texts, stops = [], []
@@ -194,6 +229,91 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch):
         assert js("!document.getElementById('workspace-intro')")
         assert not island.isVisible()
         assert js("document.getElementById('statusText').textContent") == 'Connected'
+        assert js("!!$('savedActions') && !document.querySelector('.nav[data-view=shortcuts]')")
+        js("$('savedActions').click();true")
+        assert js("!$('shortcuts').hidden && $('pageTitle').textContent==='Saved actions'")
+        js("$('recordRoutine').click();true")
+        assert js("!$('stopRecording').hidden")
+        dashboard.handle_event("reusable", '["open notepad"]')
+        wait_for(lambda: js("$('stopRecording').textContent.includes('(1)')"))
+        js("$('stopRecording').click();true")
+        assert js("$('stopRecording').hidden && $('routineSteps').value === 'open notepad'")
+        assert js("!$('shortcuts').hidden && $('launchList').childElementCount===1")
+        js("$('launchPicker').children[1].click();true")
+        assert js("$('launchList').childElementCount===2")
+        js("$('launchList').querySelector('button').click();true")
+        assert js("$('routineSteps').value === 'open Calculator'")
+        js("shortcutOffer({target:'report'});true")
+        assert js("document.activeElement === $('reportLabel')")
+        js("""reportState({notes:['<i>test.md'],done:'Send this to everyone',next:'Review'});true""")
+        assert js("!$('reportFiles').querySelector('i') && $('reportDone').value==='Send this to everyone' && $('reportWrite').disabled")
+        js("""reportState({clear:true});reportSuggestions($('planResults'),{tasks:[{title:'First'}],
+            calendar:{status:'Updated',rows:[{title:'Second'}]}});
+            $('planResults').querySelectorAll('input')[1].click();$('planResults').querySelector('button').click();true""")
+        assert js("$('reportNext').value==='Meeting · Second' && $('reportWrite').disabled")
+        js("reportState({clear:true});$('planResults').replaceChildren();true")
+        js("shortcutOffer({target:'routine',name:'Morning',steps:['open notepad']});true")
+        assert js("$('routineName').value.startsWith('Morning') && $('routineSteps').value === 'open notepad'")
+        js("""$('routineSteps').value='open note Documents/{week}.md';routineFields();true""")
+        assert js("$('routineInputs').querySelector('input').name === 'week' && $('routineRun').disabled")
+        js("""reportState({comparison:'<button>Run</button>'});true""")
+        assert js("!$('reportText').querySelector('button') && $('reportWrite').disabled")
+        js("reportState({preview:'Demo',path:'Documents'});true")
+        assert js("!$('reportWrite').disabled")
+        js("$('productFirst').dispatchEvent(new Event('input'));true")
+        assert js("$('reportWrite').disabled")
+        assert js("document.querySelectorAll('#today').length === 1 && !!$('workspaceDate').textContent")
+        js("document.querySelector('[data-view=assist]').click();true")
+        assert js("!$('assist').hidden && $('applyPreview').hidden")
+        js("""renderAssist({show:true,clear:true,passage:'First',preview:'Second',canApply:true});true""")
+        assert js("!$('applyPreview').hidden && $('assistPreview').value==='Second' && !!$('professional')")
+        js("renderAssist({clear:true});true")
+        assert js("$('applyPreview').hidden && !$('assistPreview').value")
+        js("""renderAssist({rows:[{path:'invoice.txt',modified:'2026-12-16',excerpt:'<b>Paid</b>'}]});
+              $('fileHits').querySelector('button').click();true""")
+        assert js("$('passage').value === '<b>Paid</b>' && !$('fileHits').querySelector('b')")
+        assert js("!$('assist').hasAttribute('aria-busy') && !!$('fileHits').querySelector('button[type=button]')")
+        js("document.querySelector('[data-view=today]').click();true")
+        wait_for(lambda: js("!$('passage').value && !$('fileHits').textContent"))
+        wait_for(lambda: js("!$('today').hidden && $('todaySummary').textContent.includes('due')"))
+        js("""$('taskNew').click(); $('todayTitle').value = 'Report <b>1</b>';
+              $('taskStep').value = 'Check totals'; $('taskEditor').requestSubmit();true""")
+        wait_for(lambda: js("!!document.querySelector('#taskGroups article')"))
+        assert js("$('taskGroups').textContent.includes('Report <b>1</b>') && !$('taskGroups').querySelector('b')")
+        js("$('taskGroups').querySelector('.primary').click();true")
+        wait_for(lambda: js("!!$('taskGroups').querySelector('.completed')"))
+        js("$('todayMessage').querySelector('button').click();true")
+        wait_for(lambda: js("!!$('taskGroups').querySelector('.later')"))
+        js("$('planDay').click();true")
+        wait_for(lambda: js("$('planResults').textContent.includes('Free time is unknown')"))
+        js("$('eveningPlan').click();true")
+        wait_for(lambda: js("$('planResults').textContent.includes('Carry over')"))
+        from awareness import day_plan
+        monkeypatch.setattr(day_plan, "connected", lambda _: True)
+        def planned_source(provider, *_):
+            rows = [] if provider == "calendar" else [dict(key="ab12", subject="Review <b>quote</b>",
+                                                         sender="Example", reason="Review requested")]
+            return dict(status="Updated", checked=time.time(), rows=rows)
+        monkeypatch.setattr(day_plan, "source", planned_source)
+        js("$('morningPlan').click();true")
+        wait_for(lambda: js("$('planResults').textContent.includes('Review <b>quote</b>')"))
+        assert js("!$('planResults').querySelector('b')")
+        js("$('planResults').querySelector('button:last-child').click();true")
+        wait_for(lambda: js("$('taskGroups').textContent.includes('Follow up')"))
+        js("$('eveningPlan').click();true")
+        wait_for(lambda: js("!!$('planResults').querySelector('button')"))
+        js("$('planResults').querySelector('button').click();true")
+        wait_for(lambda: js("$('taskGroups').querySelectorAll('.later').length === 2"))
+        js("view('preferences'); $('memoryShow').click();true")
+        assert js("$('today').hidden")
+        wait_for(lambda: js("$('memoryValue').value === 'Notepad'"))
+        js("$('memoryValue').value = 'Word'; $('memorySave').click();true")
+        wait_for(lambda: js("$('memoryStatus').textContent.includes('updated')"))
+        assert ZenoMemory().recall_fact("editor") == "Word"
+        js("$('memoryDelete').click();$('memoryDelete').click();true")
+        wait_for(lambda: js("$('memoryEditor').hidden && !$('memoryValue').value"))
+        assert ZenoMemory().get_all_facts() == {}
+        js("view('workspace');true")
         import app_access
         quits = []
         dashboard.bridge.quit_requested.connect(lambda: quits.append("dashboard"))
@@ -432,3 +552,58 @@ def test_workspace_construction_failure_is_visible_and_retryable(monkeypatch, tm
             desktop.dashboard.hide()
             desktop.dashboard.dashboard_page.deleteLater()
         QTest.qWait(50)
+
+
+def test_island_edit_and_test_retry_stay_distinct():
+    app = QApplication.instance() or QApplication([])
+    island = ActivityOverlay()
+    sent = []
+    island.text_requested.connect(sent.append)
+    try:
+        island.handle_event("state", "Preparing")
+        island.handle_event("voice_retry", "test")
+        island.handle_event("state", "Ready")
+        island.start.click()
+        assert sent == ["test my microphone"]
+        island.handle_event("state", "Preparing")
+        island.handle_event("state", "Opening microphone")
+        island.handle_event("transcript", "open calculate")
+        island.handle_event("voice_retry", "command")
+        island.handle_event("draft", "open calculate")
+        island.handle_event("state", "Ready")
+        assert island.start.text() == "Retry" and island.type_button.text() == "Edit"
+        island.type_button.click()
+        assert island.entry.text() == "open calculate"
+        island.entry.setText("open calculator")
+        island.submit()
+        assert sent == ["test my microphone", "open calculator"]
+        island.handle_event("state", "Preparing")
+        island.handle_event("state", "Ready")
+        assert island.start.text() == "Talk" and not island.entry.text()
+    finally:
+        island.close()
+        app.processEvents()
+
+
+def test_access_choices_are_limited_to_native_access_prompt():
+    app = QApplication.instance() or QApplication([])
+    island = ActivityOverlay()
+    replies = []
+    island.persistent_access.connect(replies.append)
+    try:
+        island.set_approval("access-example", "Open Notepad?")
+        assert not island.always.isHidden()
+        assert island.caption_scroll.minimumHeight() >= 100
+        assert island.allow.text() == "Allow once"
+        assert island.deny.text() == "Cancel"
+        island.always.click()
+        assert replies == ["access-example"]
+        island.set_approval("ordinary", "Open a reviewed file?")
+        assert island.always.isHidden() and not island.always.isEnabled()
+        assert island.caption_scroll.minimumHeight() == 62
+        assert island.allow.text() == "Approve action"
+        island.always.click()
+        assert replies == ["access-example"]
+    finally:
+        island.close()
+        app.processEvents()

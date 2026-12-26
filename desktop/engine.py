@@ -1,6 +1,7 @@
 """Desktop command pipeline. Reuses the existing brain, tools and permission policy."""
 import asyncio
 import json
+import time
 import re
 
 from brain.interaction import action_record, outcome_reply
@@ -36,11 +37,86 @@ class DesktopEngine:
             self.coding_intent = CodingIntent()
         from brain.companion import conversation_text, social_opening, request_body, CLEAR_REQUESTS, CAPABILITY_REQUESTS
         from awareness.gmail import mail_request
+        from awareness import task_commands
         from brain.folder_intent import folder_request
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
         routing_text = request_body(getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text))
-        from .workflows import model_check, workflow_actions
+        from .requests import Dialogue, Request
+        if not hasattr(self, "dialogue"):
+            self.dialogue = Dialogue()
+        voice = getattr(control, "from_microphone", False)
+        mode = "chat" if getattr(control, "chat_only", False) else (
+            "coding" if getattr(control, "coding_workspace", "") else "command")
+        request = Request(text, "voice" if voice else "typed", mode, "final" if voice else "none")
+
+        def clear_pending():
+            self.coding_intent.pending_goal = ""
+            self.brain.pending_folder_location = None
+            self.brain.selected_task = None
+            self.brain.awaiting_clarification = False
+            if mailbox := getattr(self.brain, "gmail_mailbox", None):
+                mailbox.composing = None
+
+        if mode == "command":
+            from .guidance import point, target_label
+            if re.fullmatch(r"where (?:do|should|can) i click[ ?!.]*", routing_text, re.I):
+                clear_pending()
+                self.dialogue.clear()
+                return "Which control should I look for? Try “Where is the Export button?”"
+            if label := target_label(routing_text):
+                clear_pending()
+                self.dialogue.clear()
+                import app_access
+                if not app_access.allowed("screen"):
+                    return app_access.denial("screen") + " You can also paste text in Assist."
+                return await point(getattr(control, "screen_window", None), label, control, emit)
+            from .assist import from_selection, selection_request
+            selection = selection_request(routing_text)
+            if selection or ScreenVision.is_vision_query(routing_text):
+                clear_pending()
+                self.dialogue.clear()
+                if selection:
+                    result = await from_selection(selection, control)
+                else:
+                    result = dict(message="Choose Capture region, then read the crop locally, or paste text here.")
+                control.check()
+                control.assist_result = result
+                emit("assist_offer", "")
+                return "Review the preview in Assist." if "preview" in result else result["message"]
+        repeat = self.dialogue.repeat if self.dialogue.expires > time.monotonic() else ""
+        intent = await control.wait(self.dialogue.resolve(request, routing_text))
+        saving_repeat = repeat and mode == "command" and routing_text.casefold().strip(" .!?") in {
+            "save it", "save for later", "save the routine"}
+        if saving_repeat:
+            routing_text = repeat
+        if intent:
+            clear_pending()
+            if intent.lookup:
+                from .documents import lookup_document
+                reply, invoice = await control.call(
+                    lookup_document, intent.lookup, control, self.awareness)
+                control.check()
+                if invoice:
+                    self.dialogue.remember(invoice=invoice)
+                return reply
+            if intent.save_work or intent.forget_work:
+                from executor.desktop_data import set_setting
+                data = dict(apps=list(intent.apps), today=intent.today) if intent.save_work else None
+                await control.call(set_setting, "work_apps", data)
+                if not data:
+                    return "Forgot the work preference."
+                return "Saved for work: " + ", ".join(intent.apps + (("Today",) if intent.today else ())) + "."
+            if not intent.apps:
+                if intent.today:
+                    emit("show_today", "")
+                    self.dialogue.remember(work=intent)
+                    return "Opening Today."
+                return intent.reply
+        personal = task_commands.parse(routing_text)
+        if not personal:
+            self.brain.selected_task = None
+        from .workflows import model_check, workflow_actions, shortcut_request
         from brain.zeno_brain import BrainResponse
         if routing_text.strip().lower() == "check local model setup":
             return await control.wait(model_check())
@@ -51,14 +127,24 @@ class DesktopEngine:
             await control.call(set_setting, "screenshots", location)
             return f"Saved. Future cleanup previews group screenshots in {location}/Screenshots."
         try:
-            workflow = workflow_actions(routing_text, self.brain)
+            offer = shortcut_request(routing_text)
+            if offer and offer["target"] == "routine" and routing_text.lower().startswith("every ") and not saving_repeat:
+                self.dialogue.remember(repeat=routing_text)
+                return ("Do you want to save those steps for later? Say Save for later or ask for a one-time "
+                        "reminder. Automatic launches aren’t scheduled.")
+            if offer:
+                emit("shortcut_offer", json.dumps(offer))
+                return {"routine": "Review and save your shortcut. It runs only when you ask.",
+                        "report": "Choose notes or enter highlights and next steps. Preview before saving.",
+                        "search": "Choose a permitted folder and select Search."}[offer["target"]]
+            workflow = workflow_actions(routing_text, self.brain, getattr(control, "reviewed", None))
         except ValueError as error:
             emit("outcome", "blocked")
             return str(error)
-        if (workflow or DRAFT.fullmatch(routing_text) or conversation_text(routing_text) is not None or social_opening(routing_text)
+        if (intent or personal or workflow or DRAFT.fullmatch(routing_text) or conversation_text(routing_text) is not None or social_opening(routing_text)
                 or mail_request(routing_text) is not None or folder_request(routing_text)
                 or is_direct_command(routing_text) or ScreenVision.is_vision_query(routing_text)
-                or (getattr(self.brain, 'gmail_mailbox', None) and self.brain.gmail_mailbox.composing)
+                or getattr(getattr(self.brain, 'gmail_mailbox', None), 'composing', None)
                 or routing_text.strip().lower().rstrip('.!?') in CLEAR_REQUESTS
                 or routing_text.lower().startswith(('conversation style ', 'assistant profile '))
                 or routing_text.lower().rstrip('.!?') in CAPABILITY_REQUESTS):
@@ -70,6 +156,8 @@ class DesktopEngine:
             if coding.question:
                 return coding.question
             try:
+                if self.brain.planner.executor is None:
+                    return "Coding workspace is unavailable."
                 runner = CodingRunner(self.permissions, self.brain.planner.executor.file)
                 reply = await runner.run(coding, approve, emit, control)
                 if runner.needs_clarification:
@@ -80,12 +168,18 @@ class DesktopEngine:
         emit("state", "Thinking")
         mailbox = getattr(self.brain, 'gmail_mailbox', None)
         previous_draft = mailbox.pending if mailbox else None
-        response = (BrainResponse(kind="action", actions=workflow, message=text) if workflow
-                    else await control.wait(self.brain.think(text)))
+        if intent:
+            response = BrainResponse(kind="action", actions=intent.actions(self.brain.planner), message=text)
+        elif workflow:
+            response = BrainResponse(kind="action", actions=workflow, message=text)
+        else:
+            options = {"task_control": control} if personal else {}
+            response = await control.wait(self.brain.think(text, **options))
         control.check()
-        if getattr(response, 'data', None) and response.data.get('service_error'):
+        response_data = getattr(response, 'data', None) or {}
+        if response_data.get('service_error'):
             self.reasoning_unavailable = True
-            emit('service_error', response.data['service_error'])
+            emit('service_error', response_data['service_error'])
         if response.kind == "task":
             async def progress(message):
                 control.check()
@@ -106,6 +200,20 @@ class DesktopEngine:
             reply = response.message
         else:
             records = []
+            from .access import prepare
+            def condition_met():
+                import app_access
+                if self.brain.planner.executor is None or not app_access.allowed("files"):
+                    return False
+                ok, path, _ = self.brain.planner.executor.file._resolve_and_validate_path(intent.condition)
+                return ok and path is not None and path.is_file()
+
+            if intent and intent.condition and not await control.call(condition_met):
+                return "File missing or outside Files and folders access. Nothing opened."
+            permit, blocked = await prepare(response.actions, control)
+            if blocked:
+                emit("outcome", "blocked")
+                return (intent.reply + " " if intent and intent.reply else "") + blocked
             for action in response.actions:
                 control.check()
                 if action.action_type in {"unknown", "unhandled"}:
@@ -121,25 +229,63 @@ class DesktopEngine:
                 control.check()
                 emit("state", "Working")
                 emit("detail", describe_action(action))
-                result = await control.call(self.brain.planner.execute_action, action)
+                if intent and intent.condition and not await control.call(condition_met):
+                    return "File or access changed. Nothing opened."
+                if permit:
+                    result = await control.call(permit.execute, self.brain.planner.execute_action, action)
+                else:
+                    result = await control.call(self.brain.planner.execute_action, action)
                 self.permissions.log_result(action, result, source="desktop")
                 records.append(action_record(action, result))
+                if not result.success and result.error == "ACCESS_DISABLED" and action.action_type == "open_app":
+                    import app_access
+                    feature = app_access.action_feature(action) or "other_apps"
+                    if permit and intent and not intent.value and not intent.condition:
+                        self.dialogue.remember(remaining=intent.apps[len(records)-1:])
+                        self.report_step(emit, describe_action(action), result.message, False)
+                        emit("outcome", "blocked")
+                        return (intent.reply + " " if intent.reply else "") + (
+                            f"{len(records)-1} launch requests already made. {result.message} "
+                            "After restoring access, say Resume launches.")
+                    emit("shortcut_offer", json.dumps(dict(target="permission", feature=feature,
+                         label=app_access.LABELS[feature])))
                 self.report_step(emit, describe_action(action), result.message, result.success, records[-1].get("verified"))
+                if (intent and intent.value and action.action_type == "open_app"
+                        and records[-1].get("verified") is not True):
+                    emit("outcome", "unverified" if result.success else "failed")
+                    return "I couldn't confirm Notepad. No text was sent."
+                if workflow and result.success and records[-1].get("verified") is False:
+                    emit("outcome", "unverified")
+                    return "Could not verify this step. No further routine steps were run."
                 if not result.success:
                     emit("outcome", "failed")
                 control.check()
                 emit("detail", result.message)
                 if not result.success:
                     break
+            if records and all(r["success"] and r.get("verified") is not False for r in records):
+                from .workflows import reusable_step
+                reusable = [reusable_step(action) for action in response.actions]
+                if intent and not intent.value:
+                    self.dialogue.remember(launched=True, work=intent if intent.work else None,
+                                           number=self.dialogue.number)
+                    if intent.today:
+                        emit("show_today", "")
+                if all(reusable) and len(reusable) <= 12:
+                    emit("reusable", json.dumps(reusable))
+            if (response.data or {}).get("personal_task") and records:
+                return records[-1]["message"]
             reply = await control.wait(outcome_reply(self.brain, text, records))
+            if intent and intent.reply:
+                reply = intent.reply + " " + reply
             following = (response.data or {}).get('following_mail')
-            if following and records and all(record['success'] for record in records):
+            if following and records and all(record['success'] and record.get("verified") is True for record in records):
                 mail_reply = await control.wait(self.brain.respond_to_mail(following))
                 reply += '\n' + mail_reply
                 mailbox = self.brain.gmail_mailbox
-                status = "draft saved" if mailbox.pending else "needs input" if mailbox.composing else "unconfirmed"
+                status = "draft saved" if mailbox and mailbox.pending else "needs input" if mailbox and mailbox.composing else "unconfirmed"
                 self.report_step(emit, "Prepare email", mail_reply, True, status=status,
-                                 recovery=response.data.get("following_mail_text") if status == "unconfirmed" else None)
+                                 recovery=response_data.get("following_mail_text") if status == "unconfirmed" else None)
                 emit("outcome", status)
         control.check()
         mailbox = getattr(self.brain, 'gmail_mailbox', None)
@@ -155,7 +301,14 @@ class DesktopEngine:
 
     async def run(self, text, control, approve, emit, settings):
         microphone_test = isinstance(text, str) and text.casefold() == "test my microphone"
+        truncated = False
         from_microphone = text is None or microphone_test
+        def retry():
+            if microphone_test:
+                emit("voice_retry", "test")
+            elif not getattr(control, "chat_only", False) and not getattr(control, "coding_workspace", ""):
+                emit("voice_retry", "command")
+
         if from_microphone:
             import app_access
             if not app_access.allowed("microphone"):
@@ -189,24 +342,48 @@ class DesktopEngine:
                         "in Preferences, then choose Test microphone.")
             control.check()
             if audio is None:
-                return "I didn't hear a command. Check your mic in Preferences, then tap Talk and wait for Listening."
+                retry()
+                return "I didn't hear a command. Check the selected microphone and wait for Listening."
             emit("state", "Transcribing")
+            self.listener.desktop_language = getattr(settings, "speech_language", "")
             # Keep this serial: a cancelled recognizer must finish before it is reused.
             text = await control.call(self.listener._transcribe_audio, audio)
             control.check()
             if not text:
-                return self.listener.transcription_error or "I couldn't make that out. Tap Talk and say it again."
+                retry()
+                return self.listener.transcription_error or "I heard audio but could not recognize the words."
+            truncated = getattr(audio, "capture_truncated", False) is True
             if microphone_test:
-                return f'Microphone test heard “{text}”.'
+                if truncated or self.listener.last_uncertain:
+                    retry()
+                note = " Recording reached the time limit." if truncated else (
+                    " Uncertain transcription." if self.listener.last_uncertain else "")
+                return f'Microphone test heard “{text}”.{note}'
+        if text is None:
+            return "No request received."
         # Bind the mode selected at microphone activation, including on uncertain drafts.
         if getattr(control, 'chat_only', False):
             text = 'Chat: ' + text
         elif from_microphone and getattr(control, 'coding_workspace', ''):
             text = f'Coding task in "{control.coding_workspace}": {text}'
         emit("transcript", text)
-        if from_microphone and self.listener.last_uncertain:
+        ambiguous = from_microphone and re.fullmatch(
+            r"(?:hey zeno[, ]+)?(?:please )?(?:open|launch) (?:the )?(?:calculate|calculation|calculater)[.!?]?",
+            text.strip(), re.I)
+        unclear_export = from_microphone and re.fullmatch(
+            r"(?:hey zeno[, ]+)?where(?: is|['’]s) (?:the )?x[- ]?sport(?: button)?[.!?]?",
+            text.strip(), re.I)
+        if from_microphone and (truncated or self.listener.last_uncertain or ambiguous or unclear_export):
+            retry()
             emit("draft", text)
-            return "I'm not confident I heard that correctly. Tap Talk to repeat it, or review the draft before sending."
+            if truncated:
+                return "Recording reached the time limit. Review the incomplete request before sending."
+            if ambiguous:
+                return "Did you mean Calculator? Edit the words or say Open Calculator again."
+            if unclear_export:
+                return "Did you mean Export? Try saying “Where do I click to export this?”"
+            return "I'm not confident I heard that correctly. Review the words before sending."
+        control.from_microphone = from_microphone
         reply = await self.command(text, control, approve, emit)
         control.check()
         emit("reply", reply)

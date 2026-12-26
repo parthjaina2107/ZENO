@@ -1,5 +1,21 @@
 # Proactive updates and a calmer voice
 
+The [0.5 day planner](setup.md#05-day-planner-accounts) runs on request,
+independently of proactive polling. Calendar checks expand recurring events,
+skip cancellations and leave events marked free available. All-day busy
+events reserve the local day. A missing or incomplete calendar suppresses
+proposed blocks. Gmail samples up to eight unread inbox messages from the
+past week excluding promotions. Questions or words like “review” in the
+subject suggest a follow-up. Verify the actual request in Gmail. Opening
+a message in the browser may mark it read. Existing draft and send approvals
+are unchanged.
+
+In the 0.4 source preview, [personal task reminders](setup.md#today-tasks-in-the-04-source-preview)
+use the desktop alert interval, quiet hours and focus controls. Task titles
+can appear on the desktop and in tray notifications. They stay outside the
+shared event inbox. A missed alert stays overdue until you reschedule,
+dismiss or complete it. The earlier installer ignores task reminders.
+
 ZENO can collect Windows notifications, watch Git project status, monitor system health,
 track selected processes, and announce reminders while it is running. Routine changes
 are grouped into brief updates every 15 minutes. Reminders and low-battery alerts can

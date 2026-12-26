@@ -16,7 +16,7 @@ from typing import Optional, Dict, Any
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Form, HTTPException, status, Request, Header
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from .remote_access import owner_approves
+from .remote_access import RemoteGrant, owner_approves
 from brain.planner import PlannedAction, ActionResult
 import app_access
 import psutil
@@ -24,10 +24,7 @@ import psutil
 from config import config
 from .auth import auth_manager
 from .pairing import device_registry
-from brain import ZenoBrain, ActionPlanner, NLUEngine
-from brain.planner import describe_action
-from brain.task_runner import TaskRunner
-from brain.interaction import action_record, outcome_reply
+from brain import ZenoBrain, ActionPlanner
 from executor.task_executor import TaskExecutor
 from executor.permissions import PermissionManager
 from executor.history import audit_files
@@ -39,7 +36,12 @@ logger = logging.getLogger("VoiceAgent.Server")
 app = FastAPI(title="ZENO Remote Control", version="2.0.0")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 
-remote_grant = None
+remote_grant: RemoteGrant | None = None
+
+
+def set_remote_grant(grant: RemoteGrant) -> None:
+    global remote_grant
+    remote_grant = grant
 
 
 def trusted_endpoint(connection):
@@ -136,10 +138,15 @@ TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "index.html"
 @app.get("/", response_class=HTMLResponse)
 async def serve_home():
     """Serve the mobile-friendly web control interface."""
-    if not TEMPLATE_PATH.exists():
-        raise HTTPException(status_code=404, detail="Template index.html not found.")
-    with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
-        return HTMLResponse(content=f.read())
+    return await _render_template(TEMPLATE_PATH, "Template index.html not found.")
+
+
+async def _render_template(path, missing):
+    try:
+        content = await asyncio.to_thread(path.read_text, encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=missing) from exc
+    return HTMLResponse(content=content)
 
 
 @app.post("/auth")
@@ -148,7 +155,7 @@ async def authenticate(request: Request, token: str = Form(...), pairing_code: s
     client_ip = get_client_ip(request)
     if auth_manager.verify_passphrase(token, client_id=client_ip):
         grant = remote_grant
-        if not grant.consume(pairing_code):
+        if grant is None or not grant.consume(pairing_code):
             raise HTTPException(403, "A fresh code from the PC terminal is required.")
         if not await asyncio.to_thread(owner_approves, f"Allow this browser ({client_ip}) {grant.scope} access for this session?"):
             raise HTTPException(403, "Pairing was declined or timed out. Restart server mode for a new code.")
@@ -159,7 +166,7 @@ async def authenticate(request: Request, token: str = Form(...), pairing_code: s
             device_id = device_id or f"legacy-{client_ip}"
             device = device_registry.pair(device_id, device_label, client_ip)
         except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         grant.last_activity = time.monotonic()
         jwt_token = auth_manager.create_session_token(client_id=client_ip, device_id=device_id, generation=device["generation"], grant_id=grant.id)
         return JSONResponse(content={"status": "authenticated", "jwt_token": jwt_token, "device": device})
@@ -188,7 +195,7 @@ async def health_check(authorization: Optional[str] = Header(None)):
             detail="Authentication required for health endpoint."
         )
 
-    if remote_grant.scope != "controller" or not app_access.allowed("system"):
+    if not remote_grant or remote_grant.scope != "controller" or not app_access.allowed("system"):
         return {"status": "healthy", "cpu_percent": None, "ram_percent": None, "battery": None}
     battery = psutil.sensors_battery()
     return {
@@ -199,7 +206,7 @@ async def health_check(authorization: Optional[str] = Header(None)):
     }
 
 
-def verified_session(token: str, client_ip: str = "") -> Optional[Dict[str, Any]]:
+def verified_session(token: object, client_ip: str = "") -> Optional[Dict[str, Any]]:
     if not isinstance(token, str):
         return None
     payload = auth_manager.verify_session_token(token)
@@ -219,7 +226,7 @@ async def paired_devices(authorization: Optional[str] = Header(None)):
     token = authorization.removeprefix("Bearer ").strip() if authorization else ""
     if not verified_session(token):
         raise HTTPException(status_code=401, detail="Authentication required.")
-    if remote_grant.scope != "controller":
+    if not remote_grant or remote_grant.scope != "controller":
         raise HTTPException(403, "Controller access required.")
     return {"devices": device_registry.list_safe()}
 
@@ -230,7 +237,7 @@ async def revoke_device(device_id: str, authorization: Optional[str] = Header(No
     payload = verified_session(token)
     if not payload:
         raise HTTPException(status_code=401, detail="Authentication required.")
-    if remote_grant.scope != "controller":
+    if not remote_grant or remote_grant.scope != "controller":
         raise HTTPException(403, "Controller access required.")
     if payload.get("device_id") == device_id:
         raise HTTPException(status_code=400, detail="Use another paired device to revoke this device.")
@@ -244,7 +251,7 @@ async def read_audit(limit: int = 100, authorization: Optional[str] = Header(Non
     token = authorization.removeprefix("Bearer ").strip() if authorization else ""
     if not verified_session(token):
         raise HTTPException(status_code=401, detail="Authentication required.")
-    if remote_grant.scope != "controller":
+    if not remote_grant or remote_grant.scope != "controller":
         raise HTTPException(403, "Controller access required.")
     limit = max(1, min(limit, 500))
     events, skipped, truncated = [], 0, False
@@ -286,9 +293,7 @@ async def read_audit(limit: int = 100, authorization: Optional[str] = Header(Non
 async def serve_audit_dashboard():
     """The data itself remains protected by /api/audit authentication."""
     path = TEMPLATE_PATH.parent / "audit.html"
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="Audit dashboard template not found.")
-    return HTMLResponse(path.read_text(encoding="utf-8"))
+    return await _render_template(path, "Audit dashboard template not found.")
 
 
 @app.websocket("/ws")
@@ -304,10 +309,12 @@ async def websocket_endpoint(websocket: WebSocket):
         auth_payload = verified_session(token, websocket.client.host if websocket.client else "")
     except (ValueError, TypeError, asyncio.TimeoutError, WebSocketDisconnect):
         auth_payload = None
-    if not auth_payload:
+        token = None
+    grant = remote_grant
+    if grant is None or not token or not auth_payload:
         await websocket.close(code=4001, reason="Unauthorized")
         return
-    await websocket.send_json({"type": "auth_ok", "scope": remote_grant.scope})
+    await websocket.send_json({"type": "auth_ok", "scope": grant.scope})
     logger.info(f"Remote client connected via WebSocket (user: {auth_payload.get('sub', 'unknown')}).")
 
     task_exec, planner, brain, perms, speaker = get_subsystems()
@@ -345,7 +352,7 @@ async def websocket_endpoint(websocket: WebSocket):
         """Keep receiving approvals and stop commands while planning/execution runs."""
         status = "responded"
         try:
-            if remote_grant.scope == "media":
+            if grant.scope == "media":
                 commands = {"play": "play", "pause": "pause", "next": "next", "previous": "previous",
                             "stop": "stop", "play music": "play", "pause music": "pause", "next track": "next",
                             "previous track": "previous", "stop music": "stop"}
@@ -356,7 +363,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     return
                 result = await asyncio.to_thread(execute_media, command)
                 if result.success:
-                    remote_grant.last_activity = time.monotonic()
+                    grant.last_activity = time.monotonic()
                 status = "completed" if result.success else "blocked"
                 await send_to_client({"type": "response", "message": result.message})
                 return
@@ -364,7 +371,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 status = "blocked"
                 await send_to_client({"type": "response", "message": "PC approval was declined or expired."})
                 return
-            remote_grant.last_activity = time.monotonic()
+            grant.last_activity = time.monotonic()
             brain_resp = await brain.think(user_text, agent_mode=True) if agent_mode else await brain.think(user_text)
             if not session_active():
                 return
@@ -418,7 +425,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 raw_data = await asyncio.wait_for(websocket.receive_text(), timeout=min(remaining, 2))
             except asyncio.TimeoutError:
                 raw_data = None
-            if not remote_grant.active() or time.time() >= auth_payload["exp"]:
+            if grant is not remote_grant or not grant.active() or time.time() >= auth_payload["exp"]:
                 await websocket.close(code=4001, reason="Session expired")
                 break
             if not device_registry.accepts_session(device_id, auth_payload.get("generation", "")):
@@ -435,9 +442,9 @@ async def websocket_endpoint(websocket: WebSocket):
                 continue
             msg_type = msg.get("type")
             text_value = msg.get("text", "")
-            if remote_grant.scope == "media" and msg_type not in {"command", "get_telemetry"}:
+            if grant.scope == "media" and msg_type not in {"command", "get_telemetry"}:
                 continue
-            if remote_grant.scope == "controller" and msg_type == "command" and isinstance(text_value, str):
+            if grant.scope == "controller" and msg_type == "command" and isinstance(text_value, str):
                 stop_text = brain.strip_wake_prefix(text_value).lower().strip(" .!?,")
                 if stop_text in ("stop", "cancel", "cancel everything", "abort", "halt", "kill", "emergency stop"):
                     msg_type = "abort"
@@ -445,7 +452,7 @@ async def websocket_endpoint(websocket: WebSocket):
 
             # Telemetry request
             if msg_type == "get_telemetry":
-                if remote_grant.scope != "controller" or not app_access.allowed("system"):
+                if grant.scope != "controller" or not app_access.allowed("system"):
                     await send_to_client({"type": "telemetry", "cpu": None, "ram": None, "battery": None})
                     continue
                 battery = psutil.sensors_battery()

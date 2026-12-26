@@ -196,11 +196,18 @@ def validate_plan(root, plan, originals):
     return result
 
 
-def apply_plan(root, plan, originals, directory):
+def review_signature(manifest):
+    return tuple((item['path'], item['before_sha256'], item['after_sha256']) for item in manifest)
+
+
+def apply_plan(root, plan, originals, directory, approved):
+    plan = plan.model_copy(deep=True)
     manifest = validate_plan(root, plan, originals)  # Recheck after approval, before any write.
+    if review_signature(manifest) != approved or len(plan.files) != len(manifest):
+        raise ValueError("The proposal changed after review. Review the new proposal before applying.")
     written = []
     try:
-        for change, entry in zip(plan.files, manifest):
+        for change, entry in zip(plan.files, manifest, strict=True):
             path = target_path(root, entry['path'])
             before = originals.get(entry['path'])
             if (path.read_bytes() if path.exists() else None) != before:
@@ -267,7 +274,10 @@ class ProcessTree:
             import win32job
             import win32api
             import win32con
-            self.job = win32job.CreateJobObject(None, '')
+            job = win32job.CreateJobObject(None, '')
+            if not job:
+                raise OSError("Windows could not create the coding job.")
+            self.job = job
             info = win32job.QueryInformationJobObject(self.job, win32job.JobObjectExtendedLimitInformation)
             info['BasicLimitInformation']['LimitFlags'] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
             win32job.SetInformationJobObject(self.job, win32job.JobObjectExtendedLimitInformation, info)
@@ -279,14 +289,24 @@ class ProcessTree:
                 self.job = None
                 raise
             finally:
-                handle.Close()
+                # Prefer the PyHANDLE method so the wrapper also releases ownership.
+                close = getattr(handle, "Close", None)
+                if close is not None:
+                    close()
+                else:
+                    win32api.CloseHandle(handle)
 
     def stop(self):
         if self.job is not None:
             import win32job
             win32job.TerminateJobObject(self.job, 1)
         elif self.process.poll() is None:
-            os.killpg(self.process.pid, signal.SIGKILL)
+            kill_group = getattr(os, "killpg", None)
+            kill_signal = getattr(signal, "SIGKILL", None)
+            if kill_group is None or kill_signal is None:
+                self.process.kill()
+            else:
+                kill_group(self.process.pid, kill_signal)
         self.process.wait(timeout=5)
 
     def close(self):
@@ -354,6 +374,8 @@ def propose(goal, staging, directory, control, on_progress=None):
         tree = None
         try:
             tree = ProcessTree(process)  # Assign before sending any task to the process.
+            if process.stdin is None:
+                raise RuntimeError("Coding input pipe unavailable.")
             process.stdin.write(prompt.encode('utf-8'))
             process.stdin.close()
             started, notified = time.monotonic(), 0
@@ -448,6 +470,7 @@ class CodingRunner:
                 self.needs_clarification = plan.status == 'clarify'
                 return plan.question or plan.summary
             manifest = await control.call(validate_plan, root, plan, originals)
+            approved = review_signature(manifest)
             report['files'] = manifest
             emit('detail', plan.summary)
             change_action = PlannedAction('coding_apply', {'workspace': str(root), 'files': manifest,
@@ -462,7 +485,7 @@ class CodingRunner:
             for feature in ("coding", "files"):
                 if not app_access.allowed(feature):
                     raise ValueError(app_access.denial(feature))
-            await control.call(apply_plan, root, plan, originals, run_dir)
+            await control.call(apply_plan, root, plan, originals, run_dir, approved)
             self.permissions.log_result(change_action, ActionResult(success=True,
                                         message=f'Saved and read-back verified {len(manifest)} files.'), source='desktop')
             report['status'] = 'saved'

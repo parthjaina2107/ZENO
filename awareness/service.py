@@ -107,8 +107,7 @@ class AwarenessService:
                        "Work and system": "monitor"}.get(source.name)
             if isinstance(source, WorkAndSystem):
                 with self.lock:
-                    for item in source.collect_reminders():
-                        self.store.add(item)
+                    source.collect_reminders()
             if feature and not app_access.allowed(feature):
                 self.status[source.name] = "Disabled in App access"
                 continue
@@ -145,6 +144,11 @@ class AwarenessService:
     def next_announcement(self, desktop=False):
         if self.store.get('paused', False) or in_quiet_hours(config.QUIET_HOURS):
             return None
+        if desktop and time.monotonic() - self.last_spoken >= 60:
+            title = self.store.claim_task_alert(time.time())
+            if title:
+                self.last_spoken = time.monotonic()
+                return f"Task reminder — {title}"
         events = self._events(pending=True, limit=1000 if desktop else 100)
         if desktop:
             events = [item for item in events if item['feature'] in {'research', 'monitor'}
@@ -294,10 +298,8 @@ class AwarenessService:
             return str(exc)
         if reminder:
             due, label = reminder
-            with self.lock:
-                reminders = self.store.get('reminders', [])
+            with self.lock, self.store.edit_reminders() as (_, reminders):
                 reminders.append({'id': uuid.uuid4().hex, 'due': due, 'text': label})
-                self.store.set('reminders', reminders)
             if label == "Alarm":
                 return (f'ZENO alarm set for {datetime.fromtimestamp(due):%d %b %H:%M} local time. '
                         'Keep ZENO running with alerts enabled and the PC awake. '

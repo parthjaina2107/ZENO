@@ -3,7 +3,7 @@ import math
 import time
 
 from PySide6.QtCore import Qt, QTimer, QRectF, Signal, QVariantAnimation, QEasingCurve, QPointF
-from PySide6.QtGui import QColor, QCursor, QPainter, QLinearGradient, QRadialGradient, QPen, QPainterPath, QConicalGradient
+from PySide6.QtGui import QColor, QCursor, QPainter, QRadialGradient, QPen
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget, QHBoxLayout, QPushButton, QLineEdit, QScrollArea, QGraphicsOpacityEffect, QSizePolicy
 from .light_engine import MicrophoneLights
 from .music_island import MusicIsland
@@ -21,19 +21,28 @@ class ActivityOverlay(QWidget):
     dashboard_requested = Signal()
     intro_finished = Signal()
     activity_requested = Signal()
+    today_requested = Signal()
     quit_requested = Signal()
     approval_decided = Signal(str, bool)
+    persistent_access = Signal(str)
 
     def __init__(self):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                          | Qt.WindowType.WindowStaysOnTopHint
                          | Qt.WindowType.WindowDoesNotAcceptFocus)
+        self.reusable = ""
+        self.shortcut_offer: str | None = None
+        self.show_today = False
+        self.show_activity = False
+        self.recent_events: list[dict] = []
+        self.cleanup_choices: list | None = None
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAccessibleName("ZENO desktop island")
         self.setWindowTitle("ZENO — Desktop island")
         self.busy = False
         self.next_reminder = None
+        self.today_count = 0
         self.request_id = ""
         self.typing = False
         self.expanded = False
@@ -97,8 +106,13 @@ class ActivityOverlay(QWidget):
         header.addWidget(self.title)
         header.addWidget(self.status, 1)
         self.reminder_button = QPushButton()
+        self.reminder_button.setFlat(True)
+        self.reminder_button.setStyleSheet(
+            "QPushButton { background: transparent; border: none; padding: 0 2px;"
+            "color: #c4c9db; font: 600 12px 'Segoe UI'; }"
+            "QPushButton:hover, QPushButton:focus { color: white; text-decoration: underline; }")
         self.reminder_button.setAccessibleName("Open reminder in Activity")
-        self.reminder_button.clicked.connect(self.activity_requested.emit)
+        self.reminder_button.clicked.connect(self.review_reminder)
         header.addWidget(self.reminder_button)
         self.reminder_button.hide()
         self.playback = None
@@ -156,6 +170,10 @@ class ActivityOverlay(QWidget):
         self.bars = ActivityBars(self)
         body.addWidget(self.bars)
         self.eyebrow = QLabel('ASK ZENO')
+        self.heard = ""
+        self.retry_mode = ""
+        self.voice_draft = False
+        self.eyebrow.setTextFormat(Qt.TextFormat.PlainText)
         self.eyebrow.setStyleSheet('color: #a1a1aa; font-size: 9px; letter-spacing: 1.8px; padding-top: 4px;')
         body.addWidget(self.eyebrow)
         self.caption = QLabel('Tap Talk, wait for Listening, then say what you need.')
@@ -166,6 +184,7 @@ class ActivityOverlay(QWidget):
         self.caption.setAlignment(Qt.AlignmentFlag.AlignTop)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        self.caption_scroll = scroll
         scroll.setWidget(self.caption)
         scroll.setMinimumHeight(62)
         body.addWidget(scroll, 1)
@@ -189,6 +208,10 @@ class ActivityOverlay(QWidget):
         self.allow.clicked.connect(lambda: self.decide(True))
         approval_layout.addWidget(self.deny)
         approval_layout.addWidget(self.allow)
+        self.always = GlassButton("Always allow")
+        self.always.clicked.connect(lambda: self.persistent_access.emit(self.request_id))
+        self.always.hide()
+        approval_layout.addWidget(self.always)
         body.addWidget(self.approval_row)
         self.approval_row.hide()
         actions = QHBoxLayout()
@@ -221,6 +244,8 @@ class ActivityOverlay(QWidget):
         self._layout_contents()
         self.position_at_top()
         app = QApplication.instance()
+        if not isinstance(app, QApplication):
+            raise RuntimeError("The island requires a QApplication.")
         app.primaryScreenChanged.connect(self.position_at_top)
         app.screenAdded.connect(self._watch_screen)
         for screen in app.screens():
@@ -271,7 +296,8 @@ class ActivityOverlay(QWidget):
 
     def showing_music(self):
         return bool(self.playback and not (self.assistant_selected or self.busy or self.request_id
-                    or self.microphone_active or self.typing or self.mail_code or self.service_error or self.next_reminder))
+                    or self.microphone_active or self.typing or self.mail_code or self.service_error or self.next_reminder
+                    or self.today_count))
 
     def open_assistant(self):
         self.assistant_selected = True
@@ -280,7 +306,9 @@ class ActivityOverlay(QWidget):
     def expand(self):
         self.finish_intro()
         self.dismiss.stop()
-        self.body.layout().activate()
+        layout = self.body.layout()
+        if layout is not None:
+            layout.activate()
         self.body.setMinimumHeight(self.body.minimumSizeHint().height())
         target_height = max(400, 94 + self.body.minimumHeight())
         target = (348, 151) if self.showing_music() else (480, target_height)
@@ -340,7 +368,8 @@ class ActivityOverlay(QWidget):
     def _layout_contents(self):
         if self.intro is not None:
             return
-        reminder = bool(self.next_reminder and not self.busy and not self.microphone_active)
+        reminder = bool((self.next_reminder or self.today_count) and not self.busy
+                        and not self.request_id and not self.microphone_active)
         self.reminder_button.setVisible(reminder)
         self.task_link.setVisible(self.busy and not self.microphone_active)
         music = self.showing_music()
@@ -383,19 +412,34 @@ class ActivityOverlay(QWidget):
 
     def _compact_width(self):
         screen = self.screen() or QApplication.primaryScreen()
-        width = 360 if self.microphone_active or self.busy or self.next_reminder else self.idle_size[0]
+        width = 360 if self.microphone_active or self.busy else self.idle_size[0]
+        if not self.busy and not self.microphone_active and (self.next_reminder or self.today_count):
+            width = max(width, 150 + self.reminder_button.sizeHint().width())
         if self.showing_music():
             width = self.music_size[0]
         return min(width, screen.availableGeometry().width() - 24)
 
-    def set_reminder(self, reminder):
+    def review_reminder(self):
+        if self.today_count or (self.next_reminder or {}).get("task"):
+            self.today_requested.emit()
+        else:
+            self.activity_requested.emit()
+
+    def set_reminder(self, reminder, count=None):
         import time
-        changed = bool(self.next_reminder) != bool(reminder)
+        previous = bool(self.next_reminder or self.today_count)
+        if count is not None:
+            self.today_count = count
+        changed = previous != bool(reminder or self.today_count)
         self.next_reminder = reminder
+        label = f"Today · {self.today_count}" if self.today_count else ""
         if reminder:
             seconds = max(0, int(reminder['due'] - time.time()))
-            self.reminder_button.setText(f"Reminder {seconds // 60}:{seconds % 60:02d}")
-            self.reminder_button.setToolTip(reminder['text'])
+            label = f"{seconds // 60}:{seconds % 60:02d}"
+        self.reminder_button.setText(label)
+        self.reminder_button.setAccessibleName("Open Today" if self.today_count or (reminder or {}).get("task")
+                                               else "Open reminder in Activity")
+        self.reminder_button.setToolTip(reminder['text'] if reminder else "Review tasks due today")
         if changed:
             self._layout_contents()
             if self.expanded:
@@ -451,14 +495,14 @@ class ActivityOverlay(QWidget):
         self.bars.orb_direction = direction
         if not self.reduced_motion:
             self._phase += 0.018
-        self.bars.pointer = self.bars.mapFrom(self, self._pointer.toPoint())
+        self.bars.pointer = QPointF(self.bars.mapFrom(self, self._pointer.toPoint()))
         self.bars.presence = self._glow if not self.reduced_motion else 0
         self.bars.spotlight_hue = self._spotlight_hue
         self.bars.reduced_motion = self.reduced_motion
         if self.expanded and not self.reduced_motion:
             self.bars.phase += .018
         for button in (self.start, self.quit_button, self.type_button, self.dashboard_button,
-                       self.settings_button, self.collapse_button, self.allow, self.deny):
+                       self.settings_button, self.collapse_button, self.allow, self.deny, self.always):
             button.reduced_motion = self.reduced_motion
             button.pointer = QPointF(button.mapFrom(self, self._pointer.toPoint()))
             button.presence = self._glow if not self.reduced_motion else 0
@@ -483,6 +527,8 @@ class ActivityOverlay(QWidget):
     def activate(self):
         if self.busy:
             self.stop_requested.emit()
+        elif self.retry_mode == "test":
+            self.text_requested.emit("test my microphone")
         else:
             self.start_requested.emit()
 
@@ -501,6 +547,8 @@ class ActivityOverlay(QWidget):
             self.stop_requested.emit()
         elif self.busy:
             return
+        from .guidance import foreground
+        self.original_window = foreground()
         self.typing = True
         self.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus, False)
         self.entry.show()
@@ -527,6 +575,15 @@ class ActivityOverlay(QWidget):
     def set_approval(self, request_id, prompt):
         self.request_id = request_id
         self._layout_contents()
+        access = bool(request_id and request_id.startswith("access-"))
+        self.caption_scroll.setMinimumHeight(122 if access else 62)
+        self.caption_scroll.verticalScrollBar().setValue(0)
+        self.always.setVisible(access)
+        self.always.setEnabled(access)
+        self.allow.setText("Allow once" if access else "Approve action")
+        self.deny.setText("Cancel" if access else "Deny")
+        for button in (self.allow, self.deny, self.always):
+            button.setAccessibleName(button.text())
         self.approval_row.setVisible(bool(request_id))
         if request_id:
             self.allow.setEnabled(True)
@@ -631,7 +688,17 @@ class ActivityOverlay(QWidget):
             self.bars.level = 0
             if value == 'Preparing':
                 self.service_error = False
+                self.retry_mode = ""
+                if self.voice_draft:
+                    self.entry.clear()
+                    self.voice_draft = False
+                self.type_button.setText("Type a request")
+                self.type_button.setAccessibleName("Type a request")
+                self.type_button.subtitle = "Use the keyboard instead"
                 self.voice_turn = False
+                self.heard = ""
+                self.eyebrow.setText("ASK ZENO")
+                self.eyebrow.setToolTip("")
             if value == 'Opening microphone':
                 self.voice_turn = True
             if value in {'Preparing', 'Stopping'}:
@@ -640,7 +707,7 @@ class ActivityOverlay(QWidget):
             self.send_draft.setEnabled(not self.busy)
             self.status.setText('AI unavailable' if value == 'Ready' and self.service_error else value)
             self.set_playback(self.playback)
-            self.start.setText("Stop" if self.busy else "Talk")
+            self.start.setText("Stop" if self.busy else "Retry" if self.retry_mode else "Talk")
             self.start.setAccessibleName(self.start.text())
             self.start.glyph = "square" if self.busy else "mic"
             self.start.setEnabled(value != "Stopping")
@@ -666,7 +733,8 @@ class ActivityOverlay(QWidget):
             if not self.microphone_active:
                 self.bars.level = 0
             self.bars.update()
-            self.eyebrow.setText('LIVE CAPTURE' if self.microphone_active else 'ASK ZENO')
+            if self.microphone_active or not self.heard:
+                self.eyebrow.setText('LIVE CAPTURE' if self.microphone_active else 'ASK ZENO')
             self.privacy.setText('● Mic on' if self.microphone_active else 'Mic off')
             self.privacy.setStyleSheet('color: #75e5b2; font-size: 10px;' if self.microphone_active else 'color: #a1a1aa; font-size: 10px;')
             self.lights.set_active(False)
@@ -687,6 +755,11 @@ class ActivityOverlay(QWidget):
             self.bars.level = max(0.0, min(1.0, float(value)))
             self.lights.level = self.bars.level
         elif kind in {"transcript", "reply", "detail"}:
+            if kind == "transcript" and self.voice_turn:
+                self.heard = " ".join(value.split())
+                self.eyebrow.setToolTip(self.heard)
+                self.eyebrow.setText(self.eyebrow.fontMetrics().elidedText(
+                    "Heard  ·  " + self.heard, Qt.TextElideMode.ElideRight, self.expanded_size[0] - 80))
             if not self.request_id:
                 self.caption.setText(value)
                 if kind == 'reply' and self.voice_turn and not self.microphone_active:
@@ -697,9 +770,15 @@ class ActivityOverlay(QWidget):
             self.send_draft.setVisible(bool(value))
             self.send_draft.setEnabled(not self.busy)
             self.expand()
+        elif kind == "voice_retry":
+            self.retry_mode = value
         elif kind == "draft":
+            self.voice_draft = True
             self.entry.setText(value)
-            self.caption.setText("Tap Talk to say that again, or review the draft under Type a request.")
+            self.type_button.setText("Edit")
+            self.type_button.setAccessibleName("Edit transcript")
+            self.type_button.subtitle = "Review what I heard"
+            self.caption.setText("Edit the transcript and press Enter to submit.")
 
     def enterEvent(self, event):
         if not self.microphone_active:

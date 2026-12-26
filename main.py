@@ -9,7 +9,6 @@ Supports:
 import argparse
 import asyncio
 import logging
-import signal
 import sys
 import threading
 from pathlib import Path
@@ -19,8 +18,9 @@ import uvicorn
 # Ensure UTF-8 output on Windows consoles
 if sys.platform == "win32":
     try:
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+        for stream in (sys.stdout, sys.stderr):
+            if callable(reconfigure := getattr(stream, "reconfigure", None)):
+                reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
 
@@ -28,7 +28,7 @@ from config import config
 from voice.speaker import VoiceSpeaker
 from voice.listener import VoiceListener
 from voice.conversation import ConversationSession, interrupt_intent
-from brain import ZenoBrain, ActionPlanner, NLUEngine
+from brain import ZenoBrain
 from brain.planner import describe_action
 from brain.task_runner import TaskRunner
 from brain.interaction import action_record, outcome_reply
@@ -73,6 +73,7 @@ logger = logging.getLogger("VoiceAgent.Main")
 
 class VoiceAgentApp:
     def __init__(self, mode: str = "local", port: int = config.SERVER_PORT):
+        self.text_mode = False
         self.mode = mode
         self.port = port
         self.running = False
@@ -114,7 +115,7 @@ class VoiceAgentApp:
         print(f"  • Microphone Ready   : {'YES' if self.listener.is_mic_available() else 'NO (Console Fallback)'}")
         from brain.api_utils import cloud_allowed
         print(f"  • AI mode            : {config.LLM_MODE} (provider availability not tested)")
-        print(f"  • Cognitive Memory   : Online (Short-term context + Long-term facts)")
+        print("  • Cognitive Memory   : Online (Short-term context + Long-term facts)")
         print(f"  • Multimodal Vision  : {'Cloud configured; not tested' if cloud_allowed() and config.GEMINI_API_KEY else 'Basic Screen Telemetry'}")
         print(f"  • Proactive Updates  : {'Enabled — say brief me' if self.awareness else 'Disabled'}")
         print(f"  • Voice              : {config.TTS_VOICE if config.TTS_BACKEND in ('edge', 'elevenlabs') else config.TTS_LOCAL_VOICE}")
@@ -146,7 +147,7 @@ class VoiceAgentApp:
         if tunnel_url:
             origins.add(tunnel_url)
         grant = RemoteGrant(self.remote_scope, origins)
-        server_module.remote_grant = grant
+        server_module.set_remote_grant(grant)
         print(f"Browser workspace: {local_url}")
         if tunnel_url:
             print(f"Phone workspace: {tunnel_url}")
@@ -210,8 +211,8 @@ class VoiceAgentApp:
                 brain_resp.message, self.approve_local_task, progress, control=control)
             print(report.summary())
             print(f"Task report: {report.report_path}")
-            if getattr(self, 'awareness', None):
-                self.awareness.record_task(report)
+            if awareness := getattr(self, 'awareness', None):
+                awareness.record_task(report)
             self.speaker.speak(await outcome_reply(self.brain, user_text, report.steps, report.status, report.message))
             return
 
@@ -232,7 +233,7 @@ class VoiceAgentApp:
         # Step 2: OS Automation Action Execution
         actions = brain_resp.actions
         records = []
-        for i, action in enumerate(actions):
+        for action in actions:
             if action.action_type in ("unhandled", "unknown"):
                 msg = action.confirmation_message or "I could not understand that command."
                 print(f"🤖 [{config.ASSISTANT_NAME}]: {msg}")
@@ -350,8 +351,8 @@ class VoiceAgentApp:
                     text = await loop.run_in_executor(None, input, "ZENO > ")
                 else:
                     await self.wait_for_reply()
-                    if getattr(self, 'awareness', None):
-                        update = self.awareness.next_announcement()
+                    if awareness := getattr(self, 'awareness', None):
+                        update = awareness.next_announcement()
                         if update:
                             print('[Briefing] ' + update)
                             self.speaker.speak(update)
@@ -445,7 +446,7 @@ class VoiceAgentApp:
             print("\n🚀 Server-only mode running. Access via web UI.")
             print("   Press Ctrl+C to stop.")
             try:
-                while self.running and self.server_thread.is_alive():
+                while self.running and self.server_thread and self.server_thread.is_alive():
                     import time
                     if self.awareness:
                         update = self.awareness.next_announcement()
@@ -487,9 +488,11 @@ def main():
     )
     parser.add_argument("--text", action="store_true", help="Use console text input instead of the microphone")
     parser.add_argument('--briefing', action='store_true', help='Check sources and print a briefing without starting the microphone')
-    parser.add_argument('--connect', choices=['gmail', 'outlook'], help='Connect an inbox account (read-only by default)')
+    accounts = parser.add_mutually_exclusive_group()
+    accounts.add_argument('--connect', choices=['gmail', 'outlook', 'calendar'], help='Connect an account (read-only by default)')
+    accounts.add_argument('--disconnect', choices=['calendar', 'gmail'], help='Remove a local Google connection')
     parser.add_argument('--gmail-compose', action='store_true', help='Request permission to draft and send with --connect gmail')
-    parser.add_argument('--credentials', help='Google Desktop OAuth client JSON file for --connect gmail')
+    parser.add_argument('--credentials', help='Google Desktop OAuth client JSON for Gmail or Calendar')
     parser.add_argument('--voice-preview', action='store_true', help='Play the configured voice without starting the assistant')
     parser.add_argument('--voice', help='Edge voice name or ElevenLabs voice ID for the configured backend')
     parser.add_argument('--doctor', action='store_true', help='Check setup without recording or reading mail')
@@ -525,6 +528,11 @@ def main():
             print('Speech setup failed (' + type(exc).__name__ + '). Install requirements-speech.txt and check your connection.')
             return 1
         print('Local speech model is ready. Start with --mode local --calibrate.')
+        return 0
+    if args.disconnect:
+        from awareness.accounts import token_path
+        token_path(args.disconnect).unlink(missing_ok=True)
+        print("Local connection removed. Manage Google access in your account settings.")
         return 0
     if args.connect:
         from awareness.accounts import connect_account

@@ -1,5 +1,15 @@
 # Answer quality and limits
 
+See the [0.4 preview trial](preview-04-verification.md) for a separate set
+of 120 typed requests and the limitations of its file cases.
+
+The 0.4 source preview adds local phrasing for politely declining an
+invitation without an explanation. It also preserves a shared “Both …”
+deadline in short notes with two actions when asked for two bullet points.
+Text-only reminder drafts and polite refusals without excuses also support
+short English patterns. “Write a reminder to a teammate to submit slides
+by noon” produces text only. Use “Remind me” for a scheduled alert.
+
 On 13 December 2026, all 21 remaining misses from the
 [120-request evaluation](live-evaluation.md) met the original requirements
 in development rechecks. These requests were known during development.

@@ -1,4 +1,7 @@
 """Local user's feature choices. Only the native dashboard can change them."""
+from contextlib import contextmanager
+from contextvars import ContextVar
+from user_paths import profile_update
 import json
 import os
 import tempfile
@@ -9,6 +12,8 @@ from config import config
 
 # id, group, label, operations controlled by the switch
 FEATURES = (
+    ("calendar", "Accounts", "Google Calendar", "Read today’s primary calendar events when planning your day."),
+    ("followups", "Accounts", "Gmail follow-ups", "Review unread message headers in Today. Requires Gmail inbox access."),
     ("weather", "Live updates", "Weather", "Send a city and its coordinates to Open-Meteo when you ask for weather."),
     ("sports", "Live updates", "Sports scores", "Request scoreboards from ESPN or ESPNcricinfo when you ask."),
     ("research", "AI services", "Scheduled research", "Search Crossref for topics you explicitly schedule."),
@@ -73,9 +78,21 @@ def choices():
         return {}
 
 
+_once = ContextVar("desktop_step", default=frozenset())
+
+
+@contextmanager
+def for_step(groups):
+    token = _once.set(groups)
+    try:
+        yield
+    finally:
+        _once.reset(token)
+
+
 def allowed(key):
     try:
-        return choices().get(key, False)
+        return choices().get(key, key in _once.get())
     except (OSError, ValueError):
         return False
 
@@ -87,8 +104,22 @@ def denial(key):
 def set_choice(key, enabled):
     if key not in LABELS or type(enabled) is not bool:
         raise ValueError("Unknown access setting.")
-    data = choices()
-    data[key] = enabled
+    with profile_update(config.DATA_DIR / "app-access.json"):
+        data = choices()
+        data[key] = enabled
+        _save(data)
+
+
+def enable_unset(groups):
+    with profile_update(config.DATA_DIR / "app-access.json"):
+        data = choices()
+        if any(key not in LABELS or data.get(key) is False for key in groups):
+            raise ValueError("Permission changed.")
+        data.update(dict.fromkeys(groups, True))
+        _save(data)
+
+
+def _save(data):
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=config.DATA_DIR, delete=False, mode="w", encoding="utf-8") as out:
         staged = Path(out.name)

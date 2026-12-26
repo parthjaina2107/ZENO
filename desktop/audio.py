@@ -104,4 +104,10 @@ def capture(control, device=None, wait_seconds=15, phrase_seconds=25, pause_seco
                 if now - last_voice >= pause_seconds or now - speech_started >= phrase_seconds:
                     break
         control.check()
-        return sr.AudioData(b"".join(frames), source.SAMPLE_RATE, source.SAMPLE_WIDTH)
+
+        class CapturedAudio(sr.AudioData):
+            capture_truncated: bool
+
+        audio = CapturedAudio(b"".join(frames), source.SAMPLE_RATE, source.SAMPLE_WIDTH)
+        audio.capture_truncated = now - speech_started >= phrase_seconds and now - last_voice < pause_seconds
+        return audio

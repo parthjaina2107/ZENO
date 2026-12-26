@@ -217,9 +217,11 @@ async def test_screen_request_interrupts_a_coding_clarification(desktop_engine, 
     engine.coding_intent.pending_goal = 'Fix the script in "C:/Project".'
     analyze = AsyncMock(return_value={"message": "Screen checked."})
     monkeypatch.setattr(engine.brain.vision, "analyze_screen", analyze)
-    assert await engine.command("read my screen", RunControl(), AsyncMock(), MagicMock()) == "Screen checked."
+    emit = MagicMock()
+    assert "Capture region" in await engine.command("read my screen", RunControl(), AsyncMock(), emit)
     assert engine.coding_intent.pending_goal == ""
-    analyze.assert_awaited_once()
+    emit.assert_called_once_with("assist_offer", "")
+    analyze.assert_not_awaited()
 
 @pytest.mark.asyncio
 async def test_folder_correction_and_cancel(desktop_engine):
@@ -263,3 +265,18 @@ async def test_uncertain_mail_step_offers_only_mail_for_recovery(desktop_engine,
     steps = [json.loads(c.args[1]) for c in events.call_args_list if c.args[0] == "step"]
     assert (desktop / "Reports").is_dir()
     assert steps[-1]["status"] == "unconfirmed" and steps[-1]["recovery"].startswith("draft an email")
+
+
+@pytest.mark.asyncio
+async def test_routine_stops_on_unknown_outcome(desktop_engine):
+    from desktop.workflows import save_routine
+    from brain.planner import ActionResult
+    engine, _ = desktop_engine
+    save_routine("Launch", ["open folder Desktop", "open notepad"])
+    execute = MagicMock(return_value=ActionResult(True, "unknown", output={"verified": False}))
+    engine.brain.planner.execute_action = execute
+    events = MagicMock()
+    reply = await engine.command("run routine launch", RunControl(), AsyncMock(return_value=True), events)
+    assert "Could not verify" in reply
+    execute.assert_called_once()
+    assert not any(c.args[0] == "reusable" for c in events.call_args_list)

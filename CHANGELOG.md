@@ -1,6 +1,279 @@
 # Changelog
 
-## Unreleased
+## 0.8.2 maintenance preview
+
+- Product comparisons require TLS 1.2 or newer. The bundled Python runtime
+  supports this requirement without additional setup.
+
+- Regular desktop launches now open the dashboard after the island intro even
+  after setup is complete. Voice launches go straight from the island to
+  listening. Restart the updated app to see both intros. No migration is needed.
+
+- Cleared the [static analysis findings](docs/082-fix-plan.md#maintenance-checks)
+  and added tests for unavailable desktop tools and delayed remote approvals.
+  These checks require no change to Windows setup.
+
+- Ignore stale media commands and unavailable selections when a desktop
+  session changes. Reviewed setup. Existing desktop controls still apply.
+
+- Report unavailable system tools and missing destinations before acting.
+  Reviewed setup. The desktop dependencies and permissions are unchanged.
+
+- Remote approval deadlines now include delivery time. Invalid inputs and
+  incomplete responses stop earlier. Setup and pairing settings are unchanged.
+  Reviewed the setup guide. No new packages or migration are required.
+
+## 0.8.2 preview refresh
+
+- Rebuilt the unsigned [Windows preview](docs/preview-082-verification.md) from `c58b068`.
+
+- Cancelled or disconnected remote reviews discard their pending approval.
+  No changes to pairing or setup are required.
+
+- Load remote control and audit pages without blocking the server event loop.
+  Missing pages return HTTP 404. Setup, endpoints and permissions are unchanged.
+
+- Invoice lookup stops on conflicting dates and incomplete verified reads.
+  Existing file permissions and reminder settings still apply.
+
+- Coding approvals now cover the complete ordered file list and contents.
+  Reviewed setup. The existing coding service and approval controls are unchanged.
+
+- Cancel a pending Gmail send with “Don't send it”. Interrupted reviews
+  invalidate the old confirmation. Folder and email requests wait for
+  verified folder creation before starting the email step.
+- Updated saved memories and App access to coordinate writes between
+  sessions. Fresh, exact memory lookups avoid unrelated matches. Failed preference
+  saves are reported. Reviewed [setup](docs/setup.md) and documented the
+  adjacent lock files. Close older versions first. No migration is required.
+- Stop playback cleanly on exit, discard stale guidance and check that
+  the selection still matches before showing a rewrite preview.
+- Handle compact calculations, unit conversions, ordinal dates, leap days
+  and duplicate app names. Keep the numeric result for follow-up requests.
+
+## 0.8.2 preview candidate
+
+- Added the [retest checklist](docs/preview-082-verification.md) and a
+  standalone offline practice page. Setup covers shortcut configuration.
+
+- Screen questions clear pending coding and folder prompts. An ambiguous
+  spoken “X-Sport” now asks for clarification before any screen lookup.
+
+- Updated the Windows installer and rollback target to restore 0.8.1.
+  The test installer checks legacy profiles and a Windows test control.
+  Assist keeps the translation field and action together at narrow widths.
+
+- Preview professional rewrites and explanations of selected text in
+  Assist. Replacement requires explicit approval and a matching selection.
+  Desktop screen questions now open Assist for a user-selected crop.
+  Uses existing local models and access settings.
+
+- Ask where a visible control is using the desktop voice shortcut.
+  A temporary click-through outline uses existing screen access and
+  Windows UI Automation. No new dependencies or data migration.
+
+## 0.8.1 preview candidate
+
+- Added [retest instructions and fictional samples](docs/preview-081-verification.md).
+  Reviewed setup. The examples use existing controls and permissions.
+
+- Updated Windows setup and installer checks. Restore previous preview
+  returns to 0.8.0 and keeps the existing local data.
+
+- Added local reply previews without an account and invalidated pending
+  send reviews on a new local reply or desktop lock. No new OAuth scopes.
+
+- Prepare weekly reports from chosen notes or copy selected task and
+  calendar titles from Today. Check note contents again before saving.
+  Uses existing file access, plan connections and report receipts.
+
+- Follow up an invoice search by asking when the newest match is due.
+  Choose tied results by spoken number. Reviewed setup and added an example.
+
+- Desktop commands can search a named folder, cite an invoice due date
+  and set a local reminder on request. Uses existing file permissions
+  and awareness storage. No migration or additional provider is required.
+
+- Added a [proposed plan for natural requests](docs/assistant-implementation-plan.md)
+  and [acceptance cases](docs/assistant-acceptance.md). Reviewed the setup
+  guide. This planning change leaves installation, controls, permissions,
+  storage and upgrade behavior unchanged.
+
+## 0.8.0 preview candidate
+
+- Added the [Windows retest checklist](docs/preview-080-verification.md).
+  Reviewed setup. The checklist uses the existing preview upgrade steps.
+
+- Expanded the island access prompt to show persistent permission groups.
+  Reviewed setup. The choices and their scope are unchanged.
+
+- Updated Windows setup. Restore previous preview returns to 0.7.2.
+  The older preview ignores the work preference but retains its data.
+
+- Clarify a missing number or conditional launch target, then check a
+  supported file before launching. Setup lists the permitted locations.
+
+- Moved shortcuts under Home → Saved actions and added an optional work
+  preference in the existing workflow database. Previous versions ignore
+  this setting. Existing routines and variables remain compatible.
+
+- Request access inside the native island for named app launches and linked
+  Notepad input. One-time access leaves saved permissions unchanged.
+  Explicit denials remain in effect. Setup covers the choices and retry.
+
+- Added desktop follow-ups for app launches, numerical answers and
+  verified Notepad input. Combined questions retain their calculation
+  when a launch fails. Conditional app launches no longer run a prefix.
+  Setup includes examples. Existing settings remain compatible.
+
+## 0.7.2 preview candidate
+
+- Added [verification results and a Windows retest](docs/preview-072-verification.md).
+  Reviewed setup. Recording these checks adds no installation steps.
+- Updated the Windows installer and pinned Restore previous preview to 0.7.1.
+
+- Added Edit and Retry for uncertain desktop voice commands and a
+  review step when recording reaches the time limit. Retrying a microphone
+  test stays in test mode. No speech model download is required to upgrade.
+- Verify app launches against the foreground window, including Calculator.
+  Bind planned Notepad typing to the observed editor and tab. Desktop
+  installs include pywinauto and the installer updates av to 18.1.1.
+  Existing settings and data require no migration.
+
+## 0.7.1 preview candidate
+
+- Recorded [verification and remaining manual checks](docs/preview-071-verification.md).
+  Reviewed setup. The report changes no installation steps.
+
+- Updated Windows setup. Restore previous preview returns to 0.7.0.
+
+- Added Home actions and Shortcuts for routine proposals, saved launches
+  and weekly reports. Updated text alignment and navigation across all
+  seven desktop views. The island shows what it heard. Blocked launches
+  can offer a permission group directly on Home. Setup covers these moves.
+
+- Removed application and send-command hints from local speech decoding.
+  Added a desktop recognition language choice, stricter review of uncertain
+  speech, compact reminder times and direct handling of more spoken numbers,
+  units and application names. Existing profiles keep their language default.
+
+## 0.7.0 preview candidate
+
+- Recorded [verification and remaining manual checks](docs/preview-07-verification.md).
+  Reviewed setup. The test report changes no installation steps.
+
+- Updated Windows setup to 0.7.0. Quit ZENO and its shortcut helper
+  before upgrading. Restore previous preview targets 0.6.0. It retains
+  saved commands but cannot expand routine inputs.
+
+- Added optional read-only product comparisons with source links and
+  change detection before report creation. Setup documents the Web
+  browser permission and supported page metadata.
+
+- Added a weekly report with explicit preview, verified creation, a
+  stop control and safe retries. The workflow database now stores report
+  fingerprints. Setup covers retry behavior and the new table.
+
+- Added [reviewed routines](docs/setup.md#07-reviewed-routines) with
+  reusable launch steps, opt-in recording, path inputs and dry runs.
+  Existing launch routines remain usable. No migration or new dependency.
+
+## 0.6.0 preview candidate
+
+- Recorded [Assist verification](docs/preview-06-verification.md) and
+  outstanding manual checks. Reviewed setup. No new steps are required
+  for the rebuilt preview.
+
+- Fixed **Use excerpt** submitting a second search and blocking an
+  immediate rewrite. Reviewed setup. No installation steps changed.
+
+- Updated Windows preview setup to 0.6.0. Quit ZENO and its shortcut
+  helper before installing. Restore previous preview targets 0.5.0,
+  which uses the same profile and has no Assist panel.
+
+- Added optional region capture and a separate local transcription step.
+  Setup describes the vision model, limits and cancellation.
+
+- Added local Explain, Rewrite and Translate for pasted text, excerpts
+  and Windows selections. Direct edits require a preview and matching
+  selection. Setup covers Ollama, permissions and copy fallback.
+
+- Added desktop Assist folder search with date filters, paths, matching
+  excerpts and PDF page numbers. See [setup](docs/setup.md#06-desktop-assist)
+  for optional PDF support and limits. No data migration.
+
+## 0.5.0 preview candidate
+
+- [Windows validation](docs/preview-05-verification.md#windows-installer)
+  passed for the unsigned 0.5.0 installer including rollback to 0.4.0.
+  No additional setup changes were required.
+
+- Recorded [local verification and manual checks](docs/preview-05-verification.md).
+  Reviewed setup. The test report changes no installation steps.
+
+- Updated Windows setup and rollback. Quit ZENO and its shortcut helper
+  first. Restore previous preview installs 0.4.0, which can read saved tasks
+  but has no day planner. No manual database migration is needed.
+
+- Briefings include the next event time when available. Suggested plans
+  expire at midnight even when under five minutes old. No setup change.
+
+- Added the Today schedule, optional Gmail follow-up tasks and evening
+  carry-over. [Setup](docs/setup.md#05-day-planner-accounts) explains
+  retained tasks and how to replace reminders after moving a task.
+
+- Added on-demand desktop day plans, morning briefings and evening reviews.
+  [Planner setup](docs/setup.md#05-day-planner-accounts) explains optional sources.
+
+- Added [separate Calendar consent and optional Gmail follow-ups](docs/setup.md#05-day-planner-accounts)
+  and local Google disconnection. Existing credentials and switches are preserved.
+
+## 0.4.0 preview candidate
+
+- Verified the unsigned installer built from `f721693` on a fresh Windows
+  runner, including rollback and task retention. The test report adds no
+  configuration or migration steps.
+
+- Recorded [preview checks](docs/preview-04-verification.md) and open manual
+  trials. The verification report requires no setup change.
+
+- Improved text-only reminder drafts, polite refusals and bullet list
+  formatting. Reviewed setup. These changes use existing language helpers.
+
+- Updated Windows setup to 0.4.0. Quit the desktop and shortcut helper
+  before upgrading. Restore previous preview reinstalls 0.3.1 after verifying
+  its SHA-256. Tasks are retained but unavailable there. Reinstall 0.4 to
+  resume them. No new account, dependency or manual migration is needed.
+
+- Kept the island's View task shortcut linked to Activity when Today has
+  due items. Opening the count shows Today. No setup changes are needed.
+
+- Added spoken task numbers, more ways to ask for today's work and short
+  [writing helpers](docs/answer-quality.md). Existing model settings apply.
+
+- Added a saved-memory editor under desktop Preferences. Forget requests now
+  require an exact key. The memory file format and setup are unchanged.
+
+- Added [Resume](docs/setup.md#today-tasks-in-the-04-source-preview) for
+  pinned text and Markdown notes. Uses existing file and Notepad permissions.
+
+- Added the native [Today dashboard](docs/setup.md#today-tasks-in-the-04-source-preview)
+  and an island count for due tasks. No additional permissions are needed.
+
+- Added overdue review, snooze and desktop-only task reminders. Ordinary
+  reminder updates now use transactions and preserve the previous format.
+  [Existing desktop alert settings](docs/awareness.md) still apply.
+
+- Added desktop voice and text commands to save, list, rename, complete and
+  reopen tasks. [Examples](docs/setup.md#today-tasks-in-the-04-source-preview)
+  use the existing speech settings.
+
+- Added local, versioned [task storage](docs/setup.md#today-tasks-in-the-04-source-preview)
+  alongside existing reminders. No manual migration or new dependency is needed.
+
+- Added an [implementation plan](docs/implementation-plan.md) for everyday
+  assistance. Reviewed the setup guide. This proposal changes no runtime
+  behavior, dependencies, permissions or stored data, so setup stays the same.
 
 ## 0.3.1-preview
 

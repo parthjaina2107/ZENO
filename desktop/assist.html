@@ -1,0 +1,36 @@
+<section class="view" id="assist" hidden>
+  <div class="page-heading"><div><h1>Assist</h1><p>Work with local files and text.</p></div>
+    <button id="assistClear">Clear session</button></div>
+  <p id="assistStatus" role="status"></p>
+  <div class="glass task-panel">
+    <div class="assistActions"><h2>Work with text</h2>
+      <button id="readSelection">Read selection in 4s</button>
+      <button id="pickRegion">Capture region</button></div>
+    <img hidden id="regionImage" alt="Selected region for local text recognition" style="max-width:100%;max-height:260px">
+    <button hidden id="transcribeRegion">Read region with local Ollama</button>
+    <textarea id="passage" rows="4" aria-label="Passage" maxlength="4000" placeholder="Paste text here or read a selection from another app"></textarea>
+    <div class="assistActions">
+      <button id="explain">Explain</button><button id="rewrite">Rewrite</button>
+      <button id="professional">Make professional</button>
+    </div>
+    <div class="assistActions">
+      <input id="targetLanguage" maxlength="50" aria-label="Translate into" placeholder="Target language">
+      <button id="translate">Translate</button>
+    </div>
+    <label for="assistPreview">Local Ollama preview · Select the result and press Ctrl+C to copy</label>
+    <textarea readonly id="assistPreview" rows="4"></textarea>
+    <button hidden id="applyPreview">Replace original selection in 4s</button>
+  </div>
+  <form class="glass task-panel" id="findPassage">
+    <h2>Find a file</h2>
+    <div><button type="button" id="assistFolder">Choose folder</button>
+      <span id="folderName">No folder selected</span></div>
+    <input id="phrase" aria-label="Name or phrase" maxlength="160" placeholder="File name or phrase in TXT, Markdown, CSV or PDF">
+    <div class="assistActions">
+      <label>Modified from <input type="date" id="modifiedFrom"></label>
+      <label>Through <input type="date" id="modifiedTo"></label>
+      <button class="primary">Search</button>
+    </div>
+    <div id="fileHits"></div>
+  </form>
+</section>

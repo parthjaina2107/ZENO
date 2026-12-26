@@ -31,9 +31,23 @@ from executor.task_executor import TaskExecutor
     ("5 miles to kilograms", "different kinds"),
     ("what date will it be in two weeks?", "March 01, 2024"),
     ("How many days until March 15?", "28 days"),
+    ("How many days until February 17th?", "1 day until"),
+    ("How many days since February 16?", "0 days since"),
+    ("How many days until February 29, 2025?", "valid date"),
+    ("18%of750", "135."),
+    ("20 %off100", "80."),
+    ("convert 5k.m. to miles", "3.10685596 miles"),
+    ("split 123 into 3 parts", "41 each."),
+    ("2 x3", "6."),
 ])
 def test_answers(question, fragment):
     assert fragment in answer(question, date(2024, 2, 16))
+
+
+def test_leap_day_in_both_directions():
+    assert answer("how many days until February 29", date(2026, 1, 1)).endswith("February 29, 2028.")
+    assert answer("how many days since February 29", date(2026, 1, 1)).endswith("February 29, 2024.")
+    assert answer("how many days until February 29", date(2099, 1, 1)).endswith("February 29, 2104.")
 
 
 @pytest.mark.parametrize("question", [
@@ -96,6 +110,18 @@ def desk(tmp_path, monkeypatch):
 
 async def send(desk, request):
     return await desk.command(request, RunControl(), AsyncMock(return_value=True), Mock())
+
+
+@pytest.mark.asyncio
+async def test_home_shortcut_requires_review(desk):
+    events = []
+    reply = await desk.command("Every morning open Notepad and Gmail", RunControl(), AsyncMock(),
+                               lambda kind, text: events.append((kind, text)))
+    assert "Save for later" in reply and not events
+    await desk.command("Save for later", RunControl(), AsyncMock(),
+                       lambda kind, text: events.append((kind, text)))
+    assert events[0][0] == "shortcut_offer"
+    assert json.loads(events[0][1])["steps"][0] == "open notepad"
 
 
 @pytest.mark.asyncio

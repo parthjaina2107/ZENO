@@ -1,0 +1,126 @@
+/* Final native layout, shared by every dashboard view. */
+.desktop-island { color-scheme:dark; --muted:#d1cdda; --faint:#bcb7ca; }
+.desktop-island .workspace-scroll { background:#06061155; }
+.desktop-island .shell { max-width:1520px; gap:22px; }
+.desktop-island .content, .desktop-island .view, .desktop-island .view :is(.glass,.setting > div,.main-column,.side-column) {
+  min-width:0; overflow-wrap:anywhere;
+}
+.desktop-island .shell [hidden] { display:none !important; }
+.desktop-island .shell :is(header,.page-heading,.section-head,.setting) { align-items:center; }
+.desktop-island .shell header { min-height:60px; height:auto; padding:9px 18px; }
+.desktop-island .header-actions { gap:12px; align-items:center; }
+.desktop-island .shell .page-heading { display:flex; justify-content:space-between; padding:24px 0 20px; gap:14px; }
+.desktop-island .page-heading .eyebrow, .desktop-island .rail .privacy { display:none; }
+.desktop-island .shell .page-heading h1 { margin:0; line-height:1.2; letter-spacing:-.8px; font-size:28px; }
+.desktop-island .shell .page-heading p { margin:6px 0 0; line-height:1.5; font-size:14px; color:#e1deed; }
+.desktop-island .shell :is(button, select, input, textarea) { font-family:inherit; letter-spacing:normal; }
+.desktop-island .shell button { line-height:1.35; text-align:center; }
+.desktop-island .shell button svg { flex-shrink:0; }
+.desktop-island .rail { padding:18px 12px 12px; overflow:auto; scrollbar-width:thin; }
+.desktop-island .rail .brand { margin:0 11px 22px; }
+.desktop-island .rail-label { margin:0 10px 14px; font-size:10px; letter-spacing:1px; line-height:1.5; }
+.desktop-island .rail .nav { display:flex; align-items:center; min-height:42px; border-radius:12px; }
+.desktop-island .rail-bottom { padding-top:16px; }
+.desktop-island .rail .profile { text-align:left; }
+.desktop-island .nav[data-view="preferences"] { margin-top:14px; }
+.desktop-island .shell :is(.task-panel,.device,.conversation,.composer,.media,.hero-copy) { padding:20px; }
+.desktop-island .shell .hero-copy { max-width:calc(100% - 130px); }
+.desktop-island .hero .voice-ribbon { margin:14px 0 0; }
+.desktop-island .shell .hero h2 { line-height:1.22; margin:12px 0 6px; }
+.desktop-island .shell .hero p { font-size:14px; line-height:1.5; margin:0 0 14px; }
+.desktop-island .shell :is(.section-head h2,.setting h3,.task-panel h3) { line-height:1.4; margin:0; }
+.desktop-island .shell .section-head h2 { font-size:16px; }
+.desktop-island .shell :is(.task-panel,.device,.media,.conversation,.setting,.activity-item) p { font-size:14px; line-height:1.5; }
+.desktop-island .shell :is(.task-panel,.device,.conversation) .section-head { gap:12px; }
+.desktop-island .shell .composer-top { gap:10px; align-items:center; }
+.desktop-island .shell :is(.input-hint,#composerStatus,.subtle,.task-note,.connection,.breadcrumb) { font-size:12px; line-height:1.5; }
+.desktop-island .shell .homeShortcuts { display:grid; gap:10px; }
+.desktop-island .shell .homeShortcuts :empty, .desktop-island .view :is(p,ol,.routineActions,#routineInputs,#planResults,#fileHits):empty { display:none; }
+.desktop-island .shell :is(.workflow-settings,.homeShortcuts,#activity,#today,#assist,#shortcutShelf) button {
+  padding:9px 14px; min-height:38px; font-size:13px; font-weight:550; border-radius:11px; line-height:1.35;
+}
+.desktop-island .shell .settings { width:100%; max-width:none; padding:0 22px; }
+.desktop-island .shell .setting { padding:18px 0; gap:16px; }
+.desktop-island .shell .setting p { margin:4px 0 0; font-size:13px; color:#c8c6d2; }
+.desktop-island .shell .setting h3 { font-size:15px; }
+.desktop-island .shell .setting :is(button,select) { flex-shrink:0; }
+.desktop-island .shell #preferences .setting:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,32%); }
+.desktop-island .shell #preferences .setting > :nth-child(2) { justify-self:end; }
+.desktop-island .shell #preferences .setting:has(#assistantProfile) > div { grid-row:span 2; }
+.desktop-island #applyAssistantProfile { justify-self:end; }
+.desktop-island #preferences :is(select,#desktopShortcut) {
+  width:100%; max-width:none; min-width:0; text-overflow:ellipsis; color:inherit;
+  padding:10px 12px; font-size:14px; line-height:1.4; border:1px solid #ffffff30; background:#202027; border-radius:10px;
+}
+.desktop-island .shell .setting > div:only-child { grid-column:1/-1; }
+.desktop-island .shell :is(#preferences,#shortcuts) .workflow-settings {
+  display:grid; gap:15px; padding:22px; margin:0 0 16px; grid-template-columns:minmax(0,1fr);
+}
+.desktop-island .shell :is(.workflow-settings,#assist,#accessGroups) h2 { font-size:19px; line-height:1.35; margin:0; }
+.desktop-island .workflow-settings :is(label,p,summary) { font-size:14px; line-height:1.5; }
+.desktop-island .workflow-settings :is(summary,button) { cursor:pointer; }
+.desktop-island .workflow-settings details[open] > * + *, .desktop-island #memoryEditor > * + * { margin-top:12px; }
+.desktop-island .workflow-settings :is(input,textarea,select) { padding:10px 12px; border-radius:10px; }
+.desktop-island .workflow-settings textarea { resize:vertical; }
+.desktop-island #shortcutShelf:not(:empty) { margin-bottom:16px; }
+.desktop-island #launchList { padding:0; margin:0; counter-reset:step; }
+.desktop-island #launchList li { counter-increment:step; display:grid; align-items:center; grid-template-columns:24px 1fr auto; gap:10px; padding:7px 0; border-bottom:1px solid #ffffff1c; }
+.desktop-island #launchList li::before { content:counter(step); color:#cac2ee; }
+.desktop-island #routineInputs { display:grid; gap:10px; }
+.desktop-island #quickPermission:not(:empty) { background:#17151df5; padding:16px; border-radius:16px; }
+.desktop-island #quickPermission p { margin:0 0 6px; width:100%; }
+.desktop-island #accessGroups { grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr)); }
+.desktop-island #accessGroups .settings { padding:20px 20px 6px; }
+.desktop-island #accessGroups .setting { display:grid; grid-template-columns:1fr 38px; align-items:start; padding:15px 0; }
+.desktop-island #accessGroups input { margin:0; }
+.desktop-island #assist .task-panel, .desktop-island #today .task-panel { margin:0 0 16px; padding:20px; }
+.desktop-island #assist .assistActions { gap:10px; }
+.desktop-island #assist .assistActions h2 { margin-right:auto; }
+.desktop-island #assist #targetLanguage { flex:1; min-width:110px; }
+.desktop-island #assist :is(label, input, textarea, #folderName) { font-size:14px; line-height:1.45; }
+.desktop-island #assist #folderName { margin-left:10px; }
+.desktop-island #assist #findPassage .assistActions { align-items:end; }
+.desktop-island #assist .assistActions label { display:grid; gap:5px; }
+.desktop-island #assistStatus:not(:empty), .desktop-island #todayMessage:not(:empty) { margin:0 0 12px; }
+.desktop-island #today .task-controls { gap:8px; }
+.desktop-island #today #dayPlanner > p { margin:0; }
+.desktop-island #activity .activity-item { padding:16px 0; }
+.desktop-island #activity summary span { font-size:12px; display:block; margin:4px 0 0 17px; }
+.desktop-island #activity .activity-tools { flex-wrap:wrap; gap:10px; }
+.desktop-island #activity .search-box { background:#13131be8; padding:12px; }
+.desktop-island #activity .search-box input { width:min(320px,50vw); }
+@media(min-width:981px){
+  .desktop-island .shell .rail { width:192px; }
+  .desktop-island .shell .nav { gap:12px; padding:12px; font-size:14px; text-align:left; }
+}
+@media(max-width:980px) and (min-width:741px){
+  .desktop-island .rail .brand { font-size:18px; letter-spacing:-1px; margin:0 auto 18px; }
+  .desktop-island .rail .nav { padding:10px 0; }
+}
+@media(max-width:1040px){
+  .desktop-island .shell .dashboard-grid { grid-template-columns:1fr; }
+  .desktop-island .shell .side-column { display:grid; grid-template-columns:1fr 1fr; align-items:start; }
+}
+@media(max-width:740px){
+  .desktop-island .shell { padding:12px 14px 98px; }
+  .desktop-island .shell .rail { position:fixed; top:auto; bottom:10px; left:12px; right:12px; height:64px; padding:5px; }
+  .desktop-island .rail nav { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; }
+  .desktop-island .rail .nav { padding:4px 1px; margin:0; font-size:11px; gap:5px; justify-content:center; }
+  .desktop-island .shell .side-column { grid-template-columns:1fr; }
+  .desktop-island .shell #preferences .setting:not([hidden]) { grid-template-columns:minmax(0,1fr) minmax(150px,40%); }
+  .desktop-island .shell .page-heading { flex-direction:row; }
+  .desktop-island .header-actions { gap:6px; }
+  .desktop-island .shell .page-heading button { flex-shrink:0; }
+  .desktop-island .workspace-scroll { scroll-padding-bottom:90px; }
+}
+@media(max-width:560px){
+  .desktop-island .rail .nav { font-size:0; gap:0; }
+  .desktop-island .shell #preferences .setting:not([hidden]) { grid-template-columns:minmax(0,1fr); }
+  .desktop-island .shell .hero-copy { max-width:100%; }
+  .desktop-island .voice-orbit { display:none; }
+  .desktop-island .shell header { flex-wrap:wrap; gap:10px; }
+}
+@media(min-width:741px) and (max-height:680px){
+  .desktop-island .rail .rail-label,.desktop-island .rail .rail-bottom { display:none; }
+  .desktop-island .rail .nav { min-height:36px; padding-block:8px; }
+}

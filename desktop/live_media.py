@@ -42,7 +42,7 @@ async def read_playback(cache, pending):
     if playback.playback_status not in (Status.PLAYING, Status.PAUSED):
         return None
     properties = await session.try_get_media_properties_async()
-    if not properties.title:
+    if properties is None or not properties.title:
         return None
     key = (session.source_app_user_model_id, properties.title, properties.artist)
     methods = {'previous': session.try_skip_previous_async, 'next': session.try_skip_next_async,
