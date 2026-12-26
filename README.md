@@ -87,7 +87,7 @@ See [test details, speech replay and open-ended misses](docs/everyday-evaluation
 On each regular launch, the island glows briefly, then the dashboard opens
 and the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
 
-[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/ea549db43b343a1cf8020528105c3a8772c33bb2/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/bfc390c53f5ef2002452e0e46a90819ff5bfb3f9/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
 
 ![ZENO’s island expanding to show a sample Desktop file move and its approval controls](docs/desktop-organizer-demo.gif)
 
@@ -95,7 +95,7 @@ and the ZENO logo settles into the sidebar. [Opening animations and reduced moti
 
 ## Install ZENO Desktop for Windows
 
-**[Download ZENO Setup for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/ea549db43b343a1cf8020528105c3a8772c33bb2/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
+**[Download ZENO Setup for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/bfc390c53f5ef2002452e0e46a90819ff5bfb3f9/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
 
 Run the unsigned preview installer on Windows 10 or 11 with an internet
 connection. It installs Python and the desktop dependencies for your Windows

@@ -1,11 +1,11 @@
 # ZENO 0.8.2 Windows preview
 
 Quit ZENO from the tray before upgrading. The unsigned
-[Windows x64 installer](https://raw.githubusercontent.com/parthjaina2107/ZENO/ea549db43b343a1cf8020528105c3a8772c33bb2/installers/ZENO-Setup-x64.exe)
-was built from `fb99697` and committed in `ea549db`. The GitHub download
+[Windows x64 installer](https://raw.githubusercontent.com/parthjaina2107/ZENO/bfc390c53f5ef2002452e0e46a90819ff5bfb3f9/installers/ZENO-Setup-x64.exe)
+was built from `8c3cfd4` and committed in `bfc390c`. The GitHub download
 matched the local file.
 
-SHA-256 `c275a152c76ba89345f8adb576d13e25007c00c539c773a20c129bb546788a35`
+SHA-256 `722f49f278355e79bebb83e133a0fb220673f5883e0ba4436b6436368a375d07`
 
 ## Startup retest
 
