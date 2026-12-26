@@ -1,11 +1,19 @@
 # ZENO 0.8.2 Windows preview
 
 Quit ZENO from the tray before upgrading. The unsigned
-[Windows x64 installer](https://raw.githubusercontent.com/parthjaina2107/ZENO/0846469f89cbfa95d417abe25e26ee6ed0b42b78/installers/ZENO-Setup-x64.exe)
-was built from `85a1ebd` and committed in `0846469`. The GitHub download
+[Windows x64 installer](https://raw.githubusercontent.com/parthjaina2107/ZENO/ea549db43b343a1cf8020528105c3a8772c33bb2/installers/ZENO-Setup-x64.exe)
+was built from `fb99697` and committed in `ea549db`. The GitHub download
 matched the local file.
 
-SHA-256 `59a26e6a58e59fdb78200b973648270a3386278448b0f702317e9b5e572420d8`
+SHA-256 `c275a152c76ba89345f8adb576d13e25007c00c539c773a20c129bb546788a35`
+
+## Startup retest
+
+With setup complete, quit the app and launch ZENO Desktop normally. The
+island should animate first, then the dashboard should open automatically
+and reveal the workspace. With Windows animation effects disabled, the
+dashboard should open directly. The 64 local desktop, dashboard, startup
+and shortcut tests passed for this change.
 
 ## Retest the fixes
 
