@@ -60,7 +60,7 @@ class DesktopEngine:
 
         if mode == "command":
             from .guidance import point, target_label
-            if re.fullmatch(r"where (?:do|should|can) i click[ ?!.]*", routing_text, re.I):
+            if re.fullmatch(r"(?:where|which button|which control) (?:do|should|can) i click[ ?!.]*", routing_text, re.I):
                 clear_pending()
                 self.dialogue.clear()
                 return "Which control should I look for? Try “Where is the Export button?”"

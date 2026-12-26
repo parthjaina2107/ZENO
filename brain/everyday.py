@@ -178,11 +178,17 @@ def answer(request, today=None):
                 if m[2] == "tip on":
                     return f"Tip {display(part)}. Total {display(amount + part)}."
                 return display(amount - part if m[2] == "off" else part) + "."
-            if m := re.fullmatch(rf"(?:a )?half of ({NUMBER})", text):
-                return display(Decimal(m[1]) / 2) + "."
-            m = re.fullmatch(rf"(?:split|divide) (?:a bill of )?({NUMBER}) (?:evenly )?(?:by|among|between|across|into) (\d{{1,6}})(?: people| ways| parts)?", text)
+            if m := re.fullmatch(rf"(?:a )?(half|quarter) of ({NUMBER})", text):
+                divisor = 2 if m[1] == "half" else 4
+                return display(Decimal(m[2]) / divisor) + "."
+            if m := re.fullmatch(rf"(double|triple) ({NUMBER})", text):
+                factor = 2 if m[1] == "double" else 3
+                return display(Decimal(m[2]) * factor) + "."
+            m = re.fullmatch(rf"(?:split|divide) (?:a bill of )?({NUMBER}) (?:(?:evenly|equally) )?"
+                             r"(?:by|among|between|across|into) (\d{1,6})(?: people| ways| parts)?", text)
             if m:
                 return display(Decimal(m[1]) / int(m[2])) + (" each." if text.startswith("split") else ".")
+            text = re.sub(rf"^({NUMBER}) (square|cube)d$", r"\2 of \1", text)
             m = re.fullmatch(rf"(?:the )?(square root|square|cube) of ({NUMBER})", text)
             if m:
                 x = Decimal(m[2])

@@ -151,6 +151,32 @@ async def test_app_followup_needs_context_and_respects_negation(desk):
 
 
 @pytest.mark.asyncio
+async def test_tentative_app_followup_is_single_use(desk):
+    await desk.say("Start Paint")
+    assert await desk.say("What about Calculator?") == "Open calculator?"
+    desk.execute.assert_called_once()
+    await desk.say("Yes")
+    assert desk.execute.call_args.args[0].parameters == {"app_name": "calculator"}
+    await desk.say("Yes")
+    assert desk.execute.call_count == 2
+    await desk.say("Start Paint")
+    assert await desk.say("How about Notepad?") == "Open notepad?"
+    desk.dialogue.expires = 0
+    await desk.say("Yes")
+    assert desk.execute.call_count == 3
+
+
+@pytest.mark.asyncio
+async def test_number_correction_does_not_accept_a_second_action(desk):
+    await desk.say("Put the result in Notepad")
+    await desk.say("Use 14 instead and open Paint")
+    desk.execute.assert_not_called()
+    await desk.say("Put that value in Notepad")
+    await desk.say("Use -12.50 instead")
+    assert desk.execute.call_args.args[0].parameters == {"text": "-12.50"}
+
+
+@pytest.mark.asyncio
 async def test_natural_apps_and_number(desk):
     await desk.say("Can you pull up Note Pad and the calculator for me?")
     await desk.say("And Calculator too")

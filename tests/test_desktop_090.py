@@ -14,8 +14,8 @@ from desktop.engine import DesktopEngine
 from executor.system_ops import APP_EXECUTABLE_MAP
 
 
-def cases():
-    path = Path(__file__).parents[1] / "evals/desktop-090.psv"
+def cases(dataset):
+    path = Path(__file__).parents[1] / "evals" / dataset
     for line in path.read_text(encoding="utf-8-sig").splitlines()[1:]:
         # The final field is a regular expression and may contain alternatives.
         yield line.split("|", 4)
@@ -84,9 +84,10 @@ async def evaluate(row, profile, monkeypatch, voice):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("dataset", ["desktop-090.psv", "desktop-090-b.psv"])
 @pytest.mark.parametrize("voice", [False, True], ids=["typed", "final-transcript"])
-async def test_desktop_requests(tmp_path, monkeypatch, voice):
-    rows = list(cases())
+async def test_desktop_requests(tmp_path, monkeypatch, voice, dataset):
+    rows = list(cases(dataset))
     groups = ["apps", "questions", "followups", "files", "ambiguity"]
     assert Counter(row[0] for row in rows) == dict.fromkeys(groups, 10)
     scores = dict.fromkeys(groups, 0)
@@ -98,5 +99,5 @@ async def test_desktop_requests(tmp_path, monkeypatch, voice):
             failures.append(f"{index}: {row[2]} -> {error}")
         else:
             scores[row[0]] += 1
-    print("final-transcript" if voice else "typed", scores, sum(scores.values()), flush=True)
+    print(dataset, "final-transcript" if voice else "typed", scores, sum(scores.values()), flush=True)
     assert not failures, "\n" + "\n".join(failures)

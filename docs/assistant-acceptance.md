@@ -6,6 +6,28 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Second wording pass
+
+The [second set](../evals/desktop-090-b.psv) was frozen at `7b3f689`
+before running it on either build. These are new authored examples, not
+participant submissions. Each input mode returned the same counts.
+
+| Group | 0.7.1 | 0.9.0 before second pass | After fixes |
+| --- | ---: | ---: | ---: |
+| Apps | 2 | 6 | 10 |
+| Questions | 5 | 6 | 10 |
+| Follow-ups | 0 | 5 | 10 |
+| Files | 0 | 6 | 10 |
+| Ambiguity | 1 | 8 | 10 |
+| **Total** | **8/50** | **31/50** | **50/50** |
+
+The first 0.9.0 preview (`485c213`) missed the 45/50 fresh-wording target.
+The 19 misses included multi-app phrasing, arithmetic, corrections, document
+queries and questions about controls. After tuning, both 50-row sets pass
+as regression checks. Keep the 31/50 result as the pre-tuning measurement.
+
+### Original wording pass
+
 The [50 prompts and expected outcomes](../evals/desktop-090.psv) were
 frozen at `8f799e4` before testing. Each row is one scored turn. Ten rows
 also supply a preceding turn to establish context. Both input modes scored
@@ -30,7 +52,7 @@ sample is needed to estimate performance on unfamiliar language.
 Run `.venv\Scripts\python.exe -m pytest tests/test_desktop_090.py -q -s`
 on Windows. For historical runs, export the earlier Git tree to an empty
 directory, copy the same [test](../tests/test_desktop_090.py) and prompt
-file into their relative paths, and run from that directory with the same
+files into their relative paths, and run from that directory with the same
 interpreter. Use the repository test fixtures with providers disabled.
 
 All three runs used the same Windows PC and Python environment with

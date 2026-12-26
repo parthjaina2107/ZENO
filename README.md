@@ -2,7 +2,7 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
-**0.9.0 preview** · [Try natural requests](docs/setup.md#090-desktop-requests) · [50-request benchmark](docs/assistant-acceptance.md#090-desktop-benchmark)
+**0.9.0 preview** · [Try natural requests](docs/setup.md#090-desktop-requests) · [Two 50-request benchmarks](docs/assistant-acceptance.md#090-desktop-benchmark)
 
 [Find a visible button or rewrite selected text](docs/setup.md#082-screen-help).
 

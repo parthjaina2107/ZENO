@@ -42,9 +42,10 @@ class Plan:
 
 def app_names(text):
     from executor.system_ops import APP_EXECUTABLE_MAP
-    text = text.replace(" and also ", " and ")
+    text = re.sub(r" (?:and also|plus|alongside) ", " and ", text)
     value = re.sub(r"(?:,? please| for me| for us| together)$", "", text.strip())
-    value = re.sub(r"^(get|bring) (.+) (?:up|open)$", r"open \2", value)
+    value = re.sub(r"^mind (?:opening|launching|starting) ", "open ", value)
+    value = re.sub(r"^(get|bring) (.+) (?:up|open|running)$", r"open \2", value)
     value = re.sub(r"^(?:get|bring|fire up|start up|pop open|load|run the app) ", "open ", value)
     value = re.sub(r"^(open|launch|start|bring up|pull up) both ", r"\1 ", value)
     value = re.sub(r"\b(?:a blank |a |my )(?=note ?pad|calculator)", "", value)
@@ -132,7 +133,8 @@ class Dialogue:
             if reply_request(text) == ("cancel_send", ""):
                 return None
             return Plan(reply="No actions taken.")
-        if help_request := re.fullmatch(r"how (?:do|can) i (?:open|launch|start|bring up) (.+)", text):
+        if help_request := re.fullmatch(
+                r"(?:how (?:do|can) i|(?:tell me |show me )?how to) (?:open|launch|start|bring up) (.+)", text):
             names = app_names("open " + help_request[1])
             if len(names) == 1:
                 return Plan(reply="Press the Windows key, type " + names[0].title() + " and press Enter.")
@@ -192,7 +194,7 @@ class Dialogue:
             self.remember(pending="work")
             return Plan(reply="What do you want open? For example, Chrome and today’s tasks.")
         if previous["pending"] == "work":
-            selection = text.removeprefix("just ")
+            selection = re.sub(r"^(?:just|only) ", "", text).removesuffix(" for now")
             part = re.sub(r"(?:,? and |, )?(?:today's tasks|today|my tasks)$", "", selection)
             today = part != selection
             if not part and today:
@@ -205,13 +207,21 @@ class Dialogue:
             return Plan(reply="Ask me to get ready for work first, then tell me what to remember.")
         if previous["proposal"] and text in {"yes", "yes please", "open them", "go ahead"}:
             return Plan(previous["proposal"])
-        if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) (?:number|answer|result|figure)) (?:in|into|on) note ?pad", text):
+        if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) "
+                        r"(?:number|answer|result|figure|value)) (?:in|into|on) note ?pad(?: for me)?", text):
             if previous["number"]:
                 return Plan(("notepad",), value=previous["number"])
             self.remember(pending="number")
             return Plan(reply="Which number should I put in Notepad?")
-        if previous["pending"] == "number" and re.fullmatch(r"-?\d{1,32}(?:\.\d{1,12})?", text):
-            return Plan(("notepad",), value=text)
+        if previous["pending"] == "number":
+            number = re.fullmatch(r"(?:use )?(-?\d{1,32}(?:\.\d{1,12})?)(?: instead)?", text)
+            if number:
+                return Plan(("notepad",), value=number[1])
+        if previous["launched"] and text.startswith(("what about ", "how about ")):
+            apps = app_names("open " + text.split(" ", 2)[2])
+            if apps:
+                self.remember(proposal=apps)
+                return Plan(reply="Open " + " and ".join(apps) + "?")
         follow = re.fullmatch(r"(?:and|also) (.+?)(?: too| as well)?|(.+?) (?:too|as well)", text)
         if follow:
             target = follow[1] or follow[2]

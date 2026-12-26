@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- A second 50-request pass added tentative app follow-ups with confirmation,
+  number corrections, more arithmetic and folder searches. The same desktop
+  permissions apply. Restart the updated app to use these phrases.
+
 - Added support for more ways to open several apps, follow up on a number,
   split a bill, convert units and ask for an invoice date.
 - Fixed a desktop routing error that could turn a Downloads file request into

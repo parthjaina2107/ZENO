@@ -7,12 +7,15 @@ source. Existing permissions apply. No new model or data migration is needed.
 Try these requests by typing or speaking on the desktop.
 
 - “Open both Paint and Notepad.” Follow with “Calculator too.”
+- After launching an app, “What about Calculator?” asks for confirmation.
+  Say “Yes” on the next turn to open it. A different request clears the offer.
 - “What's half of 86?” Follow with “Put that figure in Notepad.”
   Check the target editor before approving text entry.
 - “Search Downloads for files containing parking permit.” Enable **Files and
   folders** to search locally. For a folder outside Documents, Downloads or
   Desktop, use the folder picker in Assist.
 - “How do I bring up Paint?” gives instructions and leaves the app closed.
+- Try “What's a quarter of 196?” or “Which files contain museum pass in Documents?”
 
 See the [desktop benchmark](assistant-acceptance.md#090-desktop-benchmark)
 for what was tested and how to reproduce the results.
