@@ -1,9 +1,30 @@
 # Natural requests • Baseline and acceptance cases
 
 Companion to the [implementation plan](assistant-implementation-plan.md).
-The baseline describes 0.7.1. All A–E cases below are **proposed
-acceptance tests**, including regression checks for existing features.
-Mark a check complete only with the build, environment and evidence.
+The baseline describes 0.7.1. The 29 scenarios below define the exit
+criteria. Mark a check complete only with the build, environment and evidence.
+
+## 0.8.2 progress
+
+At `64bf432`, 85 focused tests passed locally on Windows with a temporary
+profile, offscreen Qt and background awareness disabled. The run covered
+`test_natural_desktop`, `test_screen_guidance`, `test_assist`, `test_speech_fix`,
+`test_notepad_input` and `test_reviewed_routines`. Several tests can cover
+parts of a single scenario. The [merge checks](https://github.com/parthjaina2107/ZENO/actions/runs/51980077805)
+also passed the Windows suite and installer smoke test.
+
+| Checkpoint | Scenarios | Evidence to date | Remaining verification |
+| --- | ---: | --- | --- |
+| Apps and speech | 8 | [Launch checks and synthetic speech](preview-072-verification.md) | Real app focus, multiple editor tabs, physical microphone and interruption |
+| Understanding and follow-ups | 6 | [Natural request tests](../tests/test_natural_desktop.py) | Compare fresh wording on both builds and exercise lock and expiry with live apps |
+| Permissions and saved actions | 6 | [Permission prompts, layouts and rollback](preview-080-verification.md) | Keyboard navigation, contrast, scaling and fresh versus upgraded user sessions |
+| Everyday work | 5 | [Temporary invoices, report saves and simulated Gmail](preview-081-verification.md) | Repeat full jobs by voice and text, then verify connected accounts with approved test data |
+| Screen help | 4 | [Synthetic controls and selection checks](preview-082-verification.md) | Physical mixed-scale displays, focus changes, scrolling and disposable editor selections |
+
+Next, freeze the 50 fresh requests before tuning and run the paired
+[wording comparison](#how-to-measure-improvement). Record results by group,
+including wrong arguments and extra actions. Report the physical voice
+and five-person usability trials separately.
 
 ## Observed baseline
 
