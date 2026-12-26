@@ -116,9 +116,13 @@ class Dialogue:
             return None
         text = " ".join(request_body(body).casefold().replace("’", "'").split()).rstrip("!?. ")
         # Never pass a local search to the general web-search fallback.
-        if re.match(r"^search (?:(?:my )?(?:downloads|documents|desktop)\b|for files\b)", text):
-            if lookup := parse_lookup(text, previous["invoice"]):
-                return Plan(lookup=lookup)
+        local_search = re.match(
+            r"^search (?:(?:my )?(?:downloads|documents|desktop)\b|for files\b|.{1,100}? for files\b)", text)
+        if local_search:
+            if len(text) <= 512:
+                lookup = parse_lookup(text, previous["invoice"])
+                if lookup:
+                    return Plan(lookup=lookup)
             return Plan(reply="Specify a short phrase and a folder, for example Search Documents for files containing rent.")
         if len(text) > 512 or not text or text.startswith(("chat:", "just talk:", "coding task", "task:")):
             return None
