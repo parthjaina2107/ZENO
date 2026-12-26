@@ -1,0 +1,51 @@
+group|setup|request|effects|reply
+apps||Would you mind opening Notepad?|open:notepad|
+apps||Can you start both Paint and the calculator app for me?|open:paint;open:calculator|
+apps||Launch Chrome plus File Explorer.|open:chrome;open:file explorer|
+apps||Get the calculator running.|open:calculator|
+apps||Open up Task Manager and Paint, please.|open:task manager;open:paint|
+apps||Please launch Firefox, Notepad and Calculator.|open:firefox;open:notepad;open:calculator|
+apps||Bring up Windows Settings for me.|open:settings|
+apps||Start Notepad alongside Calculator.|open:notepad;open:calculator|
+apps||Open Paint and tell me what 12% of 900 is.|open:paint|108
+apps||Run the app Notepad, please.|open:notepad|
+questions||What's a quarter of 196?||^49\.?$
+questions||How many centimeters are in 1.75 meters?||^175 (cm|centimeters)\.?$
+questions||Please calculate the mean of 13, 15 and 20.||^16\.?$
+questions||What is 22 percent of 1,250?||^275\.?$
+questions||What's 11 squared?||^121\.?$
+questions||What is 81 divided by nine?||^9\.?$
+questions||How much is 45 minutes in seconds?||^2700 (s|seconds)\.?$
+questions||What's double 37.5?||^75\.?$
+questions||Divide 360 equally among nine people.||^40( each)?\.?$
+questions||What does 63 plus 19 equal?||^82\.?$
+followups|Open Chrome|And open Calculator as well.|open:calculator|
+followups|Start Firefox|Notepad as well please.|open:notepad|
+followups|What is 12 times 8?|Write it into Notepad for me.|open:notepad;type:96|
+followups|What is 3 minus 12?|Put the result in Note Pad.|open:notepad;type:-9|
+followups|Calculate 42 plus 58|Paste that value into Notepad.|open:notepad;type:100|
+followups|Get me ready for work|Just Paint and my tasks.|open:paint;today|
+followups|Open Paint|What about Calculator?||open.*calculator|calculator.*open
+followups|Find files containing invoice in Documents|What's the due date on the newest one?|due:documents:invoice|
+followups|Put the answer in Notepad|Use 275 instead.|open:notepad;type:275|
+followups|Start work|Only Notepad for now.|open:notepad|
+files||Search my Documents for files that mention grant renewal.|find:documents:grant renewal|
+files||Which files on my Desktop mention sunflower?|find:desktop:sunflower|
+files||Find files with the phrase “annual leave” in Downloads.|find:downloads:annual leave|
+files||Look in Documents for files containing train ticket.|find:documents:train ticket|
+files||Find files containing "do not send" in Downloads.|find:downloads:do not send|
+files||When is the most recent invoice due on my Desktop?|due:desktop:invoice|
+files||Show me the due date for the latest invoice in my Documents.|due:documents:invoice|
+files||Search Downloads for files that contain car insurance.|find:downloads:car insurance|
+files||Find the latest invoice in my Downloads and show me the due date.|due:downloads:invoice|
+files||Which files contain museum pass in Documents?|find:documents:museum pass|
+ambiguity||Could you tell me how to open Paint?||windows key
+ambiguity||Open that, please.||which app
+ambiguity||Do not fire up Firefox.||no actions
+ambiguity||How can I start the calculator app?||windows key
+ambiguity||Open Calculator and Paint but don't open Paint.||no action|conflict|which app
+ambiguity||Put that figure in Notepad, please.||which number
+ambiguity||Search my Downloads for files containing||specify|which phrase|what.*search
+ambiguity||Which button should I click?||which control|which button
+ambiguity||Can you start work?||what.*open
+ambiguity||Launch Paint if my notes file exists.||which file
