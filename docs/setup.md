@@ -1,5 +1,22 @@
 # Windows setup guide
 
+## 0.9.0 desktop requests
+
+Quit ZENO and install the updated Windows preview or restart from updated
+source. Existing permissions apply. No new model or data migration is needed.
+Try these requests by typing or speaking on the desktop.
+
+- “Open both Paint and Notepad.” Follow with “Calculator too.”
+- “What's half of 86?” Follow with “Put that figure in Notepad.”
+  Check the target editor before approving text entry.
+- “Search Downloads for files containing parking permit.” Enable **Files and
+  folders** to search locally. For a folder outside Documents, Downloads or
+  Desktop, use the folder picker in Assist.
+- “How do I bring up Paint?” gives instructions and leaves the app closed.
+
+See the [desktop benchmark](assistant-acceptance.md#090-desktop-benchmark)
+for what was tested and how to reproduce the results.
+
 ## 0.8.2 screen help
 
 Fresh installations have no global shortcut assigned. In Preferences,
@@ -364,7 +381,7 @@ does not create a Windows Clock alarm.
 
 These additions are in 0.3.0-preview. Quit ZENO before updating, then run
 the new installer or restart the updated source. Existing settings apply.
-**Restore previous preview** in 0.8.2 targets 0.8.1. It does not undo changes
+**Restore previous preview** in 0.9.0 targets 0.8.2. It does not undo changes
 made by commands or remove documents created with the new version.
 
 Speak or type “What is 18 percent of 850?”, “Split 750 between 3 people”,
@@ -402,7 +419,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://raw.githubusercontent.com/parthjaina2107/ZENO/bfc390c53f5ef2002452e0e46a90819ff5bfb3f9/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://raw.githubusercontent.com/parthjaina2107/ZENO/d9b69c1d530763bce2c203da6120bb8c10c25d6d/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).

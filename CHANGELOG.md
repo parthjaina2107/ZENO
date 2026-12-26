@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 preview
+
+- Added support for more ways to open several apps, follow up on a number,
+  split a bill, convert units and ask for an invoice date.
+- Fixed a desktop routing error that could turn a Downloads file request into
+  a web search. Incomplete local searches now ask for a folder and phrase.
+- Added a [50-request regression benchmark](docs/assistant-acceptance.md#090-desktop-benchmark).
+  No new dependencies or migration. The rollback shortcut restores 0.8.2.
+
 ## 0.8.2 maintenance preview
 
 - Product comparisons require TLS 1.2 or newer. The bundled Python runtime

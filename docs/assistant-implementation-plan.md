@@ -1,9 +1,11 @@
 # ZENO • Ask once, get the work done
 
-Proposed 18 December 2026 against [0.7.1](preview-071-verification.md)
-at `0f0fcdc`. This is the proposed next build order. All new behavior
-below is pending. The [acceptance cases](assistant-acceptance.md) include
-the current results and instructions for checking each change.
+The original plan used [0.7.1](preview-071-verification.md) at `0f0fcdc`
+as its baseline. The 0.8.2 preview at `64bf432` includes work from all five
+checkpoints. See the [acceptance record](assistant-acceptance.md#082-progress)
+for evidence and outstanding checks. The original estimates below describe
+the initial build. The [0.9.0 benchmark](assistant-acceptance.md#090-desktop-benchmark)
+records the first paired comparison and its limitations.
 
 ## What the user should experience
 

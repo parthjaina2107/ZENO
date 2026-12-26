@@ -148,7 +148,8 @@ def answer(request, today=None):
     if len(request) > 200:
         return None
     text = " ".join(request.lower().replace("’", "'").split()).rstrip("?! .")
-    text = re.sub(r",? please$", "", text)
+    text = re.sub(r"(?:,? please| for me)$", "", text)
+    text = re.sub(r"^what does (.+) (?:come to|equal)$", r"\1", text)
     text = re.sub(r"^(?:can you |could you |please |tell me )+", "", text)
     text = re.sub(r"\bper cent\b", "percent", text)
     text = re.sub(r"(?<![a-z])k[. ]+m\.?(?=\s|$)", "km", text)
@@ -177,7 +178,9 @@ def answer(request, today=None):
                 if m[2] == "tip on":
                     return f"Tip {display(part)}. Total {display(amount + part)}."
                 return display(amount - part if m[2] == "off" else part) + "."
-            m = re.fullmatch(rf"(?:split|divide) (?:a bill of )?({NUMBER}) (?:by|among|between|across|into) (\d{{1,6}})(?: people| ways| parts)?", text)
+            if m := re.fullmatch(rf"(?:a )?half of ({NUMBER})", text):
+                return display(Decimal(m[1]) / 2) + "."
+            m = re.fullmatch(rf"(?:split|divide) (?:a bill of )?({NUMBER}) (?:evenly )?(?:by|among|between|across|into) (\d{{1,6}})(?: people| ways| parts)?", text)
             if m:
                 return display(Decimal(m[1]) / int(m[2])) + (" each." if text.startswith("split") else ".")
             m = re.fullmatch(rf"(?:the )?(square root|square|cube) of ({NUMBER})", text)

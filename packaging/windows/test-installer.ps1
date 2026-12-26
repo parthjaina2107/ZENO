@@ -7,7 +7,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'
 $expected = (Get-Content "$exe.sha256").Split(' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Installer checksum mismatch.' }
-if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.8.2.0') { throw 'Expected the 0.8.2 installer.' }
+if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.9.0.0') { throw 'Expected the 0.9.0 installer.' }
 if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1') {
     throw 'Use a separate Windows account to avoid changing the existing installation.'
 }
@@ -80,7 +80,7 @@ try {
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Restored preview dashboard did not open.' }
             $installed = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1'
-            if ($installed.DisplayVersion -ne '0.8.1-preview+cdd9999927c4') { throw 'Rollback did not restore 0.8.1.' }
+            if ($installed.DisplayVersion -ne '0.8.2-preview+8c3cfd4acca8') { throw 'Rollback did not restore 0.8.2.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
             if ($LASTEXITCODE) { throw 'Previous preview cannot read the saved task.' }
             $p = Start-Process $exe -ArgumentList "$argsList /DIR=""$appDir""" -WindowStyle Hidden -PassThru -Wait

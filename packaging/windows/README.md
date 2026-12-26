@@ -30,7 +30,7 @@ and checks that uninstall keeps a user-created file. Rebuild the EXE when changi
 packaged application files.
 Speech and Ollama downloads are separate optional checks.
 
-The Windows installer job includes rollback to 0.8.1 and reinstalls 0.8.2 to verify
+The Windows installer job includes rollback to 0.8.2 and reinstalls 0.9.0 to verify
 task, routine, memory, permission and work preference preservation. It also
 checks an isolated Windows test button and a direct upgrade from 0.7.1.
 Manual dispatch checks both optional models.

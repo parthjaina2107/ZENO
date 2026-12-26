@@ -1,9 +1,67 @@
 # Natural requests • Baseline and acceptance cases
 
 Companion to the [implementation plan](assistant-implementation-plan.md).
-The baseline describes 0.7.1. All A–E cases below are **proposed
-acceptance tests**, including regression checks for existing features.
-Mark a check complete only with the build, environment and evidence.
+The baseline describes 0.7.1. The 29 scenarios below define the exit
+criteria. Mark a check complete only with the build, environment and evidence.
+
+## 0.9.0 desktop benchmark
+
+The [50 prompts and expected outcomes](../evals/desktop-090.psv) were
+frozen at `8f799e4` before testing. Each row is one scored turn. Ten rows
+also supply a preceding turn to establish context. Both input modes scored
+identically on each build.
+
+| Group | 0.7.1 (`0f0fcdc`) | 0.8.2 (`64bf432`) | 0.9.0 after fixes |
+| --- | ---: | ---: | ---: |
+| Apps | 4 | 5 | 10 |
+| Questions | 6 | 6 | 10 |
+| Follow-ups | 0 | 3 | 10 |
+| Files | 0 | 3 | 10 |
+| Ambiguity | 0 | 6 | 10 |
+| **Total** | **10/50** | **23/50** | **50/50** |
+
+The 0.8.2 run missed 27 requests. One dispatched a simulated web search
+for a local Downloads query. The fixes cover folder-first searches,
+invoice phrasing, app lists, follow-ups, arithmetic and clarification.
+The prompts were written with knowledge of the existing feature set.
+Once used for tuning they became a regression set. A new independent
+sample is needed to estimate performance on unfamiliar language.
+
+Run `.venv\Scripts\python.exe -m pytest tests/test_desktop_090.py -q -s`
+on Windows. For historical runs, export the earlier Git tree to an empty
+directory, copy the same [test](../tests/test_desktop_090.py) and prompt
+file into their relative paths, and run from that directory with the same
+interpreter. Use the repository test fixtures with providers disabled.
+
+All three runs used the same Windows PC and Python environment with
+reasoning disabled, fresh temporary profiles and test permissions enabled.
+The test calls the desktop command handler with typed text and with the
+same words flagged as a final transcript. It checks ordered action targets,
+literal text, lookup parameters, unwanted prompts and expected answer
+patterns. It treats equivalent executable aliases as the same app and
+ignores the echoed input before a conversion result. Launches, typing and
+document lookups are simulated. Physical speech, live apps and user trials
+remain separate checks.
+
+## 0.8.2 progress
+
+At `64bf432`, 85 focused tests passed locally on Windows with a temporary
+profile, offscreen Qt and background awareness disabled. The run covered
+`test_natural_desktop`, `test_screen_guidance`, `test_assist`, `test_speech_fix`,
+`test_notepad_input` and `test_reviewed_routines`. Several tests can cover
+parts of a single scenario. The [merge checks](https://github.com/parthjaina2107/ZENO/actions/runs/51980077805)
+also passed the Windows suite and installer smoke test.
+
+| Checkpoint | Scenarios | Evidence to date | Remaining verification |
+| --- | ---: | --- | --- |
+| Apps and speech | 8 | [Launch checks and synthetic speech](preview-072-verification.md) | Real app focus, multiple editor tabs, physical microphone and interruption |
+| Understanding and follow-ups | 6 | [Natural request tests](../tests/test_natural_desktop.py) | Compare fresh wording on both builds and exercise lock and expiry with live apps |
+| Permissions and saved actions | 6 | [Permission prompts, layouts and rollback](preview-080-verification.md) | Keyboard navigation, contrast, scaling and fresh versus upgraded user sessions |
+| Everyday work | 5 | [Temporary invoices, report saves and simulated Gmail](preview-081-verification.md) | Repeat full jobs by voice and text, then verify connected accounts with approved test data |
+| Screen help | 4 | [Synthetic controls and selection checks](preview-082-verification.md) | Physical mixed-scale displays, focus changes, scrolling and disposable editor selections |
+
+See the [measurement plan](#how-to-measure-improvement) for the physical
+voice and five-person usability trials.
 
 ## Observed baseline
 

@@ -31,7 +31,7 @@ def step(action, **parameters):
     return {"action": action, "parameters": parameters, "risk_level": "low"}
 
 
-def controls(part):
+def controls(part, *, prefer_apps=False):
     from executor.system_ops import APP_EXECUTABLE_MAP
     text = part.lower().rstrip(" .?!")
     text = re.sub(r",? please$", "", text)
@@ -44,7 +44,7 @@ def controls(part):
             name = {"note pad": "notepad"}.get(name, name)
             name = {"vs code": "vscode", "visual studio code": "vscode",
                     "google maps": "maps", "google drive": "drive", "google docs": "docs"}.get(name, name)
-            if name in KNOWN_WEBSITES:
+            if name in KNOWN_WEBSITES and not (prefer_apps and name in APP_EXECUTABLE_MAP):
                 steps.append(step("open_url", url=KNOWN_WEBSITES[name]))
             elif name in APP_EXECUTABLE_MAP:
                 steps.append(step("open_app", app_name=name))

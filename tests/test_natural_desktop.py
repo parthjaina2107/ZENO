@@ -122,6 +122,35 @@ async def test_local_reply_only(desk):
 
 
 @pytest.mark.asyncio
+async def test_local_search_stays_in_the_requested_folder(desk, tmp_path, monkeypatch):
+    downloads = tmp_path / "Downloads"
+    downloads.mkdir()
+    (downloads / "pass.txt").write_text("Parking permit")
+    (tmp_path / "outside.txt").write_text("Parking permit")
+    monkeypatch.setattr(config, "ALLOWED_DIRS", [str(tmp_path)])
+    monkeypatch.setattr(config, "BLOCKED_PATHS", [])
+    monkeypatch.setattr("executor.file_ops.user_folder", lambda name: tmp_path / name.title())
+    query = "Search Downloads for files containing parking permit"
+    reply = await desk.say(query)
+    assert "pass.txt" in reply and "outside.txt" not in reply
+    monkeypatch.setattr("app_access.allowed", lambda key: key != "files")
+    assert "Files and folders" in await desk.say(query)
+    for unsupported in ("Search Pictures for files containing parking permit",
+                        "Search Downloads for files containing " + "x" * 600):
+        assert "Specify" in await desk.say(unsupported)
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_app_followup_needs_context_and_respects_negation(desk):
+    assert "open?" in await desk.say("Paint too")
+    await desk.say("Open Notepad")
+    assert "No actions" in await desk.say("Don't start up Paint")
+    assert "open?" in await desk.say("Calculator as well")
+    desk.execute.assert_called_once()
+
+
+@pytest.mark.asyncio
 async def test_natural_apps_and_number(desk):
     await desk.say("Can you pull up Note Pad and the calculator for me?")
     await desk.say("And Calculator too")
