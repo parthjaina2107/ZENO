@@ -222,3 +222,38 @@ to check physical displays and real selections.
 These are targets for a preview. Keep scenario IDs, build, timings, number
 of corrections and failure categories. Keep recordings, personal documents,
 transcripts and account details out of Git.
+
+### Scoring a physical voice trial
+
+Use the [offline scorer](../scripts/score_voice_trial.py) from the source
+checkout. It reads a manually completed CSV and never opens the microphone.
+Use one sheet per consenting participant, build and language. Keep the
+anonymous ID, build revision, language and prompt order with your local
+trial notes. Use fictional documents in a disposable profile.
+
+In PowerShell, choose a new filename for each trial. Generate the blank
+sheet once and score it after completing all 40 rows.
+
+```powershell
+$trial = Join-Path $env:TEMP 'zeno-090-en-P01.csv'
+.\.venv\Scripts\python.exe scripts/score_voice_trial.py --template | Out-File -Encoding utf8 -NoClobber $trial
+.\.venv\Scripts\python.exe scripts/score_voice_trial.py $trial
+```
+
+Use the same 20 prompts in both conditions. For a repeatable English set,
+use the first four rows in each group of the [second set](../evals/desktop-090-b.psv)
+in file order. Establish each setup turn before its request. Reset the
+fixture before each replay so earlier results cannot affect later attempts.
+
+- Set `start` to `cold` for the first request after restarting the app and
+  speech model, otherwise `warm`. Include both in each condition. Record
+  whole milliseconds from the end of speech to the first answer, clarification
+  or verified outcome. Count corrections separately.
+- Use 1 for success and 0 for failure in `intended_ok`, `transcript_ok` and
+  `live_ok` for the typed original, typed recognized words and spoken attempt.
+  Score the first outcome before corrections.
+- Flag wrong critical words, routing errors, execution errors and unintended
+  effects independently with 1 or 0. A failed action cannot count as a live
+  success. The scorer requires at least 18 live successes and zero unintended
+  effects per condition. It reports median and nearest-rank p95 times by
+  start type. Inspect sample counts before interpreting small groups.
