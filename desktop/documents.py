@@ -54,18 +54,26 @@ def parse_lookup(text, source):
                 return Lookup(selection=(source.root, *source.files[index-1]))
         source = None
     folder = r"(?:my )?(documents|desktop|downloads)"
-    if match := re.fullmatch(r'(?:find|search for) files containing (.{1,160}) (?:in|on) ' + folder, text):
+    if match := re.fullmatch(r'(?:find|search for|look for) files (?:containing|that mention|that contain) '
+                             r'(.{1,160}) (?:in|on) ' + folder, text):
         query = match[1].strip(' "“”')
         if query:
             return Lookup(match[2], query)
+    for pattern in (r"search " + folder + r" for files (?:containing|that mention|that contain) ",
+                    r"which files (?:in|on) " + folder + r" (?:contain|mention) "):
+        if match := re.fullmatch(pattern + r"(.{1,160})", text):
+            query = match[2].strip(' "“”')
+            if query:
+                return Lookup(match[1], query)
+    text = text.replace("most recent invoice", "latest invoice")
     if match := re.fullmatch(
-            r"(?:find|show me) (?:the |my )?(?:latest|newest) invoice in " + folder +
+            r"(?:find|show me) (?:the |my )?(?:latest|newest) invoice (?:in|on) " + folder +
             r" and (?:tell me|show me) (?:when it(?:'s| is) due|(?:its |the )?due date)", text):
         return Lookup(match[1], "invoice", newest=True)
     if match := re.fullmatch(
-            r"(?:when is (?:the |my )?(?:latest|newest) invoice due|"
+            r"(?:when(?: is|'s) (?:the |my )?(?:latest|newest) invoice due|"
             r"(?:what's|what is) (?:the )?due date (?:of|for|on) (?:the |my )?(?:latest|newest) invoice)"
-            r" in " + folder, text):
+            r" (?:in|on) " + folder, text):
         return Lookup(match[1], "invoice", newest=True)
     if re.fullmatch(r"remind me (?:the|one) day before at (?:9|nine)(?::00)? *(?:a\.?m|in the morning)", text):
         return Lookup(reminder=True, source=source)

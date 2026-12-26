@@ -43,10 +43,12 @@ class Plan:
 def app_names(text):
     from executor.system_ops import APP_EXECUTABLE_MAP
     text = text.replace(" and also ", " and ")
-    value = re.sub(r"(?:,? please| for me| for us| up)$", "", text.strip())
-    value = re.sub(r"^(?:get|bring|fire up|pop open|load|run the app) ", "open ", value)
+    value = re.sub(r"(?:,? please| for me| for us| together)$", "", text.strip())
+    value = re.sub(r"^(get|bring) (.+) (?:up|open)$", r"open \2", value)
+    value = re.sub(r"^(?:get|bring|fire up|start up|pop open|load|run the app) ", "open ", value)
+    value = re.sub(r"^(open|launch|start|bring up|pull up) both ", r"\1 ", value)
     value = re.sub(r"\b(?:a blank |a |my )(?=note ?pad|calculator)", "", value)
-    steps = controls(value)
+    steps = controls(value, prefer_apps=text.startswith(("fire up ", "start up ")))
     if steps and len(steps) <= 8 and all(s["action"] == "open_app" for s in steps):
         requested = {}
         for step in steps:
@@ -113,15 +115,25 @@ class Dialogue:
         if request.mode != "command" or request.speech == "uncertain":
             return None
         text = " ".join(request_body(body).casefold().replace("’", "'").split()).rstrip("!?. ")
+        # Never pass a local search to the general web-search fallback.
+        if re.match(r"^search (?:(?:my )?(?:downloads|documents|desktop)\b|for files\b)", text):
+            if lookup := parse_lookup(text, previous["invoice"]):
+                return Plan(lookup=lookup)
+            return Plan(reply="Specify a short phrase and a folder, for example Search Documents for files containing rent.")
         if len(text) > 512 or not text or text.startswith(("chat:", "just talk:", "coding task", "task:")):
             return None
+        text = re.sub(r",? please$", "", text)
         if re.match(r"^(?:don't|do not|never|just talk about)\b", text):
             from awareness.gmail import reply_request
             if reply_request(text) == ("cancel_send", ""):
                 return None
             return Plan(reply="No actions taken.")
-        if re.fullmatch(r"how (?:do|can) i open (?:the )?(calculator|notepad)", text):
-            return Plan(reply="Press the Windows key, type " + text.split()[-1].title() + " and press Enter.")
+        if help_request := re.fullmatch(r"how (?:do|can) i (?:open|launch|start|bring up) (.+)", text):
+            names = app_names("open " + help_request[1])
+            if len(names) == 1:
+                return Plan(reply="Press the Windows key, type " + names[0].title() + " and press Enter.")
+        if re.fullmatch(r"(?:open|launch|start) (?:it|that|them)(?: for me)?", text):
+            return Plan(reply="Which app should I open?")
         conditional = re.fullmatch(r"(open|start|launch) ([\w ]+?) (?:only )?if (.+) exists", text)
         if conditional and (names := app_names(conditional[1] + " " + conditional[2])) and len(names) == 1:
             self.remember(conditional_app=names[0])
@@ -176,8 +188,9 @@ class Dialogue:
             self.remember(pending="work")
             return Plan(reply="What do you want open? For example, Chrome and today’s tasks.")
         if previous["pending"] == "work":
-            part = re.sub(r"(?:,? and |, )?(?:today's tasks|today|my tasks)$", "", text)
-            today = part != text
+            selection = text.removeprefix("just ")
+            part = re.sub(r"(?:,? and |, )?(?:today's tasks|today|my tasks)$", "", selection)
+            today = part != selection
             if not part and today:
                 return Plan(today=True, work=True)
             if apps := app_names(re.sub(r"^(?:open )?", "open ", part, count=1)):
@@ -188,16 +201,19 @@ class Dialogue:
             return Plan(reply="Ask me to get ready for work first, then tell me what to remember.")
         if previous["proposal"] and text in {"yes", "yes please", "open them", "go ahead"}:
             return Plan(previous["proposal"])
-        if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) (?:number|answer|result)) (?:in|into|on) note ?pad", text):
+        if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) (?:number|answer|result|figure)) (?:in|into|on) note ?pad", text):
             if previous["number"]:
                 return Plan(("notepad",), value=previous["number"])
             self.remember(pending="number")
             return Plan(reply="Which number should I put in Notepad?")
         if previous["pending"] == "number" and re.fullmatch(r"-?\d{1,32}(?:\.\d{1,12})?", text):
             return Plan(("notepad",), value=text)
-        follow = re.fullmatch(r"(?:and|also) (.+?)(?: too| as well)?", text)
-        if follow and (apps := app_names("open " + follow[1])):
-            return Plan(apps) if previous["launched"] else Plan(reply="What would you like me to open?")
+        follow = re.fullmatch(r"(?:and|also) (.+?)(?: too| as well)?|(.+?) (?:too|as well)", text)
+        if follow:
+            target = follow[1] or follow[2]
+            apps = app_names("open " + target) or app_names(target)
+            if apps:
+                return Plan(apps) if previous["launched"] else Plan(reply="What would you like me to open?")
         if result := answer(text):
             if re.fullmatch(r"-?\d+(?:\.\d+)?\.", result):
                 self.remember(number=result[:-1])
