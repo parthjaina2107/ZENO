@@ -2,6 +2,9 @@
 
 ## 0.8.2 maintenance preview
 
+- Product comparisons require TLS 1.2 or newer. The bundled Python runtime
+  supports this requirement without additional setup.
+
 - Regular desktop launches now open the dashboard after the island intro even
   after setup is complete. Voice launches go straight from the island to
   listening. Restart the updated app to see both intros. No migration is needed.

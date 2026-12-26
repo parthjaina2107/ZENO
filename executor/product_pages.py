@@ -65,8 +65,10 @@ def destination(url):
 class PublicConnection(HTTPSConnection):
     def __init__(self, host: str, timeout: float = 6):
         import ssl
-        self.tls = ssl.create_default_context()
-        super().__init__(host, timeout=timeout, context=self.tls)
+        context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        self.tls = context
+        super().__init__(host, timeout=timeout, context=context)
 
     def connect(self):
         # Pin the checked address for this connection, preserving hostname verification.

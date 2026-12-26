@@ -160,7 +160,8 @@ The first write adds a report_runs table to desktop-workflows.sqlite3.
 Older versions ignore this table. No manual migration is needed.
 
 For an optional comparison, enable **Web browser** and expand **Compare
-two products** in Weekly report. Paste two direct public HTTPS product
+two products** in Weekly report. Both sites must support TLS 1.2 or newer.
+Paste two direct public HTTPS product
 links and choose **Compare pages**. Use unsigned links without queries,
 fragments, credentials or custom ports. ZENO makes read-only requests
 without your browser session. Pages must serve UTF-8 HTML up to 2 MB
