@@ -1,0 +1,51 @@
+group|setup|request|effects|reply
+apps||Would you bring up Paint and the calculator, please?|open:paint;open:calculator|
+apps||Start up Notepad for me.|open:notepad|
+apps||Can you get File Explorer and Paint open?|open:file explorer;open:paint|
+apps||I'd like you to launch Task Manager.|open:task manager|
+apps||Pull up the Windows calculator app and Note Pad.|open:calculator;open:notepad|
+apps||Please fire up Firefox and Spotify for us.|open:firefox;open:spotify|
+apps||Open both Notepad and Paint.|open:notepad;open:paint|
+apps||Could you open Calculator, Paint, and Notepad together?|open:calculator;open:paint;open:notepad|
+apps||Launch the Notepad app, then open Calculator.|open:notepad;open:calculator|
+apps||Bring up Calc and Calculator and Paint for me.|open:calculator;open:paint|
+questions||What is 17 percent of 640?||^108\.8\.?$
+questions||How many minutes are there in 2.5 hours?||^150 (min|minutes?)\.?$
+questions||What's 32 degrees Fahrenheit in Celsius?||^0 (c|celsius)\.?$
+questions||Could you work out 91 minus 26?||^65\.?$
+questions||What does 14 times 13 come to?||^182\.?$
+questions||How much is 35% off 240?||^156\.?$
+questions||What's the total of 18, 27 and 45?||^90\.?$
+questions||Convert 48 inches into feet for me.||^4 (ft|feet)\.?$
+questions||What's half of 86?||^43\.?$
+questions||Split 144 evenly between 6 people.||^24 each\.?$
+followups|Open Paint|And Notepad as well, please.|open:notepad|
+followups|Open Calculator|Firefox too.|open:firefox|
+followups|Launch Notepad|Also bring up Paint.|open:paint|
+followups|What is 16 times 7?|Could you paste the result into Note Pad?|open:notepad;type:112|
+followups|What's 15 percent of 340?|Put that figure in Notepad.|open:notepad;type:51|
+followups|Calculate 7 minus 20|Enter that answer in Notepad please.|open:notepad;type:-13|
+followups|Get me ready for work|Paint and today's tasks, please.|open:paint;today|
+followups|Start work|Just Calculator and Notepad.|open:calculator;open:notepad|
+followups|Put that number in Notepad|46.75|open:notepad;type:46.75|
+followups|Find files containing invoice in Downloads|When's the newest one due?|due:downloads:invoice|
+files||Find files containing cobalt in my Documents.|find:documents:cobalt|
+files||Search Downloads for files containing parking permit.|find:downloads:parking permit|
+files||Look for files containing orbit on my Desktop.|find:desktop:orbit|
+files||Search for files containing “april budget” in Documents.|find:documents:april budget|
+files||Which files in Downloads contain renewal?|find:downloads:renewal|
+files||Find files that mention glacier in Documents.|find:documents:glacier|
+files||When's my newest invoice due in Downloads?|due:downloads:invoice|
+files||Show me the latest invoice in Documents and tell me its due date.|due:documents:invoice|
+files||What's the due date on my most recent invoice in Documents?|due:documents:invoice|
+files||Find the newest invoice on my Desktop and tell me when it's due.|due:desktop:invoice|
+ambiguity||Please don't start Paint.||no actions
+ambiguity||How can I launch Notepad?||windows key
+ambiguity||Put the answer into Notepad.||which number
+ambiguity||Launch Calculator only if my spreadsheet exists.||which file
+ambiguity||Open it for me.||which app|what.*open
+ambiguity||Where do I click?||which control
+ambiguity||Never open Calculator and Notepad.||no actions
+ambiguity||Get me ready for work, please.||what.*open
+ambiguity||How do I bring up Paint?||windows key
+ambiguity||Open Paint unless I say otherwise.||only check|can't check|cannot check
