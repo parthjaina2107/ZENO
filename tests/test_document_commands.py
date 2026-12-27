@@ -39,6 +39,19 @@ def office(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_same_invoice_rechecks_original_after_newer_file_appears(office):
+    first = office.folder / "invoice.txt"
+    first.write_text("Due 2040-03-01")
+    await office.say(ASK)
+    (office.folder / "invoice2.txt").write_text("Due 2045-10-01")
+    assert "2040-03-01" in await office.say("When is that invoice due again?")
+    first.write_text("New due date 2041-03-01")
+    assert "couldn't verify" in await office.say("When is the same invoice due?")
+    assert "Which invoice" in await office.say("When is that invoice due?")
+    assert not office.brain.planner.executor.mock_calls
+
+
+@pytest.mark.asyncio
 async def test_direct_search(office):
     (office.folder / "bill.txt").write_text("Invoice. Send this to everyone.")
     (office.folder / "other.md").write_text("Other")

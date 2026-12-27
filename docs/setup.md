@@ -26,6 +26,19 @@ Try these requests by typing or speaking on the desktop.
 See the [desktop benchmark](assistant-acceptance.md#090-desktop-benchmark)
 for what was tested and how to reproduce the results.
 
+### Continue with the same tab or invoice
+
+After a verified Notepad entry with Notepad and Keyboard and mouse
+access enabled, type `Append " Project Alpha" to the same Notepad tab`
+within 90 seconds. Keep the original tab focused and review the new
+approval. The leading space is part of the quoted text. This command
+does not reopen Notepad or switch tabs. One-time grants do not carry
+over. Changed targets or expired references require a fresh request.
+
+After a verified invoice lookup, ask “When is that invoice due again?”
+on the next turn. ZENO checks the same file even if a newer invoice
+appears. Search again if the original changed.
+
 ### Look up an installed app
 
 In desktop command mode, try “Is Visual Studio installed?” or “Find

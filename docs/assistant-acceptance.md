@@ -6,6 +6,14 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Step 04 · Target references
+
+[Notepad follow-ups](../tests/test_natural_desktop.py) check the bound
+window and editor, approval changes, expiry, revoked access, lock,
+clear, unrelated turns and failed verification. [Invoice tests](../tests/test_document_commands.py)
+use temporary files and check that a new invoice never replaces a selected
+one. Verify real focus, tab changes and lock behavior in the Windows trial.
+
 ### Step 03 · Whole requests
 
 [Desktop tests](../tests/test_natural_desktop.py) exercise direct arithmetic,

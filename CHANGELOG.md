@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- Append quoted text to the same verified Notepad tab with fresh
+  approval or recheck the same invoice without selecting a newer one.
+  Restart after updating. Existing permissions apply without migration.
+
 - Review an arithmetic result and confirm its entry in Notepad in one
   conversation. Direct calculations stay offline. Optional Local Ollama
   classification supports additional wording. Restart after updating.

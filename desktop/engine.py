@@ -42,7 +42,7 @@ class DesktopEngine:
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
         routing_text = request_body(getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text))
-        from .requests import Dialogue, Request, RoutineSuggestion, work_summary
+        from .requests import Dialogue, EditorReference, Request, RoutineSuggestion, work_summary
         if not hasattr(self, "dialogue"):
             self.dialogue = Dialogue()
         voice = getattr(control, "from_microphone", False)
@@ -115,7 +115,7 @@ class DesktopEngine:
                 if not data:
                     return "Forgot the work preference."
                 return f"Saved for work: {work_summary(intent)}."
-            if not intent.apps:
+            if not intent.apps and not intent.editor:
                 if intent.today:
                     emit("show_today", "")
                     self.dialogue.remember(work=intent)
@@ -218,6 +218,8 @@ class DesktopEngine:
 
             if intent and intent.condition and not await control.call(condition_met):
                 return "File missing or outside Files and folders access. Nothing opened."
+            if intent and intent.editor and not response.actions:
+                return "Could not verify the append request. Nothing entered."
             permit, blocked = await prepare(response.actions, control)
             if blocked:
                 emit("outcome", "blocked")
@@ -237,6 +239,17 @@ class DesktopEngine:
                 control.check()
                 emit("state", "Working")
                 emit("detail", describe_action(action))
+                if intent and intent.editor:
+                    import app_access
+                    from server.remote_access import desktop_unlocked
+                    ref = intent.editor
+                    if (time.monotonic() >= ref.expires or not desktop_unlocked()
+                            or not app_access.allowed("notepad") or not app_access.allowed("input")
+                            or action.launch != {"window": ref.window, "editor": ref.editor}
+                            or action.parameters != {"text": intent.value} or action.input_app != "notepad"
+                            or action.action_type != "type_text"):
+                        emit("outcome", "blocked")
+                        return "The editor, access or request changed. Nothing entered."
                 if intent and intent.condition and not await control.call(condition_met):
                     return "File or access changed. Nothing opened."
                 if permit:
@@ -272,6 +285,14 @@ class DesktopEngine:
             if records and all(r["success"] and r.get("verified") is not False for r in records):
                 from .workflows import reusable_step
                 reusable = [reusable_step(action) for action in response.actions]
+                last = response.actions[-1]
+                if (last.action_type == "type_text" and last.input_app == "notepad"
+                        and last.launch.get("window") and last.launch.get("editor")
+                        and records[-1].get("verified") is True):
+                    import app_access
+                    if app_access.allowed("input") and app_access.allowed("notepad"):
+                        self.dialogue.remember(editor=EditorReference(last.launch["window"], last.launch["editor"],
+                                                                      time.monotonic() + 90))
                 if intent and not intent.value:
                     self.dialogue.remember(launched=True, work=intent if intent.work else None,
                                            number=self.dialogue.number)

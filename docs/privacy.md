@@ -1,5 +1,11 @@
 # Data and privacy overview
 
+After a verified Notepad entry with continuing access, the desktop
+can retain the window, process and editor accessibility identifiers
+in memory for up to 90 seconds. These identifiers do not grant access.
+The invoice follow-up uses the selected file path and revision in
+memory. Clear conversation discards both references.
+
 For supported indirect calculation requests such as “Help me figure out
 15 times 9”, ZENO can pass the wording, including operands, to enabled
 Local Ollama for intent classification. The calculator computes the value

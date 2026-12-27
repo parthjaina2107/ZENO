@@ -32,6 +32,13 @@ class RoutineSuggestion:
 
 
 @dataclass(frozen=True)
+class EditorReference:
+    window: tuple
+    editor: tuple
+    expires: float
+
+
+@dataclass(frozen=True)
 class Plan:
     apps: tuple = ()
     value: str = ""
@@ -45,6 +52,7 @@ class Plan:
     installed_query: str = ""
     launch_query: str = ""
     selection: object | None = None
+    editor: EditorReference | None = None
     routine: RoutineSuggestion | None = None
     reminder_due: float | None = None
 
@@ -52,7 +60,16 @@ class Plan:
         steps = [{"action": "open_app", "parameters": {"app_name": app}} for app in self.apps]
         if self.value:
             steps.append({"action": "type_text", "parameters": {"text": self.value}})
-        return planner.plan({"understood": True, "action": "multi_step", "parameters": {"steps": steps}})
+        actions = planner.plan({"understood": True, "action": "multi_step", "parameters": {"steps": steps}})
+        if self.editor:
+            if len(actions) != 1 or actions[0].action_type != "type_text":
+                return []
+            action = actions[0]
+            action.input_target = None
+            action.input_app = "notepad"
+            action.launch = {"window": self.editor.window, "editor": self.editor.editor}
+            action.requires_permission = True
+        return actions
 
 
 @dataclass(frozen=True)
@@ -215,6 +232,7 @@ class Dialogue:
         self.folder = ""
         self.invoice = None
         self.app_choices = None
+        self.editor: EditorReference | None = None
 
     def remember(self, **fields):
         self.clear()
@@ -264,6 +282,14 @@ class Dialogue:
         if request.mode != "command" or request.speech == "uncertain":
             return None
         text = " ".join(request_body(body).casefold().replace("’", "'").split()).rstrip("!?. ")
+        if re.match(r"^append\b", text) and "same notepad" in text:
+            literal = re.fullmatch(r'append ["“]([^"“”\r\n]{1,300})["”] to (?:the )?same notepad (?:tab|document)[.!?]?',
+                                   request_body(body), re.I)
+            if not literal or not literal[1].strip():
+                return Plan(reply='Try Append "more text" to the same Notepad tab.')
+            if not previous["editor"]:
+                return Plan(reply="No verified Notepad tab is available. Nothing entered.")
+            return Plan(value=literal[1], editor=previous["editor"])
         if previous["app_choices"]:
             if text in {"no", "cancel", "never mind"}:
                 return Plan(reply="Cancelled. Nothing opened.")

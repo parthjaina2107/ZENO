@@ -43,6 +43,11 @@ class Lookup:
 
 def parse_lookup(text, source):
     text = text.replace("’", "'")
+    if re.fullmatch(r"(?:when(?: is|'s) (?:that|the same) invoice due(?: again)?|"
+                    r"(?:show|tell) me (?:that|the same) invoice's due date(?: again)?)", text):
+        if isinstance(source, Invoice):
+            return Lookup(selection=(source.path.parent, source.path, source.revision))
+        return Lookup()
     if isinstance(source, SearchContext):
         if re.fullmatch(r"(?:when(?: is|'s) (?:the )?(?:latest|newest)(?: invoice| one)? due|"
                         r"what(?: is|'s) the due date (?:on|for|of) the (?:latest|newest)(?: invoice| one)?)", text):
@@ -172,6 +177,8 @@ def save_reminder(source, control, awareness, days_before, clock):
 
 
 def selected_invoice(root, path, info, control):
+    if not permitted(FileOps(), path) or revision(path) != info:
+        return f"I couldn't verify the original file {path.name}. Please search again.", None
     invoice = read_invoice(path, control)
     if not invoice or invoice.revision != info:
         return f"I couldn't verify one due date in {path.name}. Can you check the document?", None
@@ -191,6 +198,8 @@ def lookup_document(request, control, awareness):
         if request.selection:
             folder, selected, info = request.selection
             return selected_invoice(folder, selected, info, control)
+        if not request.folder:
+            return "Which invoice? Ask when the newest invoice is due in Documents first.", None
         ok, root, _ = FileOps()._resolve_and_validate_path(request.folder)
         if not ok or root is None:
             raise PermissionError

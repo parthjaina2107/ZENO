@@ -197,6 +197,45 @@ async def test_natural_apps_and_number(desk):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["verified", "revoked", "expired", "locked", "clear", "other", "modified", "unverified"])
+async def test_same_notepad_tab_never_relaunches_or_retargets(desk, monkeypatch, case):
+    import app_access
+    monkeypatch.setattr("server.remote_access.desktop_unlocked", lambda: case != "locked")
+    monkeypatch.setattr("executor.system_ops.foreground_target", lambda: (99, 999))
+    binding = dict(window=(2, 3), editor=((4, 5), (6, 7)))
+    def act(action):
+        if action.action_type == "open_app":
+            action.launch.update(binding)
+        return ActionResult(True, "OK", {"verified": case != "unverified" or action.action_type == "open_app"})
+    desk.execute.side_effect = act
+    await desk.say("12 + 4")
+    await desk.say("Put that number in Notepad")
+    assert desk.execute.call_count == 2
+    if case == "revoked":
+        app_access.set_choice("input", False)
+    if case == "expired":
+        desk.dialogue.expires = 0
+    if case == "clear":
+        await desk.say("Clear conversation")
+    if case == "other":
+        await desk.say("5 + 3")
+    async def approve(action):
+        if case == "modified":
+            action.launch["window"] = (99, 999)
+        return True
+    await desk.command('Append " Project Alpha and Open Paint" to the same Notepad tab',
+                       RunControl(), approve, desk.events)
+    if case == "verified":
+        assert desk.execute.call_count == 3
+        write = desk.execute.call_args.args[0]
+        assert write.parameters == {"text": " Project Alpha and Open Paint"}
+        assert write.launch == binding and write.input_target is None
+        assert write.requires_permission
+    else:
+        assert desk.execute.call_count == 2
+
+
+@pytest.mark.asyncio
 async def test_mixed_app_aliases_and_numeric_followup(desk):
     result = await desk.say("Open Calculator and also Calc and Notepad and then tell me what 18% of 750 is")
     assert "135" in result
