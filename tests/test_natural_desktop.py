@@ -387,6 +387,64 @@ async def test_work_once_then_opt_in(desk):
 
 
 @pytest.mark.asyncio
+async def test_work_edit_review_and_correction_never_launch(desk):
+    from executor.desktop_data import setting, set_setting
+    original = {"apps": ["chrome"], "today": False}
+    set_setting("work_apps", original)
+    assert "Which apps" in await desk.say("Change my work preference")
+    assert "notepad, Today" in await desk.say("Notepad and today's tasks")
+    assert "calculator, Today" in await desk.say("Actually, use Today and Calculator instead")
+    assert "Save my work preference" in await desk.say("Yes")
+    assert setting("work_apps") == original
+    assert "Saved for work" in await desk.say("Save my work preference")
+    assert setting("work_apps") == {"apps": ["calculator"], "today": True}
+    assert "calculator, Today" in await desk.say("Show my work preference")
+    desk.execute.assert_not_called()
+    await desk.say("Start work")
+    assert desk.execute.call_args.args[0].parameters == {"app_name": "calculator"}
+    desk.events.assert_any_call("show_today", "")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("end", ["Cancel", "expired", "unrelated", "invalid"])
+async def test_work_edit_discard(desk, end):
+    from executor.desktop_data import setting, set_setting
+    original = {"apps": ["notepad"], "today": False}
+    set_setting("work_apps", original)
+    assert "Proposed" in await desk.say("Set my work preference to Paint")
+    if end == "expired":
+        desk.dialogue.expires = 0
+    elif end == "invalid":
+        assert "No changes" in await desk.say("Use Chrome and delete files instead")
+    else:
+        await desk.say("2 + 2" if end == "unrelated" else end)
+    await desk.say("Save my work preference")
+    assert setting("work_apps") == original
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phrase, expected, today", [
+    ("Start work without Calc", ["chrome", "notepad"], True),
+    ("Start work, but skip Google Chrome and today's tasks", ["calculator", "notepad"], False),
+    ("Today, skip Notepad and Calculator", ["chrome"], True),
+    ("Get me ready for work except Today", ["chrome", "calculator", "notepad"], False),
+    ("Today skip Firefox", [], False),
+    ("Start work without Chrome and an unknown app", [], False),
+    ("Start work without Chrome and send mail", [], False),
+    ("Today skip Chrome, Calculator, Notepad and Today", [], False),
+])
+async def test_work_override_is_temporary_and_all_or_nothing(desk, phrase, expected, today):
+    from executor.desktop_data import setting, set_setting
+    original = {"apps": ["chrome", "calculator", "notepad"], "today": True}
+    set_setting("work_apps", original)
+    await desk.say(phrase)
+    assert [c.args[0].parameters["app_name"] for c in desk.execute.call_args_list] == expected
+    assert any(c.args[0] == "show_today" for c in desk.events.call_args_list) == today
+    assert setting("work_apps") == original
+
+
+@pytest.mark.asyncio
 async def test_conditional_launch_correction_and_stale_target(desk):
     check = desk.brain.planner.executor.file._resolve_and_validate_path
     path = Mock()

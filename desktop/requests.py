@@ -94,6 +94,24 @@ def app_names(text):
     return ()
 
 
+def work_selection(text):
+    """Parse only a list of known apps and an optional Today view."""
+    selection = re.sub(r"^(?:just|only) ", "", text).removesuffix(" for now")
+    parts = re.split(r", (?:and )?| and ", selection.removeprefix("open "))
+    views = {"today", "today's tasks", "my tasks"}
+    apps = [part for part in parts if part not in views]
+    today = len(apps) != len(parts)
+    if not apps:
+        return Plan(today=True, work=True)
+    if all(apps) and (names := app_names("open " + " and ".join(apps))):
+        return Plan(names, today=today, work=True)
+    return None
+
+
+def work_summary(plan):
+    return ", ".join(plan.apps + (("Today",) if plan.today else ()))
+
+
 async def suggest(text, candidates):
     """Local model can only propose a question about explicitly mentioned apps."""
     import app_access
@@ -205,7 +223,12 @@ class Dialogue:
             if text not in {"resume launches", pending.command().casefold()}:
                 return Plan(reply="Those launches are no longer pending. Ask for the apps again.")
             return Plan(pending.apps, today=pending.today)
-        if excludes_execution(text):
+        override = re.fullmatch(
+            r"(?:today,? skip|(?:start work|get me ready for work|prepare for work),? (?:without|but skip|except)) (.+)",
+            text)
+        if override and excludes_execution(override[1]):
+            return Plan(reply="Please name only the apps to skip. Nothing opened.")
+        if not override and excludes_execution(text):
             return None
         if lookup := parse_lookup(text, previous["invoice"]):
             return Plan(lookup=lookup)
@@ -214,8 +237,32 @@ class Dialogue:
                 return None  # Explicit saving is handled by the routine editor.
             if text != "save it":
                 return Plan(reply="Choose a verified launch on Home or ask me to save a routine.")
-        if text in {"get me ready for work", "start work", "prepare for work", "today skip chrome",
-                    "show my work preference", "forget my work preference"}:
+        edit = re.fullmatch(r"(?:change|set|edit) my work preference(?: to (.+))?", text)
+        correction = (re.fullmatch(r"(?:actually,? )?use (.+?) instead", text)
+                      if previous["pending"] == "review_work" else None)
+        work_commands = {"get me ready for work", "start work", "prepare for work",
+                         "show my work preference", "forget my work preference"}
+        editing = previous["pending"] == "edit_work" and text not in work_commands and not override
+        if edit or correction or editing:
+            selection = edit[1] if edit else correction[1] if correction else text
+            if selection in {"cancel", "never mind", "stop"}:
+                return Plan(reply="Work preference unchanged.")
+            if selection and (draft := work_selection(selection)):
+                self.remember(work=draft, pending="review_work")
+                return Plan(reply=f"Proposed work preference: {work_summary(draft)}. "
+                            "Say Save my work preference or Cancel. Nothing opened.")
+            if edit and not selection:
+                self.remember(pending="edit_work")
+            else:
+                return Plan(reply="No changes made. Try Change my work preference to Notepad and Calculator.")
+            return Plan(reply="Which apps should I remember? For example, Notepad and today's tasks.")
+        if previous["pending"] == "review_work":
+            if text in {"cancel", "no", "stop", "never mind"}:
+                return Plan(reply="Work preference unchanged.")
+            if text in {"yes", "yes please", "go ahead", "save it"}:
+                self.remember(work=previous["work"], pending="review_work")
+                return Plan(reply="Say Save my work preference to keep these apps, or Cancel.")
+        if override or text in work_commands:
             from executor.desktop_data import setting, routines
             if text == "start work" and text in routines():
                 return None
@@ -229,22 +276,25 @@ class Dialogue:
                     return Plan(reply="Please forget the invalid work preference and choose apps again.")
                 today = saved.get("today") is True
                 if text == "show my work preference":
-                    return Plan(reply="Saved for work: " + ", ".join(apps + (("Today",) if today else ())) + ".")
-                if text == "today skip chrome":
-                    apps = tuple(a for a in apps if a not in {"chrome", "google chrome"})
+                    return Plan(reply=f"Saved for work: {work_summary(Plan(apps, today=today))}. "
+                                "Say Change my work preference to edit it.")
+                if override:
+                    skip = work_selection(override[1])
+                    if not skip:
+                        return Plan(reply="I couldn't identify everything to skip. Nothing opened. Try Start work without Calculator.")
+                    excluded = {APP_EXECUTABLE_MAP[name] for name in skip.apps}
+                    if not excluded.issubset({APP_EXECUTABLE_MAP[name] for name in apps}) or (skip.today and not today):
+                        return Plan(reply="That isn't in your work preference. Nothing opened.")
+                    apps = tuple(a for a in apps if APP_EXECUTABLE_MAP[a] not in excluded)
+                    today = today and not skip.today
                 return Plan(apps, today=today, work=True, reply="" if apps else "No apps to open.")
-            if text == "show my work preference":
+            if override or text == "show my work preference":
                 return Plan(reply="No work preference saved.")
             self.remember(pending="work")
             return Plan(reply="What do you want open? For example, Chrome and today’s tasks.")
         if previous["pending"] == "work":
-            selection = re.sub(r"^(?:just|only) ", "", text).removesuffix(" for now")
-            part = re.sub(r"(?:,? and |, )?(?:today's tasks|today|my tasks)$", "", selection)
-            today = part != selection
-            if not part and today:
-                return Plan(today=True, work=True)
-            if apps := app_names(re.sub(r"^(?:open )?", "open ", part, count=1)):
-                return Plan(apps, today=today, work=True)
+            if chosen := work_selection(text):
+                return chosen
         if text in {"remember that for next time", "remember this for next time", "save my work preference"}:
             if previous["work"]:
                 return Plan(previous["work"].apps, today=previous["work"].today, save_work=True)

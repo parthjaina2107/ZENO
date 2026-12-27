@@ -8,6 +8,11 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ### Recovery and follow-up coverage
 
+The [desktop tests](../tests/test_natural_desktop.py) extend C6 with
+reviewing and correcting work preferences before saving, cancellation,
+expiry and one-time exclusions. They check app aliases, multiple exclusions,
+the Today view and unknown names against simulated launches and local settings.
+
 The [invoice tests](../tests/test_document_commands.py) extend D2 with
 custom local times, leap-day offsets, duplicate requests and a file
 change during time clarification. They use temporary files and a local

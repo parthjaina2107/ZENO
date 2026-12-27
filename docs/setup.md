@@ -144,8 +144,21 @@ After another request or expiry, ask for the remaining apps by name.
 Ask “Get me ready for work”. Reply with supported app names, for example
 “Chrome and today’s tasks”. This opens them once. After a successful
 launch say “Remember that for next time” to save the work preference.
-Use “Show my work preference”, “Today skip Chrome” or “Forget my work
-preference”. A named Start work routine retains priority for “Start work”.
+Use “Show my work preference” or “Forget my work preference”. A named
+Start work routine retains priority for the exact phrase “Start work”.
+
+In 0.9.0, say “Change my work preference to Chrome, Calculator and
+today’s tasks” to review a new list without opening anything. To replace
+the draft, say “Use Notepad and Calculator instead”. Check the whole list
+and say “Save my work preference” on the next turn within 90 seconds.
+“Cancel” leaves the previous list in place. Saving grants no permissions.
+
+“Start work without Calculator” or “Today skip Chrome and today’s tasks”
+runs the rest of the saved preference once. These requests leave the
+saved list and named routines unchanged. If a name is unknown or isn’t
+in the saved list, nothing opens. Check “Show my work preference” and
+repeat the request.
+
 Home → Saved actions replaces the Shortcuts navigation item. Existing
 routines and their variables need no migration. Use Save for later on
 Home after a verified launch. Automatic schedules remain unsupported.

@@ -6,7 +6,9 @@ number, launch, work selection or pending question. They expire after
 the remaining app names after the retry expires. Resuming a launch
 checks permissions again. One-time app permissions
 exist only during approved steps. Always allow changes the named groups
-in app-access.json. A saved work preference stores app names and whether
+in app-access.json. A proposed work preference stays in conversation
+memory until confirmed, cancelled, superseded or expired. One-time
+exclusions leave the stored list unchanged. A saved work preference stores app names and whether
 to show Today in desktop-workflows.sqlite3. Say “Forget my work preference”
 to clear it. It contains no permission grants.
 

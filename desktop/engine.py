@@ -42,7 +42,7 @@ class DesktopEngine:
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
         routing_text = request_body(getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text))
-        from .requests import Dialogue, Request
+        from .requests import Dialogue, Request, work_summary
         if not hasattr(self, "dialogue"):
             self.dialogue = Dialogue()
         voice = getattr(control, "from_microphone", False)
@@ -106,7 +106,7 @@ class DesktopEngine:
                 await control.call(set_setting, "work_apps", data)
                 if not data:
                     return "Forgot the work preference."
-                return "Saved for work: " + ", ".join(intent.apps + (("Today",) if intent.today else ())) + "."
+                return f"Saved for work: {work_summary(intent)}."
             if not intent.apps:
                 if intent.today:
                     emit("show_today", "")

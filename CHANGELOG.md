@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- Review and edit work preferences without launching apps. Skip one or
+  more saved apps or Today for a single work session. Existing preferences
+  and app permissions still apply. Restart the updated preview to use
+  these phrases. No migration is required.
+
 - Choose a local invoice alert on the due date or one to seven days
   earlier, including minutes. ZENO asks for a clear time before saving.
   Existing Files and folders access and local reminders are sufficient.
