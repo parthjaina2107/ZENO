@@ -13,6 +13,12 @@ import sys
 import threading
 from pathlib import Path
 from typing import Optional
+
+if __name__ == "__main__":
+    # GHSA-rr9w-vmjp-9cg9. Block unused arithmetic before third-party imports.
+    for module in ("PIL.ImageMath", "PIL._imagingmath"):
+        sys.modules[module] = None  # type: ignore[assignment]
+
 import uvicorn
 
 # Ensure UTF-8 output on Windows consoles

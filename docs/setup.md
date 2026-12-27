@@ -1,5 +1,14 @@
 # Windows setup guide
 
+## PDF reader security update
+
+Quit ZENO and run the updated installer. For source installs with PDF
+support, run `python -m pip install -r requirements-coding.txt` in the
+active project environment and restart. Check with `python -m pip show
+pypdf` for version 7.4.2. No settings or file migration is needed.
+The standard launcher also blocks Pillow’s unused ImageMath modules.
+Screenshot capture still uses Pillow.
+
 ## 0.8.2 screen help
 
 Fresh installations have no global shortcut assigned. In Preferences,
@@ -402,7 +411,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://raw.githubusercontent.com/parthjaina2107/ZENO/bfc390c53f5ef2002452e0e46a90819ff5bfb3f9/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://raw.githubusercontent.com/parthjaina2107/ZENO/41e681c11e123a8d1045a537a089d0d69a08fcd0/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).

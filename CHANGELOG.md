@@ -2,6 +2,11 @@
 
 ## 0.8.2 maintenance preview
 
+- Update the PDF reader to pypdf 7.4.2 for the CMap memory issue.
+  Reinstall from the updated preview or refresh requirements-coding.txt.
+  The launcher blocks Pillow ImageMath while a fixed wheel is unavailable.
+  No changes to permissions or saved data.
+
 - Product comparisons require TLS 1.2 or newer. The bundled Python runtime
   supports this requirement without additional setup.
 
