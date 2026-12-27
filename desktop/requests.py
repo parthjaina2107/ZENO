@@ -43,6 +43,8 @@ class Plan:
     condition: str = ""
     lookup: Lookup | None = None
     installed_query: str = ""
+    launch_query: str = ""
+    selection: object | None = None
     routine: RoutineSuggestion | None = None
     reminder_due: float | None = None
 
@@ -167,6 +169,7 @@ class Dialogue:
         self.conditional_app = ""
         self.folder = ""
         self.invoice = None
+        self.app_choices = None
 
     def remember(self, **fields):
         self.clear()
@@ -216,6 +219,24 @@ class Dialogue:
         if request.mode != "command" or request.speech == "uncertain":
             return None
         text = " ".join(request_body(body).casefold().replace("’", "'").split()).rstrip("!?. ")
+        if previous["app_choices"]:
+            if text in {"no", "cancel", "never mind"}:
+                return Plan(reply="Cancelled. Nothing opened.")
+            if choice := re.fullmatch(r"(?:(?:choose|use) )?(?:number )?(\d{1,2}|one|two|three|four|five)", text):
+                query, options = previous["app_choices"]
+                words: list[str] = list("zero one two three four five".split())
+                number = int(choice[1]) if choice[1].isdigit() else words.index(choice[1])
+                if 1 <= number <= len(options):
+                    return Plan(launch_query=query, selection=options[number - 1])
+                return Plan(reply="Invalid selection. Ask for the installed app again.")
+        if requested := re.fullmatch(r"(?:open|launch|start) (?:the )?installed (?:app|application)(?: (.+))?", text):
+            name = re.sub(r"^(?:named|called) ", "", requested[1] or "").removesuffix(" please")
+            if (not re.fullmatch(r"[\w][\w +#()-]{1,69}", name) or " -" in name
+                    or re.search(r"\b(?:and|then|if|unless|without|except|but|not|never|with)\b", name)):
+                return Plan(reply="Give one installed app name without arguments. Nothing opened.")
+            if names := app_names("open " + name):
+                return Plan(names)
+            return Plan(launch_query=name)
         if (query := app_query(text)) is not None:
             if not query:
                 return Plan(reply="Give a short app name, for example Find installed apps named Studio.")

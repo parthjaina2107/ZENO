@@ -6,6 +6,14 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Step 02 · Registered app launch
+
+[Launch tests](../tests/test_registered_launch.py) exercise temporary
+Windows shortcuts, ambiguous choices, changed paths and permissions,
+approval expiry, alias priority, delayed focus and uncertain results.
+Process starts and foreground windows are simulated. A1–A4 still need
+live verification on Windows, including changed tabs and focus.
+
 ### Step 01 · Installed app lookup
 
 The [lookup suite](../tests/test_installed_apps.py) covers typed and

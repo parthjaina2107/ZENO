@@ -1,6 +1,6 @@
 # ZENO Desktop 0.9.0 implementation plan
 
-**Next step 02 · Open the chosen app safely.** Start here for the next
+**Next step 03 · Understand the whole request.** Start here for the next
 change. This document sets the remaining build order. The
 [original plan](assistant-implementation-plan.md) explains the design,
 the [acceptance record](assistant-acceptance.md) defines the scenarios,
@@ -77,7 +77,8 @@ approval before starting this later sequence.
 | Step | Status | Evidence and next action |
 | --- | --- | --- |
 | 01 | Implemented | [26 offline cases](assistant-acceptance.md#step-01--installed-app-lookup) cover read-only App Paths lookup. Verify the real registry and access prompt in step 10. |
-| 02 | Next | Start with synthetic Start menu entries. Reject arguments and changed targets before connecting any launch action. |
+| 02 | Implemented | [Registered launch tests](assistant-acceptance.md#step-02--registered-app-launch) cover selection, revalidation and foreground identity. Live verification remains in step 10. |
+| 03 | Next | Extend validated local proposals to arithmetic and Notepad input. |
 
-Steps 03–14 are queued. Update this log and the current step at the top
+Steps 04–14 are queued. Update this log and the current step at the top
 together. Record manual results against the tested commit and environment.

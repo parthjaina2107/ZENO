@@ -87,6 +87,9 @@ class DesktopEngine:
         intent = await control.wait(self.dialogue.resolve(request, routing_text))
         if intent:
             clear_pending()
+            if intent.launch_query:
+                from .app_launch import launch
+                return await launch(self, intent, control, approve, emit)
             if intent.installed_query:
                 from .installed_apps import find_installed
                 return await find_installed(intent.installed_query, control)

@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- “Open installed app Studio” can offer a choice of registered programs
+  and shared Start menu targets under Program Files. Check the path before
+  approving. Uses Installed app lookup and the relevant app access group.
+  Restart after updating. No migration or new packages are required.
+
 - Ask “Find installed apps named Studio” to check Windows App Paths by
   display name or executable name. The new **Installed app lookup**
   permission is off by default and can be granted once. This read-only

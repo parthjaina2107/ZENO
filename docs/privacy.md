@@ -9,6 +9,12 @@ and counts can appear in Activity or be spoken using the configured
 voice service. The reply omits full installation paths. Disable the
 lookup independently from launch permissions in App access.
 
+“Open installed app” can also read matching shared Start menu shortcuts.
+The local choice list holds paths and file identities for up to 90 seconds.
+Matching parent folder names may appear in replies. The native launch
+approval shows the full path. The launch check compares the foreground
+process executable with that approved path.
+
 Native desktop follow-ups keep short-lived references to the previous
 number, launch, work selection or pending question. They expire after
 90 seconds or clear on a new unrelated turn. Activity can still display

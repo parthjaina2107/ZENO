@@ -179,7 +179,7 @@ def lookup(query, control):
     return f"{prefix}Windows registrations found: {len(matches)}. {results}.{more}"
 
 
-async def find_installed(query, control):
+async def find_installed(query, control, *, launch=False):
     """Consent for this lookup never grants permission to open any application."""
     from server.remote_access import desktop_unlocked
 
@@ -192,8 +192,9 @@ async def find_installed(query, control):
         if choice is False or (choice is None and not control.request_access):
             return app_access.denial(FEATURE)
         if choice is None:
-            prompt = (f"Look up installed apps matching “{query}” in Windows registrations. "
-                      "Always allow keeps Installed app lookup on. No apps will open.")
+            sources = "Windows registrations and shared Start menu shortcuts" if launch else "Windows registrations"
+            prompt = (f"Look up installed apps matching “{query}” in {sources}. "
+                      "Always allow keeps Installed app lookup on. This lookup cannot launch an app.")
             decision = await control.wait(control.request_access(prompt, (FEATURE,)))
             control.check()
             if not desktop_unlocked():
@@ -205,6 +206,9 @@ async def find_installed(query, control):
             else:
                 return "Cancelled. No apps checked."
         with app_access.for_step(once):
+            if launch:
+                from .app_launch import candidates
+                return await control.call(candidates, query, control), once
             return await control.call(lookup, query, control)
     except PermissionError:
         return "App lookup stopped. Check Installed app lookup and unlock the desktop."

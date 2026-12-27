@@ -40,6 +40,24 @@ Others run from redirected or network locations that ZENO skips. If no
 match appears, check the Windows Start menu. This lookup is read-only.
 Numbered results are for comparison and cannot be launched by number.
 
+### Open a registered app
+
+Try “Open installed app Studio” or “Launch installed app named Audacity”.
+Use one name without arguments. Built-in names like Calculator keep their
+existing launch flow. Other names use **Installed app lookup** to check
+App Paths and matching shared Start menu shortcuts. Only direct local
+executables under Program Files or Program Files (x86) qualify. ZENO
+skips shortcut arguments, redirected paths and per-user installs outside
+those folders.
+
+If asked which app, reply “Choose two” within 90 seconds or say “Cancel”.
+The lookup may ask again after a one-time grant. Check the application
+access group and the full executable path in the separate approval
+prompt. Decline unfamiliar paths. Even with access enabled, the discovered
+program needs your approval. ZENO checks the selection again and requests
+one launch. If the foreground window cannot be confirmed, check the
+taskbar before asking again.
+
 ## PDF reader security update
 
 Quit ZENO and run the updated installer. For source installs with PDF
