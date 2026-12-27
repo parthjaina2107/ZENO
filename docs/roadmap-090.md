@@ -1,6 +1,6 @@
 # ZENO Desktop 0.9.0 implementation plan
 
-**Next step 03 · Understand the whole request.** Start here for the next
+**Next step 04 · Remember the right target.** Start here for the next
 change. This document sets the remaining build order. The
 [original plan](assistant-implementation-plan.md) explains the design,
 the [acceptance record](assistant-acceptance.md) defines the scenarios,
@@ -78,7 +78,8 @@ approval before starting this later sequence.
 | --- | --- | --- |
 | 01 | Implemented | [26 offline cases](assistant-acceptance.md#step-01--installed-app-lookup) cover read-only App Paths lookup. Verify the real registry and access prompt in step 10. |
 | 02 | Implemented | [Registered launch tests](assistant-acceptance.md#step-02--registered-app-launch) cover selection, revalidation and foreground identity. Live verification remains in step 10. |
-| 03 | Next | Extend validated local proposals to arithmetic and Notepad input. |
+| 03 | Implemented | [Whole request tests](assistant-acceptance.md#step-03--whole-requests) cover arithmetic and confirmed Notepad input. Recheck real model performance during trials. |
+| 04 | Next | Bind file and editor references to verified identities and clear them on changes. |
 
-Steps 04–14 are queued. Update this log and the current step at the top
+Steps 05–14 are queued. Update this log and the current step at the top
 together. Record manual results against the tested commit and environment.

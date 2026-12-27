@@ -6,6 +6,14 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Step 03 · Whole requests
+
+[Desktop tests](../tests/test_natural_desktop.py) exercise direct arithmetic,
+optional local intent classification, missing and malformed model output,
+an extra operation, invented values, expiry, cancellation and an unverified
+Notepad target. The model and app dispatch are simulated. Real Ollama
+classification and editor behavior remain separate checks.
+
 ### Step 02 · Registered app launch
 
 [Launch tests](../tests/test_registered_launch.py) exercise temporary

@@ -289,6 +289,66 @@ async def test_no_prefix_execution(desk, query):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("phrase", ["Calculate 18% of 750 and put the answer in Notepad",
+                                    "What is 15 times 9, then type it into Note Pad?"])
+async def test_calculation_preview_uses_local_arithmetic_only(desk, monkeypatch, phrase):
+    model = AsyncMock()
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    assert "Put 135 into Notepad?" in await desk.say(phrase)
+    model.assert_not_awaited()
+    desk.execute.assert_not_called()
+    await desk.say("Yes")
+    assert [item.args[0].parameters for item in desk.execute.call_args_list] == [
+        {"app_name": "notepad"}, {"text": "135"}]
+    assert not desk.dialogue.pending
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("response", ["bad JSON", '{"operation":"calculate"}',
+                                      '{"operation":"calculate_notepad","value":"999"}',
+                                      '{"operation":"open_app"}', '{"operation":"clarify"}', None])
+async def test_model_cannot_supply_an_answer_or_add_steps(desk, monkeypatch, response):
+    monkeypatch.setattr(config, "LOCAL_LLM_ENABLED", True)
+    model = AsyncMock(return_value=SimpleNamespace(text=response))
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    reply = await desk.say("Help me figure out 15 times 9 and put the answer in Notepad")
+    assert "Please say Calculate" in reply
+    assert not desk.dialogue.number and not desk.dialogue.pending
+    desk.execute.assert_not_called()
+    model.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_local_math_intent_confirmation_and_target_verification(desk, monkeypatch):
+    monkeypatch.setattr(config, "LOCAL_LLM_ENABLED", True)
+    model = AsyncMock(return_value=SimpleNamespace(text='{"operation":"calculate"}'))
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    assert await desk.say("I need the answer to 20 + 2") == "22."
+    model.return_value.text = '{"operation":"calculate_notepad"}'
+    phrase = "Figure out 12 + 5 and put the result in Notepad"
+    assert "Put 17" in await desk.say(phrase)
+    assert "Cancelled" in await desk.say("No")
+    desk.execute.assert_not_called()
+    await desk.say(phrase)
+    desk.execute.return_value = ActionResult(True, "Window changed", {"verified": False})
+    assert "No text" in await desk.say("Yes")
+    assert desk.execute.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_local_math_missing_model_incomplete_and_expiry(desk, monkeypatch):
+    model = AsyncMock()
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    assert "Please say Calculate" in await desk.say("Figure out 13 + 1")
+    assert "one calculation" in await desk.say("Figure out 13 + 1 and open Paint")
+    model.assert_not_awaited()
+    await desk.say("Calculate 13 + 1 and put it in Notepad")
+    desk.dialogue.expires = 0
+    assert "Which number" in await desk.say("Put it in Notepad")
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_proposal_is_bounded_and_requires_answer(desk, monkeypatch):
     monkeypatch.setattr(config, "LOCAL_LLM_ENABLED", True)
     model = AsyncMock(return_value=SimpleNamespace(text='{"apps":["chrome"]}'))

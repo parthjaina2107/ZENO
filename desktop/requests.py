@@ -127,6 +127,51 @@ def work_summary(plan):
     return ", ".join(plan.apps + (("Today",) if plan.today else ()))
 
 
+async def local_math_choice(request, expected):
+    """The model chooses a label only. No model-supplied values, targets or commands."""
+    import app_access
+    from config import config
+    from brain.local_llm import generate_local
+
+    if not config.LOCAL_LLM_ENABLED or not app_access.allowed("local_ai"):
+        return False
+    schema = {"type": "object", "additionalProperties": False, "required": ["operation"],
+              "properties": {"operation": {"type": "string", "enum": [expected, "clarify"]}}}
+    try:
+        reply = await generate_local(request, {
+            "response_schema": schema, "response_mime_type": "application/json", "temperature": 0,
+            "system_instruction": "Classify the whole request. calculate means answer only. "
+            "calculate_notepad means calculate and propose entering the result in Notepad. "
+            "Choose clarify for questions about capabilities, conditions, negation or unrelated work."})
+        return json.loads(reply.text) == {"operation": expected} and app_access.allowed("local_ai")
+    except Exception:
+        return False
+
+
+async def calculation_request(text):
+    """Require a complete numeric expression and a fully specified optional destination."""
+    split = re.fullmatch(r"(.+?),? (?:and then|then|and) (?:put|enter|write|type|paste) "
+                         r"(?:it|that|the (?:answer|result|number)) (?:in|into) note ?pad(?: for me)?", text)
+    expression = split[1] if split else text
+    wrapper = re.fullmatch(r"(?:help me (?:figure out|solve|work out)|i (?:need|want) (?:the )?"
+                           r"(?:answer|result) (?:to|for)|figure out|solve for me) (.+)", expression)
+    if not split and not wrapper:
+        return None
+    question = wrapper[1] if wrapper else expression
+    result = answer(question)
+    if not result or not re.fullmatch(r"-?\d+(?:\.\d+)?\.", result):
+        if split or re.search(r"\d", question):
+            return Plan(reply="Please give one calculation and, if needed, ask to put the result in Notepad.")
+        return None
+    if wrapper:
+        expected = "calculate_notepad" if split else "calculate"
+        if not await local_math_choice(text, expected):
+            return Plan(reply="Please say Calculate followed by the expression. Nothing was opened.")
+    if split:
+        return Plan(value=result[:-1], reply=f"{result} Put {result[:-1]} into Notepad?")
+    return Plan(reply=result)
+
+
 async def suggest(text, candidates):
     """Local model can only propose a question about explicitly mentioned apps."""
     import app_access
@@ -375,6 +420,11 @@ class Dialogue:
             return Plan(reply="Ask me to get ready for work first, then tell me what to remember.")
         if previous["proposal"] and text in {"yes", "yes please", "open them", "go ahead"}:
             return Plan(previous["proposal"])
+        if previous["pending"] == "review_number":
+            if text in {"yes", "yes please", "go ahead", "put it in notepad"}:
+                return Plan(("notepad",), value=previous["number"])
+            if text in {"no", "cancel", "stop", "never mind"}:
+                return Plan(reply="Cancelled. Nothing entered.")
         if re.fullmatch(r"(?:put|type|enter|write|paste) (?:that|it|(?:that|the|this) "
                         r"(?:number|answer|result|figure|value)) (?:in|into|on) note ?pad(?: for me)?", text):
             if previous["number"]:
@@ -400,6 +450,12 @@ class Dialogue:
             if re.fullmatch(r"-?\d+(?:\.\d+)?\.", result):
                 self.remember(number=result[:-1])
             return Plan(reply=result)
+        if calculation := await calculation_request(text):
+            if calculation.value:
+                self.remember(number=calculation.value, pending="review_number")
+            elif re.fullmatch(r"-?\d+(?:\.\d+)?\.", calculation.reply):
+                self.remember(number=calculation.reply[:-1])
+            return calculation
         for split in re.finditer(r",? (?:and then|and|then) (?:tell me |calculate |work out )?", text):
             if not (apps := app_names(text[:split.start()])):
                 continue

@@ -1,5 +1,11 @@
 # Data and privacy overview
 
+For supported indirect calculation requests such as “Help me figure out
+15 times 9”, ZENO can pass the wording, including operands, to enabled
+Local Ollama for intent classification. The calculator computes the value
+locally. The model cannot supply the number or select an editor. Direct
+“Calculate” requests use the calculator without that classification.
+
 **Installed app lookup** checks local Windows App Paths registrations
 and reads display names and versions from eligible executable files on
 request. The desktop checks access before scanning and again before

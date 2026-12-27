@@ -11,6 +11,12 @@ Try these requests by typing or speaking on the desktop.
   Say “Yes” on the next turn to open it. A different request clears the offer.
 - “What's half of 86?” Follow with “Put that figure in Notepad.”
   Check the target editor before approving text entry.
+- “Calculate 18% of 750 and put the answer in Notepad” gives a preview
+  of 135. Reply “Yes” within 90 seconds to continue or “Cancel” to drop
+  it. Notepad and keyboard access still apply. This wording works offline.
+  With Local Ollama enabled and a model available, try “Help me figure
+  out 15 times 9 and put the result in Notepad”. If ZENO asks you to
+  rephrase, use the direct “Calculate” form.
 - “Search Downloads for files containing parking permit.” Enable **Files and
   folders** to search locally. For a folder outside Documents, Downloads or
   Desktop, use the folder picker in Assist.

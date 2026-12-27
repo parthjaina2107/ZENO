@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- Review an arithmetic result and confirm its entry in Notepad in one
+  conversation. Direct calculations stay offline. Optional Local Ollama
+  classification supports additional wording. Restart after updating.
+  No new permissions or migration are required for this change.
+
 - “Open installed app Studio” can offer a choice of registered programs
   and shared Start menu targets under Program Files. Check the path before
   approving. Uses Installed app lookup and the relevant app access group.
