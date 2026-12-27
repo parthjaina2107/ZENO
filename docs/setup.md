@@ -1,5 +1,14 @@
 # Windows setup guide
 
+## PDF reader security update
+
+Quit ZENO and run the updated installer. For source installs with PDF
+support, run `python -m pip install -r requirements-coding.txt` in the
+active project environment and restart. Check with `python -m pip show
+pypdf` for version 7.4.2. No settings or file migration is needed.
+The standard launcher also blocks Pillow’s unused ImageMath modules.
+Screenshot capture still uses Pillow.
+
 ## 0.8.2 screen help
 
 Fresh installations have no global shortcut assigned. In Preferences,
