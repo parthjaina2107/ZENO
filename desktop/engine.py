@@ -87,6 +87,9 @@ class DesktopEngine:
         intent = await control.wait(self.dialogue.resolve(request, routing_text))
         if intent:
             clear_pending()
+            if intent.installed_query:
+                from .installed_apps import find_installed
+                return await find_installed(intent.installed_query, control)
             if intent.routine:
                 if intent.reminder_due is not None:
                     return await control.call(self.save_routine_reminder, intent.routine.label(),

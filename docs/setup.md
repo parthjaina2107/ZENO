@@ -3,7 +3,7 @@
 ## 0.9.0 desktop requests
 
 Quit ZENO and install the updated Windows preview or restart from updated
-source. Existing permissions apply. No new model or data migration is needed.
+source. No new model or data migration is needed.
 Try these requests by typing or speaking on the desktop.
 
 - “Open both Paint and Notepad.” Follow with “Calculator too.”
@@ -19,6 +19,26 @@ Try these requests by typing or speaking on the desktop.
 
 See the [desktop benchmark](assistant-acceptance.md#090-desktop-benchmark)
 for what was tested and how to reproduce the results.
+
+### Look up an installed app
+
+In desktop command mode, try “Is Visual Studio installed?” or “Find
+installed apps named Studio”. Choose **Allow once** to check only this
+request or **Always allow** to keep **Installed app lookup** enabled in
+**App access → Applications**. The new permission starts off, including
+on upgrades. If you previously disabled it, turn it back on in App access.
+It grants no permission to open or close applications.
+
+ZENO checks Windows App Paths registrations for your user and the computer.
+It matches the program filename, product name and description. Exact matches
+appear before partial matches. Up to five results appear, with versions
+when available. A partial search means ZENO skipped entries or reached
+the scan limit. Try a more specific name to narrow the displayed list.
+
+Some programs have only a Start menu shortcut or a Store registration.
+Others run from redirected or network locations that ZENO skips. If no
+match appears, check the Windows Start menu. This lookup is read-only.
+Numbered results are for comparison and cannot be launched by number.
 
 ## PDF reader security update
 

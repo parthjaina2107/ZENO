@@ -10,6 +10,7 @@ from brain.workflows import controls
 from brain.companion import request_body
 from brain.nlu import excludes_execution
 from .documents import Lookup, parse_lookup
+from .installed_apps import app_query
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ class Plan:
     forget_work: bool = False
     condition: str = ""
     lookup: Lookup | None = None
+    installed_query: str = ""
     routine: RoutineSuggestion | None = None
     reminder_due: float | None = None
 
@@ -214,6 +216,10 @@ class Dialogue:
         if request.mode != "command" or request.speech == "uncertain":
             return None
         text = " ".join(request_body(body).casefold().replace("’", "'").split()).rstrip("!?. ")
+        if (query := app_query(text)) is not None:
+            if not query:
+                return Plan(reply="Give a short app name, for example Find installed apps named Studio.")
+            return Plan(installed_query=query)
         # Never pass a local search to the general web-search fallback.
         local_search = re.match(
             r"^search (?:(?:my )?(?:downloads|documents|desktop)\b|for files\b|.{1,100}? for files\b)", text)

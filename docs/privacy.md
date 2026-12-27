@@ -1,5 +1,14 @@
 # Data and privacy overview
 
+**Installed app lookup** checks local Windows App Paths registrations
+and reads display names and versions from eligible executable files on
+request. The desktop checks access before scanning and again before
+returning results. It does not save an inventory or send the query to
+a search engine or reasoning model. Matching names, filenames, versions
+and counts can appear in Activity or be spoken using the configured
+voice service. The reply omits full installation paths. Disable the
+lookup independently from launch permissions in App access.
+
 Native desktop follow-ups keep short-lived references to the previous
 number, launch, work selection or pending question. They expire after
 90 seconds or clear on a new unrelated turn. Activity can still display

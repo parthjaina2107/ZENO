@@ -2,6 +2,12 @@
 
 ## 0.9.0 preview
 
+- Ask “Find installed apps named Studio” to check Windows App Paths by
+  display name or executable name. The new **Installed app lookup**
+  permission is off by default and can be granted once. This read-only
+  feature does not open applications. Restart the updated preview.
+  No new dependencies or data migration are required.
+
 - After “Every morning open Notepad and Calculator”, choose a one-time
   reminder or review a saved routine. Alerts never launch apps. Restart
   the updated desktop and enable local awareness for reminders. Existing

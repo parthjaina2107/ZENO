@@ -6,6 +6,22 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Step 01 · Installed app lookup
+
+The [lookup suite](../tests/test_installed_apps.py) covers typed and
+final-transcript commands, exact and partial matches, duplicate paths,
+same-name installs, missing metadata, empty and partial results, unsafe
+paths, lock, cancellation, revocation and first-use access. Its simulated
+registry checks both user and machine views. The desktop tests fail if a
+query reaches the general assistant or launches a program.
+
+Run `.venv\Scripts\python.exe -m pytest tests/test_installed_apps.py -q`
+on Windows. These 26 cases are separate from the frozen wording sets.
+They do not enumerate the tester's applications. A read-only resource
+check also returned the display name and version for Windows Notepad.
+An end-to-end check of the real registry and permission prompt remains
+in the Windows trial. Discovery grants no launch permission.
+
 ### Recovery and follow-up coverage
 
 For C3, the [desktop tests](../tests/test_natural_desktop.py) use a temporary
