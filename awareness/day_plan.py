@@ -116,19 +116,27 @@ def source(provider, day, fetch) -> Source:
     return {"status": "Unavailable · refresh to retry", "rows": []}
 
 
-def slots(now, day, events, tasks):
+def free_windows(now, day, events, duration=WINDOW, count=3):
+    """Find up to three non-overlapping openings in today's local workday."""
+    if duration <= 0 or not 0 <= count <= 3:
+        raise ValueError("Invalid meeting duration or count.")
     cursor = max(ceil(now / 300) * 300, day.replace(hour=9).timestamp())
     close = day.replace(hour=18).timestamp()
     result = []
     for event in events + [dict(start=close, end=close, busy=True)]:
         if not event["busy"]:
             continue
-        while cursor + WINDOW <= min(close, event["start"]) and len(result) < min(3, len(tasks)):
-            task = tasks[len(result)]
-            result.append(dict(start=cursor, end=cursor+WINDOW, title=task["title"], id=task["id"]))
-            cursor += WINDOW
+        while cursor + duration <= min(close, event["start"]) and len(result) < count:
+            result.append((cursor, cursor + duration))
+            cursor += duration
         cursor = max(cursor, ceil(event["end"] / 300) * 300)
     return result
+
+
+def slots(now, day, events, tasks):
+    windows = free_windows(now, day, events, count=min(3, len(tasks)))
+    return [dict(start=start, end=end, title=task["title"], id=task["id"])
+            for (start, end), task in zip(windows, tasks, strict=False)]
 
 
 def plan(mode="plan") -> DayPlan:

@@ -11,6 +11,7 @@ from brain.companion import request_body
 from brain.nlu import excludes_execution
 from .documents import Lookup, parse_lookup
 from .installed_apps import app_query
+from .meetings import MeetingRequest, parse_meeting
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,7 @@ class Plan:
     forget_work: bool = False
     condition: str = ""
     lookup: Lookup | None = None
+    meeting: MeetingRequest | None = None
     installed_query: str = ""
     launch_query: str = ""
     selection: object | None = None
@@ -234,6 +236,7 @@ class Dialogue:
         self.folder = ""
         self.invoice = None
         self.app_choices = None
+        self.availability = None
         self.editor: EditorReference | None = None
 
     def remember(self, **fields):
@@ -284,6 +287,8 @@ class Dialogue:
         if request.mode != "command" or request.speech == "uncertain":
             return None
         text = " ".join(request_body(body).casefold().replace("’", "'").split()).rstrip("!?. ")
+        if len(text) <= 200 and (meeting := parse_meeting(text, previous["availability"])):
+            return Plan(meeting=meeting)
         if re.match(r"^append\b", text) and "same notepad" in text:
             literal = re.fullmatch(r'append ["“]([^"“”\r\n]{1,300})["”] to (?:the )?same notepad (?:tab|document)[.!?]?',
                                    request_body(body), re.I)

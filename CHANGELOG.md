@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- Request meeting times from today's primary Google Calendar and preview
+  a local reply using a numbered slot. ZENO rechecks availability before
+  drafting. Restart after updating. Existing read-only Calendar access
+  is sufficient. No Gmail grant, new packages or data migration required.
+
 - Summarize a numbered search result with quoted lines or use a selected
   Assist result in a weekly report. The preview and saved file include
   citations for unchanged suggestions. ZENO checks source revisions

@@ -26,6 +26,22 @@ Try these requests by typing or speaking on the desktop.
 See the [desktop benchmark](assistant-acceptance.md#090-desktop-benchmark)
 for what was tested and how to reproduce the results.
 
+### Suggest a meeting time and draft a reply
+
+Connect [Google Calendar](#05-day-planner-accounts) and enable its App
+access switch. In desktop command mode ask “When am I free today?” for
+30-minute suggestions or “Find 45 free minutes today”. Choose 15 to 120
+minutes. ZENO checks today's primary calendar between 09:00 and 18:00
+local time and lists up to three openings. Other calendars, appointments
+outside that window and other people's availability are outside this check.
+
+Within 90 seconds, say “Draft a reply with option two” using a displayed
+number. ZENO checks the slot again and previews the date, time and UTC
+offset. If the account refreshed, a meeting changed or time ran out,
+ask for fresh options. The preview needs no Gmail access. It clears
+any pending send code, selects no recipient and never books a meeting,
+saves a Gmail draft or sends a message.
+
 ### From search results to a weekly report
 
 Enable **Files and folders** under **App access**. In desktop command

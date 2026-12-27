@@ -6,6 +6,16 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Step 07 · Meeting replies
+
+[Synthetic account tests](../tests/test_meeting_replies.py) check overlapping
+events, choice expiry, calendar changes, interruptions to authorization,
+provider errors, unavailable times and event text containing instructions.
+Only calendar reads are permitted by the fixture. Local reply previews
+invalidate prior send codes. [Gmail tests](../tests/test_gmail.py) separately
+check changed recipients and revisions, declined confirmation and repeated
+send attempts. No live account was used. Recheck consented accounts in step 10.
+
 ### Step 06 · Document workflows
 
 [Document commands](../tests/test_document_commands.py) cover numbered

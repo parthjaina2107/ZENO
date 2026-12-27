@@ -1,6 +1,6 @@
 # ZENO Desktop 0.9.0 implementation plan
 
-**Next step 07 · Connect email and calendar.** Start here for the next
+**Next step 08 · Improve screen guidance.** Start here for the next
 change. This document sets the remaining build order. The
 [original plan](assistant-implementation-plan.md) explains the design,
 the [acceptance record](assistant-acceptance.md) defines the scenarios,
@@ -82,7 +82,8 @@ approval before starting this later sequence.
 | 04 | Implemented | [Target tests](assistant-acceptance.md#step-04--target-references) exercise the same invoice and tab. Check live focus and lock in step 10. |
 | 05 | Implemented | [Recovery tests](assistant-acceptance.md#step-05--routine-recovery) cover saved launch lists, edits, independent calculations and uncertain writes. |
 | 06 | Implemented | [Document workflow tests](assistant-acceptance.md#step-06--document-workflows) cover numbered passages, selected notes, citations and verified saves. |
-| 07 | Next | Use synthetic accounts to test drafts and calendar suggestions before any live account checks. |
+| 07 | Implemented | [Meeting replies](assistant-acceptance.md#step-07--meeting-replies) use rechecked availability and local drafts. Live account verification remains in step 10. |
+| 08 | Next | Clarify ambiguous screen targets and improve fallback when controls are unavailable. |
 
-Steps 08–14 are queued. Update this log and the current step at the top
+Steps 09–14 are queued. Update this log and the current step at the top
 together. Record manual results against the tested commit and environment.

@@ -1,5 +1,12 @@
 # Data and privacy overview
 
+Meeting suggestions read today's primary Google Calendar on demand and
+check it again before preparing a local reply. Only time ranges, local
+day, expiry and the calendar token file's revision are kept for the
+follow-up. Titles and attendees are excluded from reply text. Suggested
+times and the preview can appear in Activity or be spoken using the
+configured voice provider. This workflow does not contact Gmail.
+
 After a verified Notepad entry with continuing access, the desktop
 can retain the window, process and editor accessibility identifiers
 in memory for up to 90 seconds. These identifiers do not grant access.

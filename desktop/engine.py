@@ -87,6 +87,19 @@ class DesktopEngine:
         intent = await control.wait(self.dialogue.resolve(request, routing_text))
         if intent:
             clear_pending()
+            if intent.meeting:
+                from .meetings import availability
+                from awareness.gmail import GmailMailbox
+                mailbox = getattr(self.brain, "gmail_mailbox", None)
+                if mailbox and not intent.meeting.minutes:
+                    mailbox.pending = mailbox.reply_hint = None
+                message, context, words = await control.call(availability, intent.meeting, control)
+                control.check()
+                if context:
+                    self.dialogue.remember(availability=context)
+                if words:
+                    return (mailbox or GmailMailbox()).local_reply(words)
+                return message
             if intent.launch_query:
                 from .app_launch import launch
                 return await launch(self, intent, control, approve, emit)
