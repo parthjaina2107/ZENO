@@ -1,5 +1,8 @@
 # ZENO • Ask once, get the work done
 
+Follow the [0.9.0 roadmap](roadmap-090.md) for the current step and
+remaining work. This document preserves the original design and estimates.
+
 The original plan used [0.7.1](preview-071-verification.md) at `0f0fcdc`
 as its baseline. The 0.8.2 preview at `64bf432` includes work from all five
 checkpoints. See the [acceptance record](assistant-acceptance.md#082-progress)

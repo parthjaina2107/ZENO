@@ -187,6 +187,7 @@ checkout, dependencies, API configuration, microphone setup, first use and updat
 | [Windows setup](docs/setup.md) | Install, configure, run, update and troubleshoot |
 | [Desktop guide](docs/desktop.md) | Custom shortcut, microphone and cancellation |
 | [0.8.2 error-fixing plan](docs/082-fix-plan.md) | Scan results, reproducible errors, priorities and Windows retest criteria |
+| [Current 0.9.0 roadmap](docs/roadmap-090.md) | Next step, ordered implementation work, tests and release decisions |
 | [Assistant implementation plan](docs/assistant-implementation-plan.md) | Natural requests, optional saved actions and [acceptance cases](docs/assistant-acceptance.md) |
 | [Earlier implementation plan](docs/implementation-plan.md) | Everyday workflows, milestone history and longer-term proposals |
 | [Awareness and accounts](docs/awareness.md) | Work updates, Gmail/Outlook and voice |
