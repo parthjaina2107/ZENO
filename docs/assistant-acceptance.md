@@ -8,6 +8,11 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ### Recovery and follow-up coverage
 
+The [invoice tests](../tests/test_document_commands.py) extend D2 with
+custom local times, leap-day offsets, duplicate requests and a file
+change during time clarification. They use temporary files and a local
+reminder store. Actual alert delivery still needs a live desktop check.
+
 The [desktop tests](../tests/test_natural_desktop.py) simulate a missing
 middle app, skipping or resuming it, edited and expired retries, a retained
 Today request, and permission revocation. They also chain arithmetic into

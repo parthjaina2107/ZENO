@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- Choose a local invoice alert on the due date or one to seven days
+  earlier, including minutes. ZENO asks for a clear time before saving.
+  Existing Files and folders access and local reminders are sufficient.
+  No reminder migration is needed.
+
 - Resume interrupted app launches from Activity or skip a missing app
   without reopening earlier apps. Chain calculations such as “Double
   that” and send the latest number to Notepad. Restart after updating.

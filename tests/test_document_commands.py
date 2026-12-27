@@ -88,6 +88,46 @@ async def test_no_unsafe_reminder(office, case, monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("phrase, expected, label", [
+    ("two days before it's due at 4:30 PM", "2040-02-28 at 4:30 PM", "in 2 days"),
+    ("7 days before at twelve in the afternoon", "2040-02-23 at 12 PM", "in 7 days"),
+    ("on the due date at 12:05 a.m.", "2040-03-01 at 12:05 AM", "today"),
+    ("a day before at 11:59 pm", "2040-02-29 at 11:59 PM", "tomorrow"),
+])
+async def test_custom_invoice_reminder(office, phrase, expected, label):
+    (office.folder / "invoice.txt").write_text("Due 2040-03-01")
+    for attempt in range(2):
+        await office.say(ASK)
+        reply = await office.say("Remind me " + phrase)
+        assert expected in reply
+        assert ("Already set" in reply) == bool(attempt)
+    item, = office.awareness.store.get("reminders")
+    assert label in item["text"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phrase", ["the day before at 6", "two days before at 13 pm",
+                                    "on the due date at 4:65 PM", "8 days before at 5 PM"])
+async def test_unclear_invoice_time_requires_explicit_correction(office, phrase):
+    (office.folder / "invoice.txt").write_text("Due 2040-03-01")
+    await office.say(ASK)
+    assert "AM or PM" in await office.say("Remind me " + phrase)
+    assert not office.awareness.store.get("reminders", [])
+    assert "2040-02-29 at 6 PM" in await office.say("Remind me one day before at six PM")
+
+
+@pytest.mark.asyncio
+async def test_invoice_changes_between_time_clarification_and_save(office):
+    file = office.folder / "invoice.txt"
+    file.write_text("Due 2040-03-01")
+    await office.say(ASK)
+    assert "AM or PM" in await office.say("Remind me two days before at 4")
+    file.write_text("Due 2040-03-03")
+    assert "changed" in await office.say("Remind me two days before at 4 PM")
+    assert not office.awareness.store.get("reminders", [])
+
+
+@pytest.mark.asyncio
 async def test_choose_tied_invoice(office):
     for n in (1, 2):
         file = office.folder / f"invoice{n}.txt"

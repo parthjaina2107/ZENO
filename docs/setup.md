@@ -96,8 +96,12 @@ date against the file. Use explicit labels such as “Due date 2040-03-01”
 or “Payment due 1 March 2040”. Scanned images require searchable text.
 
 With awareness enabled, say “Remind me the day before at 9 AM” within
-90 seconds. This saves a local alert immediately after checking the
-source again. Say “List reminders” to verify it. Keep ZENO running and
+90 seconds. In 0.9.0 you can also say “Remind me two days before it’s
+due at 4:30 PM” or “Remind me on the due date at 12 PM”.
+Choose the due date or one to seven calendar days earlier.
+Include AM or PM. If asked to clarify, repeat the full reminder with
+the corrected time. ZENO rechecks the source before saving the local
+alert. Say “List reminders” to verify it. Keep ZENO running and
 the PC awake. Quiet hours and polling can delay alerts.
 
 ## 0.8.0 natural desktop requests

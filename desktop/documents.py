@@ -6,6 +6,7 @@ import re
 from uuid import uuid4
 
 import app_access
+from brain.everyday import normalize_numbers
 from executor.passage_search import FileOps, LIMIT, passages, permitted, search
 
 
@@ -33,7 +34,9 @@ class Lookup:
     folder: str = ""
     query: str = ""
     newest: bool = False
-    reminder: bool = False
+    reminder: time | None = None
+    days_before: int = 0
+    clarify_time: bool = False
     source: Invoice | None = None
     selection: tuple = ()
 
@@ -76,8 +79,20 @@ def parse_lookup(text, source):
             r"(?:what's|what is|show me|tell me) (?:the )?due date (?:of|for|on) (?:the |my )?(?:latest|newest) invoice)"
             r" (?:in|on) " + folder, text):
         return Lookup(match[1], "invoice", newest=True)
-    if re.fullmatch(r"remind me (?:the|one) day before at (?:9|nine)(?::00)? *(?:a\.?m|in the morning)", text):
-        return Lookup(reminder=True, source=source)
+    if text.startswith("remind me "):
+        phrase = normalize_numbers(text)
+        if re.match(r"remind me (?:on (?:the |its )?due date|(?:the|a|\d+) days? before)\b", phrase):
+            match = re.fullmatch(
+                r"remind me (on (?:the |its )?due date|(?:(?:the|a|1) day|([2-7]) days) before"
+                r"(?: it(?:'s| is) due| the due date)?)"
+                r" at (0?[1-9]|1[0-2])(?::([0-5]\d))? *(a\.?m|p\.?m|in the morning|in the afternoon|in the evening)",
+                phrase)
+            if not match or (match[3] == "12" and match[5] == "in the evening"):
+                return Lookup(clarify_time=True, source=source)
+            days = 0 if match[1].startswith("on ") else int(match[2] or 1)
+            pm = match[5].startswith("p") or match[5] in {"in the afternoon", "in the evening"}
+            clock = time(int(match[3]) % 12 + (12 if pm else 0), int(match[4] or 0))
+            return Lookup(reminder=clock, days_before=days, source=source)
 
 
 def revision(path):
@@ -127,16 +142,19 @@ def read_invoice(path, control):
     return Invoice(path, before, due, citation)
 
 
-def save_reminder(source, control, awareness):
+def save_reminder(source, control, awareness, days_before, clock):
     if not source:
         return "Which invoice? Ask when the latest invoice is due in Documents first."
     if not awareness:
         return "Enable local reminders before setting this alert."
     if read_invoice(source.path, control) != source:
         return "The invoice changed. Please check the due date again."
-    local = datetime.combine(source.due - timedelta(days=1), time(9))
+    local = datetime.combine(source.due - timedelta(days=days_before), clock)
+    if local <= datetime.now() or local.replace(fold=1).timestamp() != local.timestamp():
+        return "That local time has passed or is ambiguous. Check the invoice again and choose another time."
     stamp = local.timestamp()
-    label = f"Invoice due tomorrow — {source.path.name}"
+    when = {0: "today", 1: "tomorrow"}.get(days_before, f"in {days_before} days")
+    label = f"Invoice due {when} — {source.path.name}"
     key = f"{source.revision[0]}-{source.revision[1]}"
     with awareness.lock, awareness.store.edit_reminders() as (_, items):
         control.check()
@@ -148,7 +166,9 @@ def save_reminder(source, control, awareness):
         if not exists:
             items.append(dict(id=uuid4().hex, due=stamp, text=label, invoice=key))
     status = "Already set" if exists else "Reminder set"
-    return f"{status} for {local:%Y-%m-%d} at 9 AM local time for {source.path.name}. Keep ZENO running."
+    minutes = f":{clock.minute:02d}" if clock.minute else ""
+    shown = f"{clock.hour % 12 or 12}{minutes} {'PM' if clock.hour >= 12 else 'AM'}"
+    return f"{status} for {local:%Y-%m-%d} at {shown} local time for {source.path.name}. Keep ZENO running."
 
 
 def selected_invoice(root, path, info, control):
@@ -163,8 +183,11 @@ def lookup_document(request, control, awareness):
     if not app_access.allowed("files"):
         return "Enable Files and folders in App access first.", None
     try:
-        if request.reminder:
-            return save_reminder(request.source, control, awareness), None
+        if request.clarify_time:
+            return ("Use the due date or one to seven days before, with AM or PM. "
+                    "Try Remind me two days before at 4:30 PM."), request.source
+        if request.reminder is not None:
+            return save_reminder(request.source, control, awareness, request.days_before, request.reminder), None
         if request.selection:
             folder, selected, info = request.selection
             return selected_invoice(folder, selected, info, control)
