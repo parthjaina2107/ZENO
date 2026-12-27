@@ -41,7 +41,12 @@ def passages(path, budget):
         yield index + 1, page.extract_text()
 
 
-def search(folder, query, since="", until="", active=lambda: True):
+def file_revision(path):
+    info = path.stat()
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def search(folder, query, since="", until="", active=lambda: True, *, capture=False):
     ops = FileOps()
     root = Path(folder)
     needle = " ".join(query.split()).lower()
@@ -70,10 +75,11 @@ def search(folder, query, since="", until="", active=lambda: True):
                     if path.is_dir():
                         pending.append(path)
                         continue
+                    before = file_revision(path)
                     modified = date.fromtimestamp(path.stat().st_mtime)
                     if not path.is_file() or not start <= modified <= end:
                         continue
-                    hit: dict[str, str | int | None] = dict(path=str(path), modified=modified.isoformat(), excerpt="")
+                    hit: dict = dict(path=str(path), modified=modified.isoformat(), excerpt="")
                     if needle:
                         try:
                             for page, body in passages(path, budget):
@@ -88,6 +94,11 @@ def search(folder, query, since="", until="", active=lambda: True):
                             # A corrupt or unreadable document can still match by name.
                             skipped += 1
                     if hit["excerpt"] or needle in path.name.lower():
+                        if capture and path.suffix.lower() in {".txt", ".md"}:
+                            if before != file_revision(path):
+                                skipped += 1
+                                continue
+                            hit["_revision"] = before
                         hits.append(hit)
                 except OSError:
                     skipped += 1

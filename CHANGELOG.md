@@ -2,6 +2,12 @@
 
 ## 0.9.0 preview
 
+- Summarize a numbered search result with quoted lines or use a selected
+  Assist result in a weekly report. The preview and saved file include
+  citations for unchanged suggestions. ZENO checks source revisions
+  before import and saving. Restart after updating. Existing Files and
+  folders access applies. No new packages or data migration are required.
+
 - Resume unfinished launches in saved app-only routines. Editing the
   saved list cancels recovery. An unverified Notepad write now asks
   you to check the tab. Existing routines and permissions need no

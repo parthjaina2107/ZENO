@@ -6,13 +6,27 @@ import re
 
 import app_access
 from .file_ops import FileOps, _verified_read_handle
-from .passage_search import permitted
+from .passage_search import file_revision, permitted
 
 
 @dataclass(frozen=True)
 class Note:
     path: Path
     digest: str
+    revision: tuple
+    lines: tuple
+
+
+def read_result(record, cancelled):
+    path, expected = record
+    if not app_access.allowed("files") or cancelled.is_set():
+        raise ValueError("Stopped or file access changed.")
+    if not permitted(FileOps(), path) or file_revision(path) != expected:
+        raise ValueError("The selected result changed. Search again.")
+    notes, done, todo = read_notes([path], cancelled)
+    if notes[0].revision != expected:
+        raise ValueError("The selected result changed. Search again.")
+    return notes, done, todo
 
 
 def read_notes(paths, cancelled):
@@ -28,6 +42,7 @@ def read_notes(paths, cancelled):
         try:
             if path.suffix.lower() not in {".md", ".txt"} or not permitted(ops, path):
                 raise PermissionError
+            before = file_revision(path)
             with path.open("rb") as stream:
                 if not _verified_read_handle(stream, path):
                     raise PermissionError
@@ -37,9 +52,11 @@ def read_notes(paths, cancelled):
             text = raw.decode("utf-8-sig")
         except (OSError, UnicodeError) as exc:
             raise ValueError("Choose accessible UTF-8 text or Markdown notes again.") from exc
-        notes.append(Note(path, sha256(raw).hexdigest()))
+        if before != file_revision(path):
+            raise ValueError("Notes changed during import. Select the notes again.")
+        lines = []
         section = done
-        for line in text.splitlines():
+        for number, line in enumerate(text.splitlines(), 1):
             line = line.strip().lstrip("#-* ").strip()
             if not line:
                 continue
@@ -54,8 +71,10 @@ def read_notes(paths, cancelled):
                 line = line[checkbox.end():].strip()
             if line and line not in target:
                 target.append(line)
+                lines.append((number, line, target is todo))
                 if len(target) > 100:
                     raise ValueError("Select shorter notes with at most 100 lines per section.")
+        notes.append(Note(path, sha256(raw).hexdigest(), before, tuple(lines)))
     if not app_access.allowed("files") or cancelled.is_set():
         raise ValueError("Stopped or file access changed.")
     sections = ["\n".join(items) for items in (done, todo)]

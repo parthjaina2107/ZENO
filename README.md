@@ -8,6 +8,8 @@ A voice and keyboard assistant for Windows that lives in a Dynamic Island at the
 
 [Invoice reminders, reports from notes and local replies](docs/setup.md#081-desktop-workflows).
 
+[Summarize a numbered result or build a cited weekly report](docs/setup.md#from-search-results-to-a-weekly-report).
+
 [Ask naturally on the desktop](docs/setup.md#080-natural-desktop-requests).
 Try “Get me ready for work” or “Open Calculator and tell me what 18% of 750 is”.
 Use **Allow once** for a single request. Saved actions are optional.

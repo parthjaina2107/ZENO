@@ -6,6 +6,17 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Step 06 · Document workflows
+
+[Document commands](../tests/test_document_commands.py) cover numbered
+TXT and Markdown extracts, stale selections, unsupported formats and
+instructions in source text. [Report tests](../tests/test_reviewed_routines.py)
+check single-use result selection, citations, changed sources, repeated
+saves and interrupted writes. The [dashboard test](../tests/test_dashboard_island.py)
+imports a temporary Markdown result into editable report fields and
+checks saving stays disabled until preview. The live voice trial remains
+separate.
+
 ### Step 05 · Routine recovery
 
 [Desktop tests](../tests/test_natural_desktop.py) simulate a missing

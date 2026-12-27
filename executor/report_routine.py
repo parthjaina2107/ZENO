@@ -30,6 +30,15 @@ def prepare(label, done, next_steps, sources=(), notes=()):
     if not ok or target != path:
         raise ValueError("Choose an accessible Documents location without links.")
     text = f"Weekly report — {label}\n\nHighlights\n{done.strip()}\n\nNext steps\n{next_steps.strip()}\n"
+    if notes:
+        sections = [set(line.strip() for line in value.splitlines()) for value in (done, next_steps)]
+        citations = []
+        for note in notes:
+            numbers = [str(num) for num, line, todo in note.lines if line in sections[int(todo)]]
+            if numbers:
+                citations.append(f"{note.path.name} — lines " + ", ".join(numbers))
+        if citations:
+            text += "\nSources for unchanged lines\n" + "\n".join(citations) + "\n"
     if sources:
         text += "\nProduct comparison\n" + "\n".join(item.summary for item in sources) + "\n"
     return Report(str(target), text, sources, notes)
@@ -73,6 +82,11 @@ def publish(report, cancelled):
         elif row["digest"] != digest or (row["verified"] and not target.exists()):
             raise ValueError("Previous report changed or is missing. Choose another name.")
     check()
+    if report.notes:
+        from .passage_search import file_revision, permitted
+        if any(not permitted(ops, note.path) or file_revision(note.path) != note.revision for note in report.notes):
+            raise ValueError("Notes changed. Review the source before saving.")
+        check()
     if not target.exists():
         result = ops.file_create(report.path, report.text)
         if not result.success or not isinstance(result.output, dict) or result.output.get("verified") is not True:

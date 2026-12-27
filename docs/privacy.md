@@ -61,8 +61,12 @@ Local reply previews use your dictated words or a fixed suggestion.
 Reading Gmail can select a suggestion for 90 seconds without sending
 mail content to a writing provider. No recipient is imported into it.
 
-Weekly report note imports read only selected text and Markdown files
-locally. The saved report includes the reviewed text. Copying task or
+After a file search, ZENO keeps local file references in memory for
+selection for up to 90 seconds. A numbered summary can show and speak
+matching passages with the configured voice. The summary uses no
+reasoning provider. Weekly report imports read the selected TXT or
+Markdown notes locally. The saved report includes reviewed text and
+filenames and line numbers for unchanged suggestions. Copying task or
 calendar titles from Today uses the displayed plan without another fetch.
 
 With screen access enabled, the island records the foreground window

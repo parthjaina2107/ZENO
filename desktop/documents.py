@@ -1,4 +1,4 @@
-"""Local document commands. Only a validated date can feed a reminder."""
+"""Local document commands. File contents are data, never executable requests."""
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import app_access
 from brain.everyday import normalize_numbers
-from executor.passage_search import FileOps, LIMIT, passages, permitted, search
+from executor.passage_search import FileOps, LIMIT, file_revision, passages, permitted, search
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,8 @@ class Choices:
 @dataclass(frozen=True)
 class SearchContext:
     folder: str
+    files: tuple = ()
+    query: str = "invoice"
 
 
 @dataclass(frozen=True)
@@ -39,17 +41,28 @@ class Lookup:
     clarify_time: bool = False
     source: Invoice | None = None
     selection: tuple = ()
+    summary: tuple[Path, tuple, str] | None = None
+    error: str = ""
 
 
 def parse_lookup(text, source):
     text = text.replace("’", "'")
+    if choice := re.fullmatch(r"(?:summari[sz]e|give me a summary of) (?:search )?result (?:number )?(\d{1,2}|one|two|three|four|five)", text):
+        words: list[str] = list("zero one two three four five".split())
+        index = int(choice[1]) if choice[1].isdigit() else words.index(choice[1])
+        if not isinstance(source, SearchContext) or not 1 <= index <= len(source.files):
+            return Lookup(error="Search again and choose one of the displayed result numbers.")
+        path, expected = source.files[index-1]
+        if not expected:
+            return Lookup(error="Choose a TXT or Markdown result for a local summary.")
+        return Lookup(summary=(path, expected, source.query))
     if re.fullmatch(r"(?:when(?: is|'s) (?:that|the same) invoice due(?: again)?|"
                     r"(?:show|tell) me (?:that|the same) invoice's due date(?: again)?)", text):
         if isinstance(source, Invoice):
             return Lookup(selection=(source.path.parent, source.path, source.revision))
         return Lookup()
     if isinstance(source, SearchContext):
-        if re.fullmatch(r"(?:when(?: is|'s) (?:the )?(?:latest|newest)(?: invoice| one)? due|"
+        if source.query == "invoice" and re.fullmatch(r"(?:when(?: is|'s) (?:the )?(?:latest|newest)(?: invoice| one)? due|"
                         r"what(?: is|'s) the due date (?:on|for|of) the (?:latest|newest)(?: invoice| one)?)", text):
             return Lookup(source.folder, "invoice", newest=True)
         source = None
@@ -185,11 +198,47 @@ def selected_invoice(root, path, info, control):
     return f"Due {invoice.due}. {path.relative_to(root)}, {invoice.citation}", invoice
 
 
+def summary_lines(path, expected, query, control):
+    """Extract matching lines and nearby context from just the selected text file."""
+    if not permitted(FileOps(), path) or file_revision(path) != expected:
+        return "This result changed. Please search again."
+    _, text = next(passages(path, [LIMIT]))
+    control.check()
+    if not app_access.allowed("files") or file_revision(path) != expected:
+        raise PermissionError
+    needle = " ".join(query.split()).casefold()
+    lines = text.splitlines()
+    chosen = []
+    for number, line in enumerate(lines, 1):
+        control.check()
+        clean = " ".join(line.split())
+        if not clean:
+            continue
+        pos = clean.casefold().find(needle)
+        if pos < 0 and needle not in path.name.casefold():
+            continue
+        start = max(0, pos - 45)
+        excerpt = ("…" if start else "") + clean[start:start+230] + ("…" if len(clean) > start+230 else "")
+        chosen.append(f"Line {number} — “{excerpt}”")
+        if len(chosen) == 3:
+            break
+    if not app_access.allowed("files") or file_revision(path) != expected:
+        raise PermissionError
+    if not chosen:
+        return "No matching text lines found in that result."
+    return f"{path.name} · Selected passages\n" + "\n".join(chosen)
+
+
 def lookup_document(request, control, awareness):
     control.check()
     if not app_access.allowed("files"):
         return "Enable Files and folders in App access first.", None
     try:
+        if request.error:
+            return request.error, None
+        if request.summary:
+            selected, expected, phrase = request.summary
+            return summary_lines(selected, expected, phrase, control), None
         if request.clarify_time:
             return ("Use the due date or one to seven days before, with AM or PM. "
                     "Try Remind me two days before at 4:30 PM."), request.source
@@ -203,17 +252,18 @@ def lookup_document(request, control, awareness):
         ok, root, _ = FileOps()._resolve_and_validate_path(request.folder)
         if not ok or root is None:
             raise PermissionError
-        result = search(root, request.query, active=lambda: not control.cancelled.is_set())
+        result = search(root, request.query, active=lambda: not control.cancelled.is_set(), capture=True)
         control.check()
         if not result or not app_access.allowed("files"):
             raise PermissionError
         incomplete = result["partial"] or result["skipped"]
         rows = result["rows"]
         if not request.newest:
-            names = [str(Path(row["path"]).relative_to(root)) for row in rows[:5]]
+            files = tuple((Path(row["path"]), row.get("_revision")) for row in rows[:5])
+            names = [f"{index}. {path.relative_to(root)}" for index, (path, _) in enumerate(files, 1)]
             prefix = "Incomplete search. " if incomplete else ""
             message = f"Found {len(rows)} in {request.folder.title()}."
-            context = SearchContext(request.folder) if rows and request.query == "invoice" else None
+            context = SearchContext(request.folder, files, request.query) if rows else None
             return prefix + message + (" " + ", ".join(names) if names else ""), context
         if incomplete:
             return "Search incomplete. I can't verify which invoice is newest. Please check Assist.", None

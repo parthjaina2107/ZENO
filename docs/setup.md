@@ -26,6 +26,27 @@ Try these requests by typing or speaking on the desktop.
 See the [desktop benchmark](assistant-acceptance.md#090-desktop-benchmark)
 for what was tested and how to reproduce the results.
 
+### From search results to a weekly report
+
+Enable **Files and folders** under **App access**. In desktop command
+mode, ask “Find files containing sprint in Documents”. Within 90 seconds,
+say “Summarize result two” using a displayed number. For TXT and Markdown
+results ZENO quotes up to three matching lines with line numbers. If the
+filename matches, the first nonblank lines can also appear. The extracts
+are local and may be spoken. Search again after a file changes or a
+selection expires.
+
+To prepare a report, use **Assist → Find a file → Choose folder**. Search
+and click **Use in weekly report** on one TXT or Markdown result within
+90 seconds. ZENO imports that entire note, up to 128 KB of UTF-8 text.
+Check **Highlights** and **Next steps**, fill missing details and enter
+a week or project name. No file is written until you choose **Preview
+report**, check the destination and choose **Save or resume and verify**.
+The preview and saved file cite source filenames and line numbers for
+unchanged suggestions. Review the citations before sharing. If interrupted,
+preview the same inputs and retry with the same name. A changed source
+requires a fresh search and review. Existing files are never overwritten.
+
 ### Continue with the same tab or invoice
 
 After a verified Notepad entry with Notepad and Keyboard and mouse
