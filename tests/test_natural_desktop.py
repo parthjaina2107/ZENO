@@ -1,4 +1,6 @@
 import json
+from datetime import datetime, timedelta
+from threading import Lock
 from unittest.mock import AsyncMock, Mock
 from types import SimpleNamespace
 
@@ -384,6 +386,85 @@ async def test_work_once_then_opt_in(desk):
     assert desk.execute.call_count == 2
     await desk.say("Forget my work preference")
     assert not setting("work_apps")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("question, followup", [
+    ("Remind me tomorrow at nine AM", None),
+    ("Remind me at nine AM tomorrow", None),
+    ("One-time reminder", "Tomorrow at 09:00"),
+    ("Remind me tomorrow at 9", "Tomorrow at 9 a.m."),
+    ("Remind me tomorrow at 25:00", "Tomorrow at nine AM"),
+])
+async def test_routine_reminder_only_once(desk, tmp_path, question, followup):
+    from awareness.store import EventStore
+    store = EventStore(tmp_path / "alerts.db")
+    desk.awareness = SimpleNamespace(lock=Lock(), store=store)
+    for attempt in range(2):
+        assert "one-time reminder" in await desk.say("Every morning open Notepad and Calculator")
+        reply = await desk.say(question)
+        if followup:
+            assert "What time" in reply
+            assert len(store.get("reminders", [])) == attempt
+            reply = await desk.say(followup)
+        assert "09:00" in reply
+        assert ("Already set" in reply) == bool(attempt)
+    item, = store.get("reminders")
+    assert set(item) == {"id", "due", "text"}
+    assert item["text"] == "Open notepad and calculator"
+    assert datetime.fromtimestamp(item["due"]).date() == datetime.now().date() + timedelta(days=1)
+    assert store.collect_due(item["due"]) == [item]
+    assert not store.collect_due(item["due"] + 86400)
+    desk.execute.assert_not_called()
+    desk.events.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_routine_reminder_delay_cancel_and_expiry(desk, tmp_path):
+    from awareness.store import EventStore
+    store = EventStore(tmp_path / "alerts.db")
+    desk.awareness = SimpleNamespace(lock=Lock(), store=store)
+    ask = "Every evening open Paint"
+    await desk.say(ask)
+    await desk.say("One time reminder")
+    assert "Cancelled" in await desk.say("Cancel")
+    assert not desk.dialogue.repeat
+    await desk.say(ask)
+    desk.dialogue.expires = 0
+    assert "verified launch" in await desk.say("Save for later")
+    assert not store.get("reminders", [])
+    await desk.say(ask)
+    before = datetime.now()
+    assert "One-time reminder set" in await desk.say("Remind me in ten minutes")
+    item, = store.get("reminders")
+    assert before + timedelta(minutes=10) <= datetime.fromtimestamp(item["due"]) <= datetime.now() + timedelta(minutes=10)
+    assert item["text"] == "Open paint"
+    desk.execute.assert_not_called()
+    desk.events.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_routine_reminder_write_failure_never_claims_success(desk):
+    from sqlite3 import OperationalError
+    store = Mock()
+    store.edit_reminders.side_effect = OperationalError("unavailable")
+    desk.awareness = SimpleNamespace(lock=Lock(), store=store)
+    await desk.say("Every day open Notepad")
+    assert "couldn't verify" in await desk.say("Remind me tomorrow at 8 AM")
+    assert not desk.dialogue.repeat
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_routine_reminder_disabled_and_switch_to_review(desk):
+    await desk.say("Every day open Notepad")
+    assert "Enable local reminders" in await desk.say("Remind me tomorrow at 8 AM")
+    await desk.say("Every day open Notepad")
+    assert "What time" in await desk.say("Remind me tomorrow at 8 AM and open Chrome")
+    await desk.say("Save for later")
+    assert desk.events.call_args.args[0] == "shortcut_offer"
+    assert json.loads(desk.events.call_args.args[1])["steps"] == ["open notepad"]
+    desk.execute.assert_not_called()
 
 
 @pytest.mark.asyncio

@@ -44,6 +44,11 @@ pointing requests check matching accessibility controls locally for
 up to eight seconds. No screenshot, pointer input or cloud model is
 used to draw the outline.
 
+Choosing a one-time reminder for a proposed routine stores the reminder
+time, an ID and the app names or website addresses as text. The text can
+appear in the reminder inbox and notifications. No permission grant or
+executable routine is saved by this choice.
+
 Desktop invoice commands search locally. File names and the matching due
 date may appear in replies or be spoken. A requested alert stores the
 filename, file identifier and reminder time in the local awareness database.

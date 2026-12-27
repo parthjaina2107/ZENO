@@ -182,9 +182,18 @@ or paste, check the actual window before trying again.
 
 ## 0.7.1 voice and island
 
-Use **Home → Saved actions** or say “Every morning open Notepad and
-Calculator” then “Save for later”. The suggestion opens for review.
-Choose apps with
+Say “Every morning open Notepad and Calculator”. Automatic launches
+are unavailable. Choose one of these follow-ups within 90 seconds.
+
+- “Remind me tomorrow at 9 AM” or “Remind me in ten minutes” saves
+  one local alert with the app names. You can also say “One-time
+  reminder” and give the time when asked. Local awareness must be
+  enabled. Keep ZENO running and the PC awake. Quiet hours and polling
+  can delay the alert. The alert never opens apps or sites.
+- “Save for later” opens a routine for review. “Cancel” drops the
+  suggestion without saving anything.
+
+You can also open **Home → Saved actions** directly. Choose apps with
 the plus buttons or remove steps, check the name and select **Save
 routine**. It will run only on request. Choose its name on Home to
 preview it or say “Run routine Morning”. Home also offers the last

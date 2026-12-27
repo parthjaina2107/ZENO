@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- After “Every morning open Notepad and Calculator”, choose a one-time
+  reminder or review a saved routine. Alerts never launch apps. Restart
+  the updated desktop and enable local awareness for reminders. Existing
+  routines and reminders need no migration.
+
 - Review and edit work preferences without launching apps. Skip one or
   more saved apps or Today for a single work session. Existing preferences
   and app permissions still apply. Restart the updated preview to use

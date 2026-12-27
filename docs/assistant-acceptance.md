@@ -8,6 +8,13 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ### Recovery and follow-up coverage
 
+For C3, the [desktop tests](../tests/test_natural_desktop.py) use a temporary
+reminder database to check a one-time alert, clock clarification, duplicate
+clock requests, cancellation, expiry, unavailable storage and switching to
+routine review. They verify that collecting an alert twice delivers only one
+inbox event without dispatching any app commands. Live notification timing
+and spoken recognition still require manual checks.
+
 The [desktop tests](../tests/test_natural_desktop.py) extend C6 with
 reviewing and correcting work preferences before saving, cancellation,
 expiry and one-time exclusions. They check app aliases, multiple exclusions,

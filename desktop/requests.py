@@ -22,6 +22,15 @@ class Request:
 
 
 @dataclass(frozen=True)
+class RoutineSuggestion:
+    name: str
+    steps: tuple[str, ...]
+
+    def label(self):
+        return "Open " + " and ".join(step.removeprefix("open ") for step in self.steps)
+
+
+@dataclass(frozen=True)
 class Plan:
     apps: tuple = ()
     value: str = ""
@@ -32,6 +41,8 @@ class Plan:
     forget_work: bool = False
     condition: str = ""
     lookup: Lookup | None = None
+    routine: RoutineSuggestion | None = None
+    reminder_due: float | None = None
 
     def actions(self, planner):
         steps = [{"action": "open_app", "parameters": {"app_name": app}} for app in self.apps]
@@ -150,7 +161,7 @@ class Dialogue:
         self.pending = ""
         self.work = None
         self.remaining: LaunchRecovery | None = None
-        self.repeat = ""
+        self.repeat: RoutineSuggestion | None = None
         self.conditional_app = ""
         self.folder = ""
         self.invoice = None
@@ -160,6 +171,40 @@ class Dialogue:
         self.expires = time.monotonic() + 90
         for key, value in fields.items():
             setattr(self, key, value)
+
+    def routine_followup(self, text, routine, awaiting_time):
+        from awareness.reminders import DURATION, parse
+
+        if text in {"cancel", "never mind", "no", "no thanks"}:
+            return Plan(reply="Cancelled. Nothing saved or opened.")
+        if text in {"save it", "save for later", "save the routine"}:
+            return Plan(routine=routine)
+        choice = re.fullmatch(r"(?:remind me(?: once)?|(?:set |give me )?(?:a )?one[- ]time reminder)"
+                              r"(?: (?:for )?(.+))?", text)
+        value = (choice[1] or "") if choice else text
+        if choice and (re.search(r"\b(?:to|about)\b", value) or
+                       re.search(r"\b(?:days? before|due date)\b", value)):
+            return None  # An independent reminder keeps its own label and timing.
+        clock = normalize_numbers(value)
+        clock = re.sub(r"^(?:at )?(.+?) (today|tomorrow)$", r"\2 at \1", clock)
+        clock = re.sub(r"([ap])\.m$", r"\1m", clock)
+        match = re.fullmatch(r"(?:(today|tomorrow) )?(?:at )?(\d{1,2}(?::\d{2})? *(?:am|pm)?)", clock)
+        relative = re.fullmatch(r"in " + DURATION, value)
+        if not choice and not (awaiting_time and (match or relative)):
+            return None
+        prompt = "What time for one reminder? Try tomorrow at 9 AM or today at 18:30. Nothing will open."
+        if match or relative:
+            when = value
+            if match:
+                when = (f"{match[1]} " if match[1] else "") + f"at {match[2]}"
+            try:
+                parsed = parse(f"remind me {when} to Open apps", time.time())
+                if parsed:
+                    return Plan(routine=routine, reminder_due=parsed[0])
+            except ValueError as exc:
+                prompt = str(exc) + " " + prompt
+        self.remember(repeat=routine, pending="routine_time")
+        return Plan(reply=prompt)
 
     async def resolve(self, request, body):
         if time.monotonic() >= self.expires:
@@ -186,6 +231,10 @@ class Dialogue:
             if reply_request(text) == ("cancel_send", ""):
                 return None
             return Plan(reply="No actions taken.")
+        if previous["repeat"]:
+            followup = self.routine_followup(text, previous["repeat"], previous["pending"] == "routine_time")
+            if followup:
+                return followup
         if help_request := re.fullmatch(
                 r"(?:how (?:do|can) i|(?:tell me |show me )?how to) (?:open|launch|start|bring up) (.+)", text):
             names = app_names("open " + help_request[1])
@@ -233,8 +282,6 @@ class Dialogue:
         if lookup := parse_lookup(text, previous["invoice"]):
             return Plan(lookup=lookup)
         if text in {"save it", "save for later", "save the routine"}:
-            if previous["repeat"]:
-                return None  # Explicit saving is handled by the routine editor.
             if text != "save it":
                 return Plan(reply="Choose a verified launch on Home or ask me to save a routine.")
         edit = re.fullmatch(r"(?:change|set|edit) my work preference(?: to (.+))?", text)

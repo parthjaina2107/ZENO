@@ -42,7 +42,7 @@ class DesktopEngine:
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
         routing_text = request_body(getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text))
-        from .requests import Dialogue, Request, work_summary
+        from .requests import Dialogue, Request, RoutineSuggestion, work_summary
         if not hasattr(self, "dialogue"):
             self.dialogue = Dialogue()
         voice = getattr(control, "from_microphone", False)
@@ -84,14 +84,16 @@ class DesktopEngine:
                 control.assist_result = result
                 emit("assist_offer", "")
                 return "Review the preview in Assist." if "preview" in result else result["message"]
-        repeat = self.dialogue.repeat if self.dialogue.expires > time.monotonic() else ""
         intent = await control.wait(self.dialogue.resolve(request, routing_text))
-        saving_repeat = repeat and mode == "command" and routing_text.casefold().strip(" .!?") in {
-            "save it", "save for later", "save the routine"}
-        if saving_repeat:
-            routing_text = repeat
         if intent:
             clear_pending()
+            if intent.routine:
+                if intent.reminder_due is not None:
+                    return await control.call(self.save_routine_reminder, intent.routine.label(),
+                                              intent.reminder_due, control)
+                emit("shortcut_offer", json.dumps(dict(target="routine", name=intent.routine.name,
+                                                       steps=intent.routine.steps)))
+                return "Review and save your shortcut. It runs only when you ask."
             if intent.lookup:
                 from .documents import lookup_document
                 reply, invoice = await control.call(
@@ -127,11 +129,11 @@ class DesktopEngine:
             await control.call(set_setting, "screenshots", location)
             return f"Saved. Future cleanup previews group screenshots in {location}/Screenshots."
         try:
-            offer = shortcut_request(routing_text)
-            if offer and offer["target"] == "routine" and routing_text.lower().startswith("every ") and not saving_repeat:
-                self.dialogue.remember(repeat=routing_text)
-                return ("Do you want to save those steps for later? Say Save for later or ask for a one-time "
-                        "reminder. Automatic launches aren’t scheduled.")
+            offer = shortcut_request(routing_text) if mode == "command" else None
+            if offer and offer["target"] == "routine" and routing_text.lower().startswith("every "):
+                self.dialogue.remember(repeat=RoutineSuggestion(offer["name"], tuple(offer["steps"])))
+                return ("Say Save for later to review a routine, or Remind me tomorrow at 9 AM for a "
+                        "one-time reminder. Automatic launches aren’t scheduled.")
             if offer:
                 emit("shortcut_offer", json.dumps(offer))
                 return {"routine": "Review and save your shortcut. It runs only when you ask.",
@@ -291,6 +293,34 @@ class DesktopEngine:
                 or (getattr(response, 'data', None) or {}).get('review_send')):
             emit("mail_review", mailbox.pending[0])
         return reply
+
+    def save_routine_reminder(self, label, due, control):
+        """Store only reminder text. No executable steps or grants survive."""
+        from datetime import datetime
+        from sqlite3 import Error as DatabaseError
+        from uuid import uuid4
+
+        if not self.awareness:
+            return "Enable local reminders first. Nothing saved or opened."
+        local = datetime.fromtimestamp(due)
+        if local.replace(fold=0).timestamp() != local.replace(fold=1).timestamp():
+            return "That local time occurs twice. Choose another time. Nothing saved."
+        if len(label) > 300:
+            return "That list is too long for one reminder. Ask again with fewer apps."
+        try:
+            with self.awareness.lock, self.awareness.store.edit_reminders() as (_, items):
+                control.check()
+                if due <= time.time():
+                    return "That time has passed. Nothing saved."
+                duplicate = any(item["due"] == due and item["text"] == label for item in items)
+                if not duplicate:
+                    items.append(dict(id=uuid4().hex, due=due, text=label))
+        except (DatabaseError, OSError, ValueError, KeyError):
+            return "I couldn't verify the reminder. Check List reminders before retrying."
+        status = "Already set" if duplicate else "One-time reminder set"
+        shown = local.strftime("%Y-%m-%d at %H:%M:%S" if local.second else "%Y-%m-%d at %H:%M")
+        return (f"{status} for {shown} local time. {label}. "
+                "Keep ZENO running. No apps will open automatically.")
 
     def offer_launch_recovery(self, intent, records, action, result, emit):
         """Only a known pre-dispatch failure is safe to include in a retry."""
