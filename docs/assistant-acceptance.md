@@ -6,6 +6,17 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Recovery and follow-up coverage
+
+The [desktop tests](../tests/test_natural_desktop.py) simulate a missing
+middle app, skipping or resuming it, edited and expired retries, a retained
+Today request, and permission revocation. They also chain arithmetic into
+Notepad and check that expiry or division by zero drops the previous number.
+The [dashboard test](../tests/test_dashboard_island.py) checks that Activity
+fills a draft without submitting it and hides the retry on older requests.
+These are regression checks outside the two frozen sets. Live Windows
+app launches and physical voice trials still need separate verification.
+
 ### Second wording pass
 
 The [second set](../evals/desktop-090-b.psv) was frozen at `7b3f689`

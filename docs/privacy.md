@@ -2,7 +2,9 @@
 
 Native desktop follow-ups keep short-lived references to the previous
 number, launch, work selection or pending question. They expire after
-90 seconds or clear on a new unrelated turn. One-time app permissions
+90 seconds or clear on a new unrelated turn. Activity can still display
+the remaining app names after the retry expires. Resuming a launch
+checks permissions again. One-time app permissions
 exist only during approved steps. Always allow changes the named groups
 in app-access.json. A saved work preference stores app names and whether
 to show Today in desktop-workflows.sqlite3. Say “Forget my work preference”

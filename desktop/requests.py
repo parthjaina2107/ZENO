@@ -5,7 +5,7 @@ import re
 import time
 from uuid import uuid4
 
-from brain.everyday import answer
+from brain.everyday import NUMBER, answer, normalize_numbers
 from brain.workflows import controls
 from brain.companion import request_body
 from brain.nlu import excludes_execution
@@ -38,6 +38,41 @@ class Plan:
         if self.value:
             steps.append({"action": "type_text", "parameters": {"text": self.value}})
         return planner.plan({"understood": True, "action": "multi_step", "parameters": {"steps": steps}})
+
+
+@dataclass(frozen=True)
+class LaunchRecovery:
+    apps: tuple[str, ...]
+    today: bool = False
+    missing: bool = False
+
+    def command(self):
+        targets = self.apps + (("Today",) if self.today else ())
+        return "Resume launches: " + ", ".join(targets)
+
+
+def followup_answer(text, number):
+    """Bind one explicit reference to the last displayed scalar, only for arithmetic."""
+    reference = r"(?:that|it|(?:that|the|this) (?:number|answer|result|figure|value))"
+    if not re.search(rf"\b{reference}\b", text):
+        return None
+    text = normalize_numbers(re.sub(r"^what(?: is|'s) ", "", text))
+    if match := re.fullmatch(rf"add ({NUMBER}) to {reference}", text):
+        expression = f"{number} + {match[1]}"
+    elif match := re.fullmatch(rf"subtract ({NUMBER}) from {reference}", text):
+        expression = f"{number} - {match[1]}"
+    elif match := re.fullmatch(rf"(multiply|divide) {reference} by ({NUMBER})", text):
+        symbol = "*" if match[1] == "multiply" else "/"
+        expression = f"{number} {symbol} {match[2]}"
+    elif match := re.fullmatch(rf"(double|triple|half of|quarter of|{NUMBER}\s*(?:%|percent) of) {reference}", text):
+        expression = f"{match[1]} {number}"
+    elif match := re.fullmatch(rf"{reference} (plus|minus|times|divided by) ({NUMBER})", text):
+        expression = f"{number} {match[1]} {match[2]}"
+    else:
+        return None
+    if not number:
+        return "Please repeat the calculation with the number you want to use."
+    return answer(expression) or "Please repeat the calculation with shorter numbers."
 
 
 def app_names(text):
@@ -96,7 +131,7 @@ class Dialogue:
         self.proposal = ()
         self.pending = ""
         self.work = None
-        self.remaining = ()
+        self.remaining: LaunchRecovery | None = None
         self.repeat = ""
         self.conditional_app = ""
         self.folder = ""
@@ -159,12 +194,21 @@ class Dialogue:
         if (re.match(r"^(?:open|start|launch|pull up|bring up|get) .*\b(?:if|unless|provided|only when)\b", text)
                 and not re.match(r"^open notepad (?:and|then) type ", text)):
             return Plan(reply="I can only check whether a named file exists before opening an app.")
+        if text == "resume launches" or text.startswith("resume launches:") or text == "skip missing app":
+            pending = previous["remaining"]
+            if not pending:
+                return Plan(reply="No pending launches.")
+            if text == "skip missing app":
+                if not pending.missing or len(pending.apps) < 2:
+                    return Plan(reply="There are no later apps to open.")
+                return Plan(pending.apps[1:], today=pending.today)
+            if text not in {"resume launches", pending.command().casefold()}:
+                return Plan(reply="Those launches are no longer pending. Ask for the apps again.")
+            return Plan(pending.apps, today=pending.today)
         if excludes_execution(text):
             return None
         if lookup := parse_lookup(text, previous["invoice"]):
             return Plan(lookup=lookup)
-        if text == "resume launches":
-            return Plan(previous["remaining"]) if previous["remaining"] else Plan(reply="No pending launches.")
         if text in {"save it", "save for later", "save the routine"}:
             if previous["repeat"]:
                 return None  # Explicit saving is handled by the routine editor.
@@ -228,7 +272,7 @@ class Dialogue:
             apps = app_names("open " + target) or app_names(target)
             if apps:
                 return Plan(apps) if previous["launched"] else Plan(reply="What would you like me to open?")
-        if result := answer(text):
+        if result := followup_answer(text, previous["number"]) or answer(text):
             if re.fullmatch(r"-?\d+(?:\.\d+)?\.", result):
                 self.remember(number=result[:-1])
             return Plan(reply=result)

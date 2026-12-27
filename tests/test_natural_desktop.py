@@ -1,3 +1,4 @@
+import json
 from unittest.mock import AsyncMock, Mock
 from types import SimpleNamespace
 
@@ -200,6 +201,61 @@ async def test_mixed_app_aliases_and_numeric_followup(desk):
     assert [c.args[0].parameters["app_name"] for c in desk.execute.call_args_list] == ["calculator", "notepad"]
     await desk.say("Put that number in Notepad")
     assert desk.execute.call_args.args[0].parameters == {"text": "135"}
+
+
+@pytest.mark.asyncio
+async def test_chain_scalar_answers_and_type_last_only(desk):
+    assert await desk.say("18% of 750") == "135."
+    for phrase, expected in [("Double that", "270."), ("What's ten percent of that?", "27."),
+                             ("Subtract 30 from the result", "-3."), ("Multiply it by 2", "-6."),
+                             ("Half of that", "-3."), ("That plus five", "2."),
+                             ("Add 20 to that", "22."), ("Divide that by 4", "5.5.")]:
+        assert await desk.say(phrase) == expected
+    desk.execute.assert_not_called()
+    await desk.say("Put that number in Notepad")
+    assert desk.execute.call_args.args[0].parameters == {"text": "5.5"}
+
+
+@pytest.mark.asyncio
+async def test_scalar_reference_expires_and_failed_calculation_clears_it(desk):
+    await desk.say("25 + 5")
+    desk.dialogue.expires = 0
+    assert "repeat the calculation" in await desk.say("Double that")
+    await desk.say("25 + 5")
+    assert "zero" in await desk.say("Divide it by zero")
+    assert "repeat the calculation" in await desk.say("Double that")
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("choice", ["review", "skip", "expired", "edited"])
+async def test_missing_app_recovery(desk, choice):
+    ok = desk.execute.return_value
+    desk.execute.side_effect = [ok, ActionResult(False, "Missing.", error="APP_NOT_FOUND"), ok, ok]
+    reply = await desk.say("Open Notepad and Firefox and Calculator")
+    assert "Confirmed notepad" in reply and "Skip missing app" in reply
+    steps = [json.loads(c.args[1]) for c in desk.events.call_args_list if c.args[0] == "step"]
+    command = steps[-1]["recovery"]
+    assert command == "Resume launches: firefox, calculator"
+    if choice == "expired":
+        desk.dialogue.expires = 0
+    elif choice == "edited":
+        command += ", paint"
+    elif choice == "skip":
+        command = "Skip missing app"
+    await desk.say(command)
+    assert "No pending" in await desk.say("Resume launches")
+    tail = {"review": ["firefox", "calculator"], "skip": ["calculator"]}.get(choice, [])
+    assert [c.args[0].parameters["app_name"] for c in desk.execute.call_args_list] == ["notepad", "firefox"] + tail
+
+
+@pytest.mark.asyncio
+async def test_work_recovery_preserves_today(desk):
+    desk.execute.side_effect = [ActionResult(False, "Missing.", error="APP_NOT_FOUND"), desk.execute.return_value]
+    await desk.say("Get me ready for work")
+    assert "Resume launches" in await desk.say("Chrome and today's tasks")
+    await desk.say("Resume launches: chrome, Today")
+    desk.events.assert_any_call("show_today", "")
 
 
 @pytest.mark.asyncio

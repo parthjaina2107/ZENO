@@ -830,8 +830,10 @@ function renderActivity() {
       line.textContent = step.title + " · " + step.status + "\n" + step.message;
       item.append(line);
       if (step.recovery) {
+        const launches = step.recovery.startsWith("Resume launches: ");
+        if (launches && run !== runs[0]) continue;
         const edit = document.createElement("button");
-        edit.textContent = "Review email step";
+        edit.textContent = launches ? "Review remaining launches" : "Review email step";
         edit.onclick = () => {
           if (busy || $("command").value.trim()) return notify("Finish your current request or draft first.");
           view("workspace");

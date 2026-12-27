@@ -95,7 +95,10 @@ the PC awake. Quiet hours and polling can delay alerts.
 
 In desktop command mode try “Can you pull up Note Pad and the calculator
 for me?” or “Open Notepad” followed by “And Calculator too”. Try “What’s
-18% of 750?” followed by “Put that number in Notepad”. Follow-ups use
+18% of 750?”, then “Double that” and “Put that number in Notepad”.
+The value sent to Notepad is 270. You can also ask “What’s ten percent
+of that?” or “Subtract five from the result”. Each calculation uses the
+last plain number ZENO gave you. Follow-ups use
 the preceding relevant turn for up to 90 seconds. Ask a fresh question
 or use Clear conversation to discard the reference. Short unfamiliar
 app requests can use the enabled local model to suggest named apps for
@@ -113,9 +116,17 @@ can ask for all missing groups together. **Allow once** applies to the
 listed actions only. **Always allow** enables each named group for future
 use, including closing apps or keyboard and mouse control where listed.
 Use **Cancel** to decline. Explicitly disabled groups stay blocked until
-you enable them under App access. After a partial launch interrupted by
-revoked access, restore access and say “Resume launches” within 90 seconds.
-The prompt expires after one minute. Remote clients cannot grant access.
+you enable them under App access. The permission prompt expires after
+one minute. Remote clients cannot grant access.
+
+If a group of launches stops because an app is missing or access was
+revoked, fix the problem and say “Resume launches” within 90 seconds.
+Alternatively, open the latest request in **Activity** and choose
+**Review remaining launches**. Check the list and submit the draft
+unchanged within the same time limit. ZENO checks permissions again
+and leaves earlier apps alone. If an app is missing and more apps
+follow it, say “Skip missing app” to open just those later apps.
+After another request or expiry, ask for the remaining apps by name.
 
 Ask “Get me ready for work”. Reply with supported app names, for example
 “Chrome and today’s tasks”. This opens them once. After a successful

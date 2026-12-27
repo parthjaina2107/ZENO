@@ -459,6 +459,23 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         js("view('preferences'); true")
         assert js('document.documentElement.scrollWidth <= innerWidth')
         assert js("document.querySelector('.rail').getBoundingClientRect().height <= 64")
+        dashboard.handle_event('state', 'Ready')
+        wait_for(lambda: js("!busy"))
+        assert js("""(() => {
+            $('activitySearch').value = $('command').value = '';
+            const run = {text:'Launch apps', time:new Date(), messages:[], status:'blocked', steps:[
+                {title:'Open Calculator', status:'blocked', message:'Blocked', recovery:'Resume launches: calculator'}]};
+            runs.unshift(run);
+            renderActivity();
+            const review = () => [...$('activityList').querySelectorAll('button')]
+                .find(button => button.textContent === 'Review remaining launches');
+            review().click();
+            const drafted = $('command').value === 'Resume launches: calculator' && !busy;
+            runs.unshift({...run, steps:[]});
+            renderActivity();
+            return drafted && !review();
+        })()""")
+        assert len(texts) == 4
     finally:
         island.close()
         dashboard.hide()

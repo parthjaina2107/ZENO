@@ -237,16 +237,14 @@ class DesktopEngine:
                     result = await control.call(self.brain.planner.execute_action, action)
                 self.permissions.log_result(action, result, source="desktop")
                 records.append(action_record(action, result))
+                if (intent and intent.apps and not intent.value and not intent.condition
+                        and action.action_type == "open_app" and not result.success
+                        and result.error in {"ACCESS_DISABLED", "APP_NOT_FOUND"}
+                        and (len(intent.apps) > 1 or permit or intent.today)):
+                    return self.offer_launch_recovery(intent, records, action, result, emit)
                 if not result.success and result.error == "ACCESS_DISABLED" and action.action_type == "open_app":
                     import app_access
                     feature = app_access.action_feature(action) or "other_apps"
-                    if permit and intent and not intent.value and not intent.condition:
-                        self.dialogue.remember(remaining=intent.apps[len(records)-1:])
-                        self.report_step(emit, describe_action(action), result.message, False)
-                        emit("outcome", "blocked")
-                        return (intent.reply + " " if intent.reply else "") + (
-                            f"{len(records)-1} launch requests already made. {result.message} "
-                            "After restoring access, say Resume launches.")
                     emit("shortcut_offer", json.dumps(dict(target="permission", feature=feature,
                          label=app_access.LABELS[feature])))
                 self.report_step(emit, describe_action(action), result.message, result.success, records[-1].get("verified"))
@@ -293,6 +291,28 @@ class DesktopEngine:
                 or (getattr(response, 'data', None) or {}).get('review_send')):
             emit("mail_review", mailbox.pending[0])
         return reply
+
+    def offer_launch_recovery(self, intent, records, action, result, emit):
+        """Only a known pre-dispatch failure is safe to include in a retry."""
+        from .requests import LaunchRecovery
+
+        missing = result.error == "APP_NOT_FOUND"
+        pending = LaunchRecovery(intent.apps[len(records) - 1:], intent.today, missing)
+        self.dialogue.remember(remaining=pending)
+        parts = [intent.reply] if intent.reply else []
+        for record in records[:-1]:
+            name = record["parameters"]["app_name"]
+            parts.append(f"Confirmed {name}." if record.get("verified") else f"Could not confirm {name}.")
+        parts.append(f"{pending.apps[0]}: {result.message}")
+        remedy = "installing the app" if missing else "restoring access"
+        parts.append(f"After {remedy}, say Resume launches within 90 seconds.")
+        if missing and len(pending.apps) > 1:
+            parts.append("Or say Skip missing app to open " + ", ".join(pending.apps[1:]) + ".")
+        status = "failed" if missing else "blocked"
+        self.report_step(emit, describe_action(action), result.message, False, status=status,
+                         recovery=pending.command())
+        emit("outcome", status)
+        return " ".join(parts)
 
     @staticmethod
     def report_step(emit, title, message, success, verified=None, status=None, recovery=None):

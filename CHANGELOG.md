@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- Resume interrupted app launches from Activity or skip a missing app
+  without reopening earlier apps. Chain calculations such as “Double
+  that” and send the latest number to Notepad. Restart after updating.
+  No new permissions, dependencies or data migration are required.
+
 - A second 50-request pass added tentative app follow-ups with confirmation,
   number corrections, more arithmetic and folder searches. The same desktop
   permissions apply. Restart the updated app to use these phrases.
