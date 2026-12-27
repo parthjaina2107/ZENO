@@ -42,7 +42,7 @@ class DesktopEngine:
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
         routing_text = request_body(getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text))
-        from .requests import Dialogue, EditorReference, Request, RoutineSuggestion, work_summary
+        from .requests import Dialogue, EditorReference, Plan, Request, RoutineSuggestion, work_summary
         if not hasattr(self, "dialogue"):
             self.dialogue = Dialogue()
         voice = getattr(control, "from_microphone", False)
@@ -209,6 +209,22 @@ class DesktopEngine:
         else:
             records = []
             from .access import prepare
+            from executor.desktop_data import routines
+            recovery_plan = intent
+            if workflow and not intent and len(response.actions) > 1 and all(
+                    step.action_type == "open_app" for step in response.actions):
+                name = routing_text.lower().strip().rstrip(".!?").removeprefix("run routine ")
+                apps = tuple(step.parameters["app_name"] for step in response.actions)
+                lines = tuple("open " + app for app in apps)
+                if tuple(routines().get(name, ())) == lines:
+                    recovery_plan = Plan(apps, routine_source=(name, lines))
+
+            def routine_changed():
+                if not recovery_plan or not recovery_plan.routine_source:
+                    return False
+                key, expected = recovery_plan.routine_source
+                return tuple(routines().get(key, ())) != expected
+
             def condition_met():
                 import app_access
                 if self.brain.planner.executor is None or not app_access.allowed("files"):
@@ -220,6 +236,9 @@ class DesktopEngine:
                 return "File missing or outside Files and folders access. Nothing opened."
             if intent and intent.editor and not response.actions:
                 return "Could not verify the append request. Nothing entered."
+            if routine_changed():
+                emit("outcome", "blocked")
+                return "The saved routine changed. Review it again. Nothing opened."
             permit, blocked = await prepare(response.actions, control)
             if blocked:
                 emit("outcome", "blocked")
@@ -239,6 +258,10 @@ class DesktopEngine:
                 control.check()
                 emit("state", "Working")
                 emit("detail", describe_action(action))
+                if routine_changed():
+                    self.report_step(emit, describe_action(action), "Routine changed.", False, status="blocked")
+                    emit("outcome", "blocked")
+                    return "The saved routine changed. No further steps were run."
                 if intent and intent.editor:
                     import app_access
                     from server.remote_access import desktop_unlocked
@@ -258,22 +281,28 @@ class DesktopEngine:
                     result = await control.call(self.brain.planner.execute_action, action)
                 self.permissions.log_result(action, result, source="desktop")
                 records.append(action_record(action, result))
-                if (intent and intent.apps and not intent.value and not intent.condition
+                if (recovery_plan and recovery_plan.apps and not recovery_plan.value and not recovery_plan.condition
                         and action.action_type == "open_app" and not result.success
                         and result.error in {"ACCESS_DISABLED", "APP_NOT_FOUND"}
-                        and (len(intent.apps) > 1 or permit or intent.today)):
-                    return self.offer_launch_recovery(intent, records, action, result, emit)
+                        and (len(recovery_plan.apps) > 1 or permit or recovery_plan.today)):
+                    return self.offer_launch_recovery(recovery_plan, records, action, result, emit)
                 if not result.success and result.error == "ACCESS_DISABLED" and action.action_type == "open_app":
                     import app_access
                     feature = app_access.action_feature(action) or "other_apps"
                     emit("shortcut_offer", json.dumps(dict(target="permission", feature=feature,
                          label=app_access.LABELS[feature])))
+                if (action.action_type == "type_text" and action.input_app == "notepad"
+                        and result.success and records[-1].get("verified") is not True):
+                    message = "I couldn't verify the Notepad entry. Check the tab before trying again."
+                    self.report_step(emit, describe_action(action), message, False, status="unverified")
+                    emit("outcome", "unverified")
+                    return message
                 self.report_step(emit, describe_action(action), result.message, result.success, records[-1].get("verified"))
                 if (intent and intent.value and action.action_type == "open_app"
                         and records[-1].get("verified") is not True):
                     emit("outcome", "unverified" if result.success else "failed")
                     return "I couldn't confirm Notepad. No text was sent."
-                if workflow and result.success and records[-1].get("verified") is False:
+                if (workflow or (intent and intent.routine_source)) and result.success and records[-1].get("verified") is False:
                     emit("outcome", "unverified")
                     return "Could not verify this step. No further routine steps were run."
                 if not result.success:
@@ -354,8 +383,8 @@ class DesktopEngine:
         from .requests import LaunchRecovery
 
         missing = result.error == "APP_NOT_FOUND"
-        pending = LaunchRecovery(intent.apps[len(records) - 1:], intent.today, missing)
-        self.dialogue.remember(remaining=pending)
+        pending = LaunchRecovery(intent.apps[len(records) - 1:], intent.today, missing, intent.routine_source)
+        self.dialogue.remember(remaining=pending, number=self.dialogue.number)
         parts = [intent.reply] if intent.reply else []
         for record in records[:-1]:
             name = record["parameters"]["app_name"]
@@ -373,7 +402,8 @@ class DesktopEngine:
 
     @staticmethod
     def report_step(emit, title, message, success, verified=None, status=None, recovery=None):
-        state = status or ("failed" if not success else "verified" if verified else "reported by tool")
+        state = status or ("failed" if not success else "verified" if verified else
+                           "unverified" if verified is False else "reported by tool")
         emit("step", json.dumps(dict(title=title, message=message, status=state, recovery=recovery)))
 
     async def run(self, text, control, approve, emit, settings):

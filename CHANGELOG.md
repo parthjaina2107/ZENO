@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- Resume unfinished launches in saved app-only routines. Editing the
+  saved list cancels recovery. An unverified Notepad write now asks
+  you to check the tab. Existing routines and permissions need no
+  migration. Restart the updated preview.
+
 - Append quoted text to the same verified Notepad tab with fresh
   approval or recheck the same invoice without selecting a newer one.
   Restart after updating. Existing permissions apply without migration.

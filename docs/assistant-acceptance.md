@@ -6,6 +6,15 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Step 05 · Routine recovery
+
+[Desktop tests](../tests/test_natural_desktop.py) simulate a missing
+middle app in a saved launch list, changes during execution and before
+retry, skipping and resuming, an unknown dispatch outcome, an independent
+calculation and a paste without verification. The tests count the actual
+simulated calls. Only explicit, fixed app launches qualify for this retry.
+Mixed routines and variable inputs require a new review.
+
 ### Step 04 · Target references
 
 [Notepad follow-ups](../tests/test_natural_desktop.py) check the bound

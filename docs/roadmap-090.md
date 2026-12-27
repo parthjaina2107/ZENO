@@ -1,6 +1,6 @@
 # ZENO Desktop 0.9.0 implementation plan
 
-**Next step 05 · Run multiple steps and recover.** Start here for the next
+**Next step 06 · Complete document workflows.** Start here for the next
 change. This document sets the remaining build order. The
 [original plan](assistant-implementation-plan.md) explains the design,
 the [acceptance record](assistant-acceptance.md) defines the scenarios,
@@ -80,7 +80,8 @@ approval before starting this later sequence.
 | 02 | Implemented | [Registered launch tests](assistant-acceptance.md#step-02--registered-app-launch) cover selection, revalidation and foreground identity. Live verification remains in step 10. |
 | 03 | Implemented | [Whole request tests](assistant-acceptance.md#step-03--whole-requests) cover arithmetic and confirmed Notepad input. Recheck real model performance during trials. |
 | 04 | Implemented | [Target tests](assistant-acceptance.md#step-04--target-references) exercise the same invoice and tab. Check live focus and lock in step 10. |
-| 05 | Next | Verify dependent steps and extend recovery without repeating completed effects. |
+| 05 | Implemented | [Recovery tests](assistant-acceptance.md#step-05--routine-recovery) cover saved launch lists, edits, independent calculations and uncertain writes. |
+| 06 | Next | Carry a selected document into a cited preview and verify the source before saving. |
 
-Steps 06–14 are queued. Update this log and the current step at the top
+Steps 07–14 are queued. Update this log and the current step at the top
 together. Record manual results against the tested commit and environment.

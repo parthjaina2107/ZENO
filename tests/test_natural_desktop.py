@@ -291,6 +291,58 @@ async def test_missing_app_recovery(desk, choice):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["resume", "skip", "edit", "changed_during_run", "uncertain", "timeout"])
+async def test_saved_app_routine_recovers_only_remaining_launches(desk, case):
+    from desktop.workflows import save_routine
+    save_routine("Morning", ["open notepad", "open firefox", "open calculator"])
+    opened = []
+    def run(action):
+        opened.append(action.parameters["app_name"])
+        if len(opened) == 1 and case == "changed_during_run":
+            save_routine("Morning", ["open paint"])
+        if len(opened) == 2:
+            if case == "uncertain":
+                return ActionResult(True, "Unconfirmed", {"verified": False})
+            return ActionResult(False, "Stopped", error="TIMEOUT" if case == "timeout" else "APP_NOT_FOUND")
+        return ActionResult(True, "OK", {"verified": True})
+    desk.execute.side_effect = run
+    await desk.say("Run routine Morning")
+    if case == "edit":
+        save_routine("Morning", ["open paint"])
+        assert "changed" in await desk.say("Resume launches")
+    elif case == "resume":
+        await desk.say("Resume launches")
+    elif case == "skip":
+        await desk.say("Skip missing app")
+    assert "No pending" in await desk.say("Resume launches")
+    if case == "changed_during_run":
+        assert opened == ["notepad"]
+    else:
+        assert opened == ["notepad", "firefox"] + {
+            "resume": ["firefox", "calculator"], "skip": ["calculator"]}.get(case, [])
+
+
+@pytest.mark.asyncio
+async def test_partial_launch_keeps_independent_answer(desk):
+    desk.execute.side_effect = [desk.execute.return_value, ActionResult(False, "Missing", error="APP_NOT_FOUND"),
+                                desk.execute.return_value, desk.execute.return_value]
+    assert "135" in await desk.say("Open Paint and Firefox and tell me what 18% of 750 is")
+    await desk.say("Put that number in Notepad")
+    assert desk.execute.call_args.args[0].parameters == {"text": "135"}
+    assert "No pending" in await desk.say("Resume launches")
+
+
+@pytest.mark.asyncio
+async def test_missing_write_evidence_cannot_report_success_or_retry(desk):
+    desk.execute.side_effect = [desk.execute.return_value, ActionResult(True, "OK")]
+    await desk.say("25 + 5")
+    assert "couldn't verify" in await desk.say("Put the result in Notepad")
+    desk.events.assert_any_call("outcome", "unverified")
+    assert "No pending" in await desk.say("Resume launches")
+    assert desk.execute.call_count == 2
+
+
+@pytest.mark.asyncio
 async def test_work_recovery_preserves_today(desk):
     desk.execute.side_effect = [ActionResult(False, "Missing.", error="APP_NOT_FOUND"), desk.execute.return_value]
     await desk.say("Get me ready for work")

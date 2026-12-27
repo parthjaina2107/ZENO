@@ -198,6 +198,13 @@ and leaves earlier apps alone. If an app is missing and more apps
 follow it, say “Skip missing app” to open just those later apps.
 After another request or expiry, ask for the remaining apps by name.
 
+This also works with a saved routine of two or more plain app launches
+such as `open notepad` and `open calculator`. Use the lowercase command
+forms shown here. Changes to the saved list invalidate the retry. Routines
+with links, files, close actions or variable inputs require separate
+review. If the result of a paste or launch is uncertain, check the
+window before asking again. ZENO offers no automatic replay.
+
 Ask “Get me ready for work”. Reply with supported app names, for example
 “Chrome and today’s tasks”. This opens them once. After a successful
 launch say “Remember that for next time” to save the work preference.

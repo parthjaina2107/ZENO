@@ -53,6 +53,7 @@ class Plan:
     launch_query: str = ""
     selection: object | None = None
     editor: EditorReference | None = None
+    routine_source: tuple = ()
     routine: RoutineSuggestion | None = None
     reminder_due: float | None = None
 
@@ -77,6 +78,7 @@ class LaunchRecovery:
     apps: tuple[str, ...]
     today: bool = False
     missing: bool = False
+    routine_source: tuple = ()
 
     def command(self):
         targets = self.apps + (("Today",) if self.today else ())
@@ -366,10 +368,10 @@ class Dialogue:
             if text == "skip missing app":
                 if not pending.missing or len(pending.apps) < 2:
                     return Plan(reply="There are no later apps to open.")
-                return Plan(pending.apps[1:], today=pending.today)
+                return Plan(pending.apps[1:], today=pending.today, routine_source=pending.routine_source)
             if text not in {"resume launches", pending.command().casefold()}:
                 return Plan(reply="Those launches are no longer pending. Ask for the apps again.")
-            return Plan(pending.apps, today=pending.today)
+            return Plan(pending.apps, today=pending.today, routine_source=pending.routine_source)
         override = re.fullmatch(
             r"(?:today,? skip|(?:start work|get me ready for work|prepare for work),? (?:without|but skip|except)) (.+)",
             text)
