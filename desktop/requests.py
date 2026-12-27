@@ -10,6 +10,7 @@ from brain.workflows import controls
 from brain.companion import request_body
 from brain.nlu import excludes_execution
 from .documents import Lookup, parse_lookup
+from .guidance import Choices
 from .installed_apps import app_query
 from .meetings import MeetingRequest, parse_meeting
 
@@ -236,6 +237,7 @@ class Dialogue:
         self.folder = ""
         self.invoice = None
         self.app_choices = None
+        self.screen_choices: tuple[tuple, str, Choices] | None = None
         self.availability = None
         self.editor: EditorReference | None = None
 

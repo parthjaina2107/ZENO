@@ -96,6 +96,65 @@ async def test_screen_help_waits_for_crop(desk, monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["valid", "expired", "focus", "permission", "missing", "changed",
+                                  "invalid", "unavailable", "interrupted"])
+async def test_screen_choice(desk, monkeypatch, case):
+    import sys
+    from desktop import guidance
+    window = (10, 20, 30, 0, 0, 1200, 700)
+    first = ((1,), "a", (10, 10, 110, 50))
+    second = ((2,), "b", (900, 600, 1000, 640))
+    choices = guidance.Choices((first, second), ("top left", "bottom right"))
+    changed = guidance.Choices((first, ((3,), *second[1:])), choices.locations)
+    lookup = Mock(side_effect=[None if case == "unavailable" else choices,
+                               {"missing": first, "changed": changed}.get(case, choices), choices, None])
+    monkeypatch.setattr(guidance, "inspect_control", lookup)
+    monkeypatch.setattr(guidance, "foreground", lambda: window)
+    monkeypatch.setattr(guidance, "ctypes", Mock())
+    guidance.ctypes.windll.user32.GetAsyncKeyState.return_value = 0
+    monkeypatch.setitem(sys.modules, "pythoncom", Mock())
+    monkeypatch.setattr("app_access.allowed", lambda _: True)
+    frames = []
+
+    def event(kind, value):
+        if kind == "guide" and value.split(":")[1]:
+            frames.append(json.loads(value.partition(":")[2])[1])
+            control.guide_shown.set()
+
+    desk.events.side_effect = event
+    control = RunControl()
+    control.screen_window = window
+    reply = await desk.say("Where is Export?", control)
+    assert not frames
+    if case == "unavailable":
+        assert "Capture region" in reply and "paste" in reply
+        assert desk.dialogue.screen_choices is None
+        return
+    assert "1 top left" in reply and "2 bottom right" in reply
+    control = RunControl()
+    control.screen_window = window
+    control.from_microphone = True
+    if case == "expired":
+        desk.dialogue.expires = 0
+    if case == "focus":
+        control.screen_window = (12, *window[1:])
+    if case == "permission":
+        monkeypatch.setattr("app_access.allowed", lambda _: False)
+    if case == "interrupted":
+        await desk.say("Where should I click?")
+    reply = await desk.say("Show control 3" if case == "invalid" else "Show control two.", control)
+    assert desk.dialogue.screen_choices is None
+    assert frames == ([list(second[2])] if case == "valid" else [])
+    if case == "valid":
+        assert "Nothing was clicked" in reply
+    elif case in {"changed", "missing"}:
+        assert "Capture region" in reply
+    else:
+        assert lookup.call_count == 1
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_guidance_does_not_fall_through(desk, monkeypatch):
     monkeypatch.setattr("app_access.allowed", lambda key: False)
     inspect = Mock()

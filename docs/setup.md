@@ -132,8 +132,17 @@ Use the [offline practice page](examples-082/screen-help.html) to test.
 Enable **Screen reading and capture** under **App access**. Keep the
 target app in front and use your global voice shortcut. Ask “Where is
 Export?”, “Where is the Print button?” or “Where do I click to export
-this?” ZENO looks for one enabled, visible Windows accessibility control
+this?” ZENO looks for enabled, visible Windows accessibility controls
 with the requested name. Open the menu yourself first if necessary.
+
+If two to five matches occupy distinct parts of the window, ZENO lists
+their positions. Keep the window in front and use the voice shortcut again.
+Say “Show control two” to outline the second option. Answer on the next
+turn within 90 seconds. If the window, controls or positions change,
+ask the original question again. For overlapping or hard-to-distinguish
+matches, paste non-sensitive labels in **Assist** or choose **Capture region**
+and review the crop yourself.
+
 The outline lasts up to four seconds. Escape or Stop dismisses it.
 ZENO never clicks the highlighted control.
 If speech recognition hears “X-Sport”, ZENO asks for clarification.

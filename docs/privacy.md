@@ -80,7 +80,10 @@ With screen access enabled, the island records the foreground window
 handle, process, thread and bounds for the current request. Explicit
 pointing requests check matching accessibility controls locally for
 up to eight seconds. No screenshot, pointer input or cloud model is
-used to draw the outline.
+used to draw the outline. For multiple matches, the next command can use
+the requested label, window identity, control IDs and bounds for up to
+90 seconds. These choices stay in session memory. A new turn, locking
+the desktop or disabling screen access in the dashboard clears them.
 
 Choosing a one-time reminder for a proposed routine stores the reminder
 time, an ID and the app names or website addresses as text. The text can

@@ -12,6 +12,35 @@ BOUNDS = (-1500, 300, -1200, 360)
 TARGET = ((8, 2), "export", BOUNDS)
 
 
+def test_distinct_locations_only():
+    def find(*boxes):
+        def element(i):
+            lft, top, right, bottom = boxes[i]
+            return SimpleNamespace(control_type="Button", element=SimpleNamespace(CurrentIsPassword=False),
+                                   rectangle=SimpleNamespace(left=lft, top=top, right=right, bottom=bottom),
+                                   runtime_id=[8, i], automation_id="export", enabled=True, visible=True)
+        return guidance.unique_control(WINDOW, SimpleNamespace(Length=len(boxes), GetElement=element), lambda x: x)
+
+    other = (-200, 900, -100, 960)
+    choices = find(other, BOUNDS)
+    assert choices.locations == ("top left", "bottom right")
+    assert choices.targets[1][2] == other
+    assert find(BOUNDS, (-1900, 100, -1800, 160)) is None
+    assert find(BOUNDS, (-1400, 330, -10, 1000)) is None
+    assert find(BOUNDS, other, BOUNDS, other, BOUNDS, other) is None
+
+
+def test_selected_control_stops_if_other_match_moves(monkeypatch):
+    monkeypatch.setattr(guidance.time, "sleep", lambda _: None)
+    other = ((8, 3), "export", (-200, 900, -100, 960))
+    choices = guidance.Choices((TARGET, other), ("top left", "bottom right"))
+    changed = guidance.Choices(((*TARGET[:2], (-1500, 301, -1200, 361)), other), choices.locations)
+    update = Mock()
+    guidance.watch(WINDOW, "Export", Mock(side_effect=[choices, choices, changed]), lambda: True,
+                   update, time.monotonic()+1, (choices, 1))
+    update.assert_called_once_with(other[2])
+
+
 @pytest.mark.parametrize("words", ["Where is Export?", "Where do I click to export this?",
                                    "Where is the Export button?", "Show me where to click to export this file"])
 def test_explicit_guidance(words):

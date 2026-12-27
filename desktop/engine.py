@@ -59,18 +59,28 @@ class DesktopEngine:
                 mailbox.composing = None
 
         if mode == "command":
-            from .guidance import point, target_label
+            from .guidance import choice_number, point, target_label
             if re.fullmatch(r"(?:where|which button|which control) (?:do|should|can) i click[ ?!.]*", routing_text, re.I):
                 clear_pending()
                 self.dialogue.clear()
                 return "Which control should I look for? Try “Where is the Export button?”"
-            if label := target_label(routing_text):
+            number = choice_number(routing_text)
+            label = target_label(routing_text)
+            if label or number is not None:
                 clear_pending()
+                pending = self.dialogue.screen_choices if time.monotonic() < self.dialogue.expires else None
                 self.dialogue.clear()
                 import app_access
                 if not app_access.allowed("screen"):
                     return app_access.denial("screen") + " You can also paste text in Assist."
-                return await point(getattr(control, "screen_window", None), label, control, emit)
+                window = getattr(control, "screen_window", None)
+                selection = None
+                if number is not None:
+                    if not pending or window != pending[0] or not 1 <= number <= len(pending[2].targets):
+                        return "No matching choice in this window. Ask where the control is again."
+                    _, label, choices = pending
+                    selection = (choices, number - 1)
+                return await point(window, label, control, emit, self.dialogue, selection)
             from .assist import from_selection, selection_request
             selection = selection_request(routing_text)
             if selection or ScreenVision.is_vision_query(routing_text):

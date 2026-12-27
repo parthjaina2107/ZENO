@@ -278,7 +278,7 @@ class DashboardBridge(QObject):
                     app_access.set_choice(data.get('feature'), data.get('enabled'))
                     if not data['enabled'] and self.controller and self.controller.engine:
                         dialogue = getattr(self.controller.engine, "dialogue", None)
-                        if dialogue and data["feature"] in {"input", "notepad", "files", "installed_apps", "calendar"}:
+                        if dialogue and data["feature"] in {"input", "notepad", "files", "installed_apps", "calendar", "screen"}:
                             dialogue.clear()
                     self.planning.reset()
                     self.reports.reset()

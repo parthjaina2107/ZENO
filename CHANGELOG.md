@@ -2,6 +2,12 @@
 
 ## 0.9.0 preview
 
+- When several controls share a label, ZENO can list their positions.
+  Say “Show control two” on the next turn to highlight the second match.
+  ZENO rechecks the window and all matches first. If it cannot verify a
+  target, use Assist to paste labels or select a crop. Restart to update.
+  Existing screen permission applies. No new dependencies or migration.
+
 - Request meeting times from today's primary Google Calendar and preview
   a local reply using a numbered slot. ZENO rechecks availability before
   drafting. Restart after updating. Existing read-only Calendar access
