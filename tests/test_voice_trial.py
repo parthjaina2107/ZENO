@@ -4,6 +4,18 @@ from io import StringIO
 import pytest
 
 from scripts.score_voice_trial import CHECKS, FIELDS, make_kit, score, template
+from scripts.check_voice_recognition import ordered_digits, words
+
+
+def test_synthetic_comparison_keeps_critical_numbers_and_order():
+    assert words("What's 1,250.5?") == words("what’s 1250.5")
+    assert words("-9") != words("9")
+    assert words("1.75") != words("175")
+    assert words("22%") != words("22")
+    assert ordered_digits("One two three, 1 2 3.")
+    assert not ordered_digits("one two three")
+    assert not ordered_digits("one two three one three two")
+    assert not ordered_digits(None)
 
 
 def test_english_kit_is_paired_and_never_overwrites(tmp_path):

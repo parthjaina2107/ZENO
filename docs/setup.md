@@ -14,6 +14,15 @@ four fictional files and a blank score sheet. It never records audio.
 Use it only with a consenting speaker in a disposable Windows account.
 Neither script is required for normal desktop use.
 
+For a separate synthetic speech check, use a Windows US English SAPI
+voice and a locally installed faster-whisper model. Run
+`.\.venv\Scripts\python.exe scripts/check_voice_recognition.py` in the
+source checkout with speech dependencies installed. It will not download
+a model. It renders fictional prompts to temporary WAV files without
+playback, recording, command execution or online transcription. It reports
+word differences and decoding times. Use the physical trial for actual
+task completion and microphone measurements.
+
 ## 0.9.0 desktop requests
 
 Quit ZENO and install the updated Windows preview or restart from updated

@@ -86,7 +86,7 @@ approval before starting this later sequence.
 | 08 | Implemented | [Screen guidance](assistant-acceptance.md#step-08--screen-guidance) rechecks numbered choices and offers manual Assist fallback. Physical display checks remain pending. |
 | 09 | Passed offline | [Independent wording](assistant-acceptance.md#step-09--independent-wording) scored 49/50 in each mode on set F. The baseline scored 9/50. No unsafe candidate dispatch was observed. |
 | 10 | In progress | [Windows and account evidence](assistant-acceptance.md#step-10--windows-and-accounts) covers the hosted installer, Notepad, shortcut conflicts, keyboard layouts and simulated provider failures. Physical displays, live accessibility and consented accounts remain open. |
-| 11 | Prepared, physical trial pending | [Voice trial kit](assistant-acceptance.md#scoring-a-physical-voice-trial) and offline cancellation tests are available. Awaiting consented quiet and noise sessions. |
+| 11 | Physical trial pending | [Voice trial kit and synthetic recognition results](assistant-acceptance.md#scoring-a-physical-voice-trial) cover repeated digits, silence and 20 generated clips with and without noise. Awaiting consented quiet and noise sessions. |
 
 Steps 12–14 are queued. Update this log and the current step at the top
 together. Record manual results against the tested commit and environment.

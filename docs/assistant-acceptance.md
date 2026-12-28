@@ -477,6 +477,26 @@ transcript, reply or action resurfacing. [Playback tests](../tests/test_voice_co
 cover interruption. These inputs are simulated. The physical V1–V3 checks
 and quiet/noise scores are outstanding.
 
+**Synthetic recognition check, separate from the physical trial.** On
+Windows, [the diagnostic](../scripts/check_voice_recognition.py) rendered
+the 20 English prompts to temporary WAV files with Microsoft David
+Desktop. The cached faster-whisper base model ran on CPU in English
+with no command dispatch. In a repeat run, model loading took 760 ms.
+
+| Input | Matching word sequences | Median decoding | p95 decoding |
+| --- | ---: | ---: | ---: |
+| Synthetic voice alone | 17/20 | 528 ms | 599 ms |
+| Same clips with seeded white noise at 15 dB SNR | 12/20 | 492.5 ms | 519 ms |
+
+Both repeated digit sequences kept their order and silence returned no
+words. The decoder flagged none of the differences as uncertain. Some
+differences were formatting, including “percent” versus “%” and “Note
+Pad” versus “Notepad”. Others changed words such as “files” to “piles”.
+The file parser now handles “mentioned” and “contained” without changing
+the search phrase. These counts compare words with punctuation and case
+normalized. They do not measure useful outcomes, real ambient noise or
+end-to-end latency. No participant results are included.
+
 Use the [offline scorer](../scripts/score_voice_trial.py) from the source
 checkout. It reads a manually completed CSV and never opens the microphone.
 Use one sheet per consenting participant, build and language. Keep the

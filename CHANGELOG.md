@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- Added an optional offline Windows speech recognition diagnostic for
+  the source checkout. It uses a cached speech model and a US English
+  SAPI voice. Normal desktop setup is unchanged.
+
 - Assist now permits replacement in writable RichEdit50W controls that
   explicitly report plain-text mode and expose a verified selection.
   Formatted controls remain preview-only. File searches also understand

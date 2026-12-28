@@ -12,14 +12,19 @@ CHECKS = ("intended_ok", "transcript_ok", "live_ok", "critical_word_error",
 FIELDS = ("condition", "prompt", "start", "elapsed_ms", "corrections", *CHECKS)
 
 
-def make_kit(folder):
-    """Prepare the fixed English prompts and fictional inputs outside user folders."""
+def english_prompts():
+    """First four requests in each of the five frozen groups."""
     source = Path(__file__).resolve().parents[1] / "evals" / "desktop-090-b.psv"
     rows = [line.split("|", 4) for line in source.read_text(encoding="utf-8-sig").splitlines()[1:]]
     groups = ("apps", "questions", "followups", "files", "ambiguity")
     if [row[0] for row in rows] != [group for group in groups for _ in range(10)]:
         raise ValueError("The trial requires ten prompts per group in the original set B order.")
-    selected = [row for index, row in enumerate(rows) if index % 10 < 4]
+    return [row for index, row in enumerate(rows) if index % 10 < 4]
+
+
+def make_kit(folder):
+    """Prepare the fixed English prompts and fictional inputs outside user folders."""
+    selected = english_prompts()
     folder.mkdir(exist_ok=False)
     with (folder / "scores.csv").open("x", encoding="utf-8-sig", newline="") as stream:
         template(stream)
