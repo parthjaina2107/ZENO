@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- Added Windows verification for shortcut conflicts, Notepad and keyboard
+  navigation. Reviewed setup. The hosted tests require no changes to user
+  configuration, dependencies, installation or data.
+
 - Desktop commands understand more ways to list apps in order, correct
   a number, ask about fractions and search a named folder. Ambiguous
   file searches ask for a phrase. Asking how to launch an app yourself

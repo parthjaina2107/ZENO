@@ -30,6 +30,10 @@ try {
         if ($env:GITHUB_ACTIONS -eq 'true') {
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-guidance.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Could not locate the test window control.' }
+            if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+                Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-input.py') | & '.\.venv\Scripts\python.exe' -
+                if ($LASTEXITCODE) { throw 'Native Windows input trial failed.' }
+            }
         }
         if ($WithModels) {
             & '.\.venv\Scripts\python.exe' -c "from voice.local_stt import load_model; load_model()"
