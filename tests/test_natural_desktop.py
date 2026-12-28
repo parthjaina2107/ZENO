@@ -736,6 +736,15 @@ async def test_work_override_is_temporary_and_all_or_nothing(desk, phrase, expec
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("phrase", ["Open that. Please.", "Launch it! Please", "Start them? Please."])
+async def test_split_polite_request_still_needs_a_target(desk, phrase):
+    control = RunControl()
+    control.from_microphone = True
+    assert "Which app" in await desk.say(phrase, control)
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_conditional_launch_correction_and_stale_target(desk):
     check = desk.brain.planner.executor.file._resolve_and_validate_path
     path = Mock()

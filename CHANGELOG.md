@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- ZENO asks which app to open when transcription separates “Open that”
+  and “Please” with punctuation. Restart after updating. No migration
+  or settings changes are needed.
+
 - Extended hosted Windows checks to cover App Paths, a corrected
   folder and expiry after 91 seconds. Reviewed setup. No desktop
   changes or new permissions are required for these CI checks.

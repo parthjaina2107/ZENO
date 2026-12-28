@@ -30,6 +30,8 @@ source. No new model or data migration is needed.
 Try these requests by typing or speaking on the desktop.
 
 - “Open both Paint and Notepad.” Follow with “Calculator too.”
+- “Open that. Please.” asks which app you mean, even if transcription
+  splits the request into two sentences. Name the app to continue.
 - After launching an app, “What about Calculator?” asks for confirmation.
   Say “Yes” on the next turn to open it. A different request clears the offer.
 - “What's half of 86?” Follow with “Put that figure in Notepad.”

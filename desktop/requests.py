@@ -352,7 +352,7 @@ class Dialogue:
             names = app_names("open " + help_request[1].removesuffix(" myself"))
             if len(names) == 1:
                 return Plan(reply="Press the Windows key, type " + names[0].title() + " and press Enter.")
-        if re.fullmatch(r"(?:open|launch|start) (?:it|that|them)(?: for me| now)?", text):
+        if re.fullmatch(r"(?:open|launch|start) (?:it|that|them)(?: for me| now)?[.!?]?", text):
             return Plan(reply="Which app should I open?")
         conditional = re.fullmatch(r"(?:only )?(open|start|launch) ([\w ]+?) (?:only )?if (.+) exists", text)
         if conditional and (names := app_names(conditional[1] + " " + conditional[2])) and len(names) == 1:
