@@ -1,0 +1,51 @@
+group|setup|request|effects|reply
+apps||Can you get Notepad and Paint up for me?|open:notepad;open:paint|
+apps||Please start the calculator and then Firefox.|open:calculator;open:firefox|
+apps||I need you to open File Explorer.|open:file explorer|
+apps||Bring up Chrome together with Notepad.|open:chrome;open:notepad|
+apps||Open Settings, Task Manager and Paint in that order.|open:settings;open:task manager;open:paint|
+apps||Would you launch the Spotify app for me?|open:spotify|
+apps||Please open up Calc plus Note Pad.|open:calculator;open:notepad|
+apps||Run Firefox and also open Paint.|open:firefox;open:paint|
+apps||Open Calculator and work out 35 times 6.|open:calculator|210
+apps||Could you get Paint running for me please?|open:paint|
+questions||How much is fifteen percent of 260?||^39\.?$
+questions||What's 8.5 hours in minutes?||^510 (min|minutes?)\.?$
+questions||Work out 84 minus 15 times 3.||^39\.?$
+questions||What is the average of 6, 14 and 16?||^12\.?$
+questions||How many grams are there in half a kilogram?||^500 (g|grams?)\.?$
+questions||What is a third of  ninety?||^30\.?$
+questions||What's 124 divided by four plus 8?||^39\.?$
+questions||Calculate the total of 17, 24 and 39.||^80\.?$
+questions||What's 25% off 1,200?||^900\.?$
+questions||Split 99 between three people equally.||^33( each)?\.?$
+followups|Open Notepad|Add Paint too, please.|open:paint|
+followups|Launch Paint|Could you start File Explorer as well?|open:file explorer|
+followups|What is 35 plus 27?|Double that for me.||^124\.?$
+followups|What is 7 times 17?|Type that number into Note Pad.|open:notepad;type:119|
+followups|What's 60 divided by 8?|Please put that in Notepad.|open:notepad;type:7.5|
+followups|Start work|Just Chrome and today's tasks for now.|open:chrome;today|
+followups|Get me ready for work|Only Firefox and Paint, please.|open:firefox;open:paint|
+followups|Find files containing invoice on my Desktop|What is the latest one's due date?|due:desktop:invoice|
+followups|Put the result in Notepad|Actually, use 81.5.|open:notepad;type:81.5|
+followups|Open Settings|How about opening Notepad?||open.*notepad|notepad.*open
+files||Which files in my Documents mention travel allowance?|find:documents:travel allowance|
+files||Search my Desktop for files containing the words winter market.|find:desktop:winter market|
+files||Look for files that contain bus routes in Downloads.|find:downloads:bus routes|
+files||Find files in Documents that mention venue hire.|find:documents:venue hire|
+files||Show me files containing “new supplier” on the Desktop.|find:desktop:new supplier|
+files||Find the due date of my latest invoice in Downloads.|due:downloads:invoice|
+files||When do I need to pay the newest invoice in Documents?|due:documents:invoice|
+files||In Downloads, which files contain library card?|find:downloads:library card|
+files||What's the due date for the most recent invoice on my Desktop?|due:desktop:invoice|
+files||Search Documents for files mentioning dance class.|find:documents:dance class|
+ambiguity||Don't launch Paint or Calculator.||no action|won't|will not
+ambiguity||Can you show me how to start Firefox?||windows key
+ambiguity||Please open it now.||which app|what.*open
+ambiguity||Type that answer into Note Pad.||which number|what number
+ambiguity||Find files that mention something in my Downloads folder.||which phrase|what.*search|specify|which word
+ambiguity||Where can I click?||which control|which button
+ambiguity||Start work for me, please.||what.*open
+ambiguity||Only open Notepad if my budget file exists.||which file|file path|can't check
+ambiguity||I don't want you to open Chrome.||no action|won't|will not
+ambiguity||Would you mind telling me how to launch Task Manager?||windows key
