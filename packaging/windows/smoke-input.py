@@ -15,7 +15,7 @@ from PySide6.QtCore import QCoreApplication
 
 from desktop.hotkey import GlobalHotkey, parse_shortcut
 from executor.notepad_input import NotepadInput
-from executor.system_ops import wait_for_opened_window
+from executor.system_ops import foreground_target, wait_for_opened_window
 
 
 def shortcut_conflict():
@@ -41,6 +41,36 @@ def shortcut_conflict():
     finally:
         shortcut.close()
     print("Windows shortcut conflict retained the old binding and recovery succeeded.")
+
+
+def focus_change(handler, target, identity, editor):
+    """Move focus away from the bound document without sending keys."""
+    import time
+    exe = Path(os.environ["SystemRoot"]) / "System32" / "notepad.exe"
+    with subprocess.Popen([str(exe)]) as other:
+        try:
+            deadline = time.monotonic() + 6
+            while time.monotonic() < deadline:
+                focused = foreground_target()
+                if focused and focused[1] == other.pid:
+                    break
+                time.sleep(.05)
+            else:
+                raise AssertionError("Second Notepad failed to take focus")
+            blocked = Mock()
+            try:
+                handler.paste("wrong", blocked, blocked, target, identity)
+            except ValueError as error:
+                assert "changed" in str(error)
+            else:
+                raise AssertionError("Accepted wrong window")
+            assert not blocked.mock_calls
+            assert handler.normalized(handler.read(editor)) == "Existing: buy milk"
+            assert pyperclip.paste() == "fixture clipboard"
+            print("Second Notepad took focus and ZENO rejected insertion before clipboard access.")
+        finally:
+            if other.poll() is None:
+                other.terminate()
 
 
 def editor_trial():
@@ -72,6 +102,7 @@ def editor_trial():
                 assert handler.normalized(handler.read(editor)) == "Existing: buy milk"
                 assert note.read_text(encoding="ascii") == "Existing: "
                 print("Notepad retained prior text, appended once, restored clipboard and rejected stale identity.")
+                focus_change(handler, target, identity, editor)
             finally:
                 if child.poll() is None:
                     child.terminate()
@@ -79,3 +110,15 @@ def editor_trial():
 
 shortcut_conflict()
 editor_trial()
+
+calculator = Path(os.environ["SystemRoot"]) / "System32" / "calc.exe"
+if calculator.is_file():
+    with subprocess.Popen([str(calculator)]) as process:
+        try:
+            assert wait_for_opened_window("calculator"), "Calculator focus was not verified"
+            print("Verified Calculator foreground application on the hosted runner.")
+        finally:
+            if process.poll() is None:
+                process.terminate()
+else:
+    print("No Calculator installed on this runner. A1 remains manual.")

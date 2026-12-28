@@ -290,6 +290,8 @@ Screen replies are displayed or spoken and bypass saved assistant memory.
 With optional Gmail compose permission, ZENO saves the reviewed message in
 your Google account and sends it when you provide the draft's confirmation code
 or click **Send reviewed draft** in the desktop app.
+If access or draft verification fails during a send attempt, ZENO
+discards that code. It does not automatically retry the send.
 AI-assisted writing sends the topic you supply to the configured reasoning model.
 The draft preview is visible to the requesting interface and may be spoken aloud.
 Paired remote controllers can use these mailbox features on the host account.

@@ -6,6 +6,31 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Step 10 · Windows and accounts
+
+**In progress.** [Hosted Windows run at c5847d0](https://github.com/parthjaina2107/ZENO/actions/runs/52229074782)
+used the installed preview on a disposable VM. It verified native shortcut
+conflict handling and recovery, Notepad focus, a single verified “buy milk”
+append after existing text, clipboard restoration and rejection of a stale
+editor identity. The installer job covered fresh setup, a failed dependency
+update, upgrade, rollback to 0.8.2, reinstall, data retention and a separate
+0.7.1 upgrade. It did not use the owner's installation.
+
+| Cases | Evidence | Outstanding live checks |
+| --- | --- | --- |
+| A1–A5 | [Launch tests](../tests/test_launch_evidence.py) simulate delayed Calculator, missing windows and tabs. [Installed editor trial](../packaging/windows/smoke-input.py) uses native Windows controls. | Delayed packaged Calculator, Windows 11 Notepad tabs, missing app and timeout, combined two-app and arithmetic sequence. |
+| B1–B6 | [Desktop tests](../tests/test_natural_desktop.py) and the wording sets exercise ordered requests, references, conditions and denied actions offline. | Repeat with actual app windows, clear/expiry and an unavailable app. |
+| C1–C4, C6 | [Routine tests](../tests/test_reviewed_routines.py), desktop tests and hosted profile retention cover recovery and saved state. | Verify access prompts, revocation between launches, recurrence clarification, variable previews after rollback and work exclusions interactively. |
+| C5 | [Qt WebEngine test](../tests/test_dashboard_island.py) starts with no saved actions. Tab reaches Talk, mode, Type, Run and Saved actions at 600, 800 and 1200 px. It checks visible bounds, hit testing, longer labels at 125% and 150% page zoom, and Escape emitting Stop. | Test Narrator, Windows contrast themes, actual DPI changes and Stop during a running task. |
+| D1–D5 | [Documents](../tests/test_document_commands.py), [Gmail](../tests/test_gmail.py) and [calendar](../tests/test_meeting_replies.py) use fixtures. A lost connection, disabled access, failed refresh, missing scope, HTTP 401 or 429 must leave no reusable send code. | Use disposable documents and consented test accounts. Check reminder delivery time, offline recovery, token revocation, quota handling and interrupted saves. Do not send mail or book meetings. |
+| E1–E4 | [Native button trial](../packaging/windows/smoke-guidance.py) and [screen tests](../tests/test_screen_guidance.py) cover control lookup and invalidation. [Assist tests](../tests/test_assist.py) use test selections. | Mixed-scale monitors, scrolling, real selections, password controls and locked desktop. |
+
+The local Windows session exposed only one 1920 × 1080 display. No
+consented test mailbox or calendar was designated. No personal inbox,
+microphone, live provider or paid service was used. Record the build,
+Windows version, display scales, account type and observed outcome for
+each open check. Keep addresses, tokens and personal content out of logs.
+
 ### Step 09 · Independent wording
 
 **Passed offline.** [Set F](../evals/desktop-090-f.psv) was frozen at

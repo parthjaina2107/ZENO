@@ -174,6 +174,10 @@ Friday works”. This clears any previous send code. It never creates a
 Gmail draft or sends mail. Existing Gmail compose and send commands
 still require their own permissions and review.
 
+In 0.9.0 a failed Gmail connection, permission or draft version check
+invalidates the send code. Check Sent and Drafts in Gmail before trying
+again. Restore access if needed and review a fresh draft to get a new code.
+
 Ask “Prepare my weekly report from these notes and save it”. In the
 report form choose **Choose notes** with Files and folders enabled.
 Select up to five UTF-8 TXT or Markdown files, each up to 128 KB.

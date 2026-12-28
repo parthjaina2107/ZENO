@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- Gmail now discards a pending send code if an attempted send encounters
+  a disconnected account, failed credential refresh or missing compose
+  permission. Disabled sending blocks draft verification requests. Check
+  Sent and Drafts before starting a fresh review. No migration required.
+
 - Added Windows verification for shortcut conflicts, Notepad and keyboard
   navigation. Reviewed setup. The hosted tests require no changes to user
   configuration, dependencies, installation or data.

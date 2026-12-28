@@ -35,8 +35,9 @@ task, routine, memory, permission and work preference preservation. It also
 checks an isolated Windows test button and a direct upgrade from 0.7.1.
 On GitHub-hosted Windows runners only, the installed build registers a
 conflicting shortcut and opens a disposable Notepad document. It checks
-the foreground process, rejects a stale editor before input, appends once
-and checks the clipboard. This trial overwrites the VM clipboard. It is
+the foreground process, rejects a stale editor before input, appends once,
+checks the clipboard and tries again after switching windows. It checks
+Calculator focus when the executable is present. This trial overwrites the VM clipboard. It is
 excluded from local installer checks and the ordinary unit test suite.
 Manual dispatch checks both optional models.
 Locally use `-WithRollback` or `-WithModels` on the test
