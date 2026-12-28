@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- Desktop commands understand more ways to list apps in order, correct
+  a number, ask about fractions and search a named folder. Ambiguous
+  file searches ask for a phrase. Restart after updating. No changes to
+  permissions, provider setup, dependencies or saved data.
+
 - When several controls share a label, ZENO can list their positions.
   Say “Show control two” on the next turn to highlight the second match.
   ZENO rechecks the window and all matches first. If it cannot verify a

@@ -192,6 +192,11 @@ and supported text, Markdown, CSV and PDF contents. It lists up to five
 paths. Desktop and Downloads are also supported. After an invoice search,
 ask “When is the newest one due?” to check the folder again.
 
+In 0.9.0, try “In Downloads, which files contain library card?” or
+“Find files in Documents that mention venue hire”. Put double quotes
+around a literal search like “something” or “the words winter market”
+to distinguish it from a placeholder or an introduction to a phrase.
+
 Try “Find the latest invoice in Documents and tell me when it’s due”.
 Latest means last modified. If several files tie, reply with the number
 shown. An incomplete search blocks automatic selection. Check the quoted

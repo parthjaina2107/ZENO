@@ -93,7 +93,7 @@ def followup_answer(text, number):
     reference = r"(?:that|it|(?:that|the|this) (?:number|answer|result|figure|value))"
     if not re.search(rf"\b{reference}\b", text):
         return None
-    text = normalize_numbers(re.sub(r"^what(?: is|'s) ", "", text))
+    text = normalize_numbers(re.sub(r"^what(?: is|'s) ", "", text.removesuffix(" for me")))
     if match := re.fullmatch(rf"add ({NUMBER}) to {reference}", text):
         expression = f"{number} + {match[1]}"
     elif match := re.fullmatch(rf"subtract ({NUMBER}) from {reference}", text):
@@ -114,14 +114,18 @@ def followup_answer(text, number):
 
 def app_names(text):
     from executor.system_ops import APP_EXECUTABLE_MAP
-    text = re.sub(r" (?:and also|plus|alongside) ", " and ", text)
-    value = re.sub(r"(?:,? please| for me| for us| together)$", "", text.strip())
+    text = re.sub(r"^i (?:need|want) you to (?=open |launch |start )", "", text)
+    text = re.sub(r" (?:and also|and then|plus|alongside|together with) ", " and ", text)
+    text = re.sub(r" and (?:open|launch|start) ", " and ", text)
+    value = re.sub(r"(?:,? please| for me| for us| together| in that order)$", "", text.strip())
+    value = re.sub(r"^run (?:the app )?", "open ", value)
     value = re.sub(r"^mind (?:opening|launching|starting) ", "open ", value)
     value = re.sub(r"^(get|bring) (.+) (?:up|open|running)$", r"open \2", value)
-    value = re.sub(r"^(?:get|bring|fire up|start up|pop open|load|run the app) ", "open ", value)
+    value = re.sub(r"^(?:get|bring(?! up )|fire up|start up|pop open|load) ", "open ", value)
     value = re.sub(r"^(open|launch|start|bring up|pull up) both ", r"\1 ", value)
     value = re.sub(r"\b(?:a blank |a |my )(?=note ?pad|calculator)", "", value)
-    steps = controls(value, prefer_apps=text.startswith(("fire up ", "start up ")))
+    explicit_app = value.endswith(" app")
+    steps = controls(value.removesuffix(" app"), prefer_apps=explicit_app or text.startswith(("fire up ", "start up ", "run ")))
     if steps and len(steps) <= 8 and all(s["action"] == "open_app" for s in steps):
         requested = {}
         for step in steps:
@@ -333,7 +337,7 @@ class Dialogue:
         if len(text) > 512 or not text or text.startswith(("chat:", "just talk:", "coding task", "task:")):
             return None
         text = re.sub(r",? please$", "", text)
-        if re.match(r"^(?:don't|do not|never|just talk about)\b", text):
+        if re.match(r"^(?:don't|do not|never|just talk about|i (?:don't|do not) want you to)\b", text):
             from awareness.gmail import reply_request
             if reply_request(text) == ("cancel_send", ""):
                 return None
@@ -343,13 +347,13 @@ class Dialogue:
             if followup:
                 return followup
         if help_request := re.fullmatch(
-                r"(?:how (?:do|can) i|(?:tell me |show me )?how to) (?:open|launch|start|bring up) (.+)", text):
+                r"(?:how (?:do|can) i|(?:tell me |show me |mind telling me )?how to) (?:open|launch|start|bring up) (.+)", text):
             names = app_names("open " + help_request[1])
             if len(names) == 1:
                 return Plan(reply="Press the Windows key, type " + names[0].title() + " and press Enter.")
-        if re.fullmatch(r"(?:open|launch|start) (?:it|that|them)(?: for me)?", text):
+        if re.fullmatch(r"(?:open|launch|start) (?:it|that|them)(?: for me| now)?", text):
             return Plan(reply="Which app should I open?")
-        conditional = re.fullmatch(r"(open|start|launch) ([\w ]+?) (?:only )?if (.+) exists", text)
+        conditional = re.fullmatch(r"(?:only )?(open|start|launch) ([\w ]+?) (?:only )?if (.+) exists", text)
         if conditional and (names := app_names(conditional[1] + " " + conditional[2])) and len(names) == 1:
             self.remember(conditional_app=names[0])
             return Plan(reply=f"Which file should I check before opening {names[0]}? Give a path like Documents/Report.txt.")
@@ -365,7 +369,7 @@ class Dialogue:
                 return Plan((name,), condition=path)
             if "/" in path or "\\" in path:
                 return Plan(reply="Please use a supported file directly in Documents, Desktop or Downloads.")
-        if (re.match(r"^(?:open|start|launch|pull up|bring up|get) .*\b(?:if|unless|provided|only when)\b", text)
+        if (re.match(r"^(?:only )?(?:open|start|launch|pull up|bring up|get) .*\b(?:if|unless|provided|only when)\b", text)
                 and not re.match(r"^open notepad (?:and|then) type ", text)):
             return Plan(reply="I can only check whether a named file exists before opening an app.")
         if text == "resume launches" or text.startswith("resume launches:") or text == "skip missing app":
@@ -396,6 +400,8 @@ class Dialogue:
                       if previous["pending"] == "review_work" else None)
         work_commands = {"get me ready for work", "start work", "prepare for work",
                          "show my work preference", "forget my work preference"}
+        if text.removesuffix(" for me") in work_commands:
+            text = text.removesuffix(" for me")
         editing = previous["pending"] == "edit_work" and text not in work_commands and not override
         if edit or correction or editing:
             selection = edit[1] if edit else correction[1] if correction else text
@@ -467,17 +473,17 @@ class Dialogue:
             self.remember(pending="number")
             return Plan(reply="Which number should I put in Notepad?")
         if previous["pending"] == "number":
-            number = re.fullmatch(r"(?:use )?(-?\d{1,32}(?:\.\d{1,12})?)(?: instead)?", text)
+            number = re.fullmatch(r"(?:actually,? )?(?:use )?(-?\d{1,32}(?:\.\d{1,12})?)(?: instead)?", text)
             if number:
                 return Plan(("notepad",), value=number[1])
         if previous["launched"] and text.startswith(("what about ", "how about ")):
-            apps = app_names("open " + text.split(" ", 2)[2])
+            apps = app_names("open " + text.split(" ", 2)[2].removeprefix("opening "))
             if apps:
                 self.remember(proposal=apps)
                 return Plan(reply="Open " + " and ".join(apps) + "?")
         follow = re.fullmatch(r"(?:and|also) (.+?)(?: too| as well)?|(.+?) (?:too|as well)", text)
         if follow:
-            target = follow[1] or follow[2]
+            target = (follow[1] or follow[2]).removeprefix("add ")
             apps = app_names("open " + target) or app_names(target)
             if apps:
                 return Plan(apps) if previous["launched"] else Plan(reply="What would you like me to open?")

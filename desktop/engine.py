@@ -124,6 +124,8 @@ class DesktopEngine:
                                                        steps=intent.routine.steps)))
                 return "Review and save your shortcut. It runs only when you ask."
             if intent.lookup:
+                if intent.lookup.error:
+                    return intent.lookup.error
                 from .documents import lookup_document
                 reply, invoice = await control.call(
                     lookup_document, intent.lookup, control, self.awareness)

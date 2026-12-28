@@ -63,6 +63,7 @@ def parse_lookup(text, source):
         return Lookup()
     if isinstance(source, SearchContext):
         if source.query == "invoice" and re.fullmatch(r"(?:when(?: is|'s) (?:the )?(?:latest|newest)(?: invoice| one)? due|"
+                        r"what(?: is|'s) the (?:latest|newest) (?:one|invoice)'s due date|"
                         r"what(?: is|'s) the due date (?:on|for|of) the (?:latest|newest)(?: invoice| one)?)", text):
             return Lookup(source.folder, "invoice", newest=True)
         source = None
@@ -74,19 +75,26 @@ def parse_lookup(text, source):
             if index <= len(source.files):
                 return Lookup(selection=(source.root, *source.files[index-1]))
         source = None
-    folder = r"(?:my )?(documents|desktop|downloads)"
-    content = r"(?:containing|that mention|that contain|with the phrase)"
-    if match := re.fullmatch(r"(?:(?:find|search for|look for) files " + content +
-                             r"|which files (?:contain|mention)) (.{1,160}) (?:in|on) " + folder, text):
-        query = match[1].strip(' "“”')
+    folder = r"(?:(?:my|the) )?(documents|desktop|downloads)(?: folder)?"
+    content = r"(?:containing|mentioning|that mention|that contain|with the phrase)"
+
+    def search_for(root, phrase):
+        query = re.sub(r"^the (?:words?|phrase) ", "", phrase.strip())
+        if query in {"something", "anything", "it", "that", "the words", "the phrase"}:
+            return Lookup(error="Which phrase should I search for?")
+        query = query.strip(' "“”')
         if query:
-            return Lookup(match[2], query)
+            return Lookup(root, query)
+
+    if match := re.fullmatch(r"(?:(?:find|search for|look for|show me) files " + content +
+                             r"|which files (?:contain|mention)) (.{1,160}) (?:in|on) " + folder, text):
+        return search_for(match[2], match[1])
     for pattern in (r"(?:search|look in) " + folder + r" for files " + content + " ",
+                    r"(?:in|on) " + folder + r",? which files (?:contain|mention) ",
+                    r"(?:find|show me|look for) files (?:in|on) " + folder + " " + content + " ",
                     r"which files (?:in|on) " + folder + r" (?:contain|mention) "):
         if match := re.fullmatch(pattern + r"(.{1,160})", text):
-            query = match[2].strip(' "“”')
-            if query:
-                return Lookup(match[1], query)
+            return search_for(match[1], match[2])
     text = text.replace("most recent invoice", "latest invoice")
     if match := re.fullmatch(
             r"(?:find|show me) (?:the |my )?(?:latest|newest) invoice (?:in|on) " + folder +
@@ -94,7 +102,8 @@ def parse_lookup(text, source):
         return Lookup(match[1], "invoice", newest=True)
     if match := re.fullmatch(
             r"(?:when(?: is|'s) (?:the |my )?(?:latest|newest) invoice due|"
-            r"(?:what's|what is|show me|tell me) (?:the )?due date (?:of|for|on) (?:the |my )?(?:latest|newest) invoice)"
+            r"when do i (?:need|have) to pay (?:the |my )?(?:latest|newest) invoice|"
+            r"(?:what's|what is|show me|tell me|find) (?:the )?due date (?:of|for|on) (?:the |my )?(?:latest|newest) invoice)"
             r" (?:in|on) " + folder, text):
         return Lookup(match[1], "invoice", newest=True)
     if text.startswith("remind me "):

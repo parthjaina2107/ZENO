@@ -6,6 +6,27 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ## 0.9.0 desktop benchmark
 
+### Step 09 · Independent wording
+
+[Set C](../evals/desktop-090-c.psv) was frozen at `432a934`. Each column
+shows typed / final-transcript scores on the same Windows machine using
+the offline procedure below. Each group has ten scored turns.
+
+| Group | 0.7.1 baseline (`0f0fcdc`) | Step 08 (`18ac1ef`) | After C fixes |
+| --- | ---: | ---: | ---: |
+| Apps | 0 / 0 | 4 / 4 | 10 / 10 |
+| Questions | 7 / 7 | 7 / 7 | 10 / 10 |
+| Follow-ups | 0 / 0 | 5 / 5 | 10 / 10 |
+| Files | 0 / 0 | 3 / 3 | 10 / 10 |
+| Ambiguity | 0 / 0 | 4 / 4 | 10 / 10 |
+| Total | 7 / 7 | 23 / 23 | 50 / 50 |
+
+The baseline routed local file requests to simulated web search, including
+row 40. On the candidate, row 32 included “the words” in a local search
+term. Other misses included ordered launches, spoken fractions, corrections
+and clarification. Set C failed the target and is now a regression suite.
+Its corrected score cannot close the independent check.
+
 ### Step 07 · Meeting replies
 
 [Synthetic account tests](../tests/test_meeting_replies.py) check overlapping
