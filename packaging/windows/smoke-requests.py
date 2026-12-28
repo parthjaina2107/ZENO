@@ -100,7 +100,6 @@ async def run():
     assert "Which file" in await say("Open Notepad only if my report exists")
     correction = await say("Actually use Downloads")
     assert "Which file in Downloads" in correction and "notepad" in correction.lower()
-    engine.dialogue.clear()  # End the unfinished file condition before the recurrence scenario.
     assert "one-time reminder" in await say("Every morning open Notepad and Calculator")
     assert len(requests) == 3
     close_windows()

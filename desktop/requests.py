@@ -368,6 +368,9 @@ class Dialogue:
                 path = previous["folder"] + "/" + path
             if re.fullmatch(r"(?:documents|desktop|downloads)[\\/][\w -]{1,120}\.(?:txt|md|pdf|docx|csv|xlsx)", path, re.I):
                 return Plan((name,), condition=path)
+            if previous["folder"] and re.match(
+                    r"^every (?:morning|evening|day),? (?:i (?:want|need) to )?open ", text):
+                return None  # Let the standard routine review handle a new request.
             if "/" in path or "\\" in path:
                 return Plan(reply="Please use a supported file directly in Documents, Desktop or Downloads.")
         if (re.match(r"^(?:only )?(?:open|start|launch|pull up|bring up|get) .*\b(?:if|unless|provided|only when)\b", text)

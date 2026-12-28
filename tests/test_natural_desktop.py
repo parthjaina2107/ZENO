@@ -745,6 +745,16 @@ async def test_split_polite_request_still_needs_a_target(desk, phrase):
 
 
 @pytest.mark.asyncio
+async def test_recurring_request_after_correcting_a_folder(desk):
+    await desk.say("Open Notepad only if my report exists")
+    assert "Downloads" in await desk.say("Actually use Downloads")
+    assert "one-time reminder" in await desk.say("Every morning open Notepad and Calculator")
+    assert "Which number" in await desk.say("Put that number in Notepad")
+    desk.execute.assert_not_called()
+    desk.brain.planner.executor.file._resolve_and_validate_path.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_conditional_launch_correction_and_stale_target(desk):
     check = desk.brain.planner.executor.file._resolve_and_validate_path
     path = Mock()

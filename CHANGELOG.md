@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- A new recurring app request after a folder correction now reaches
+  routine review instead of a file path error. Restart to apply the fix.
+  No data migration is needed.
+
 - Added an optional source-only usability kit and scorer for comparing
   two builds. No new packages or changes to desktop setup are needed.
 

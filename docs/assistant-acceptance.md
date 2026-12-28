@@ -65,9 +65,10 @@ verified one-time and denied access to Windows App Paths, correction
 to Downloads without launching Notepad, and a 91-second wait after
 calculating 135. The expired follow-up asked which number to use with
 no launch or input request. The permission callback was scripted.
-The recurrence test starts with cleared context. With a corrected
-folder still pending, the next request can be treated as a file name.
-Check that transition separately on the target PC.
+That run cleared context before the recurrence test. An earlier run
+exposed a file path error if a corrected folder was still pending.
+The follow-up checks that a new recurring request goes directly to
+routine review without clearing context, checking a file or opening apps.
 
 For a local wall-clock check, run
 `.\.venv\Scripts\python.exe scripts/check_reminder_delivery.py` from source.
