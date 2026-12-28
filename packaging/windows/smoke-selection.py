@@ -14,6 +14,9 @@ import win32gui as gui, win32con as c
 import ctypes
 library = ctypes.WinDLL('Msftedit.dll')
 def route(hwnd, msg, wparam, lparam):
+    if msg == c.WM_DESTROY:
+        gui.PostQuitMessage(0)
+        return 0
     if msg == c.WM_APP:
         gui.SetFocus(password if wparam else editor)
         return 1
@@ -47,9 +50,11 @@ gui.PumpMessages()
 def trial():
     import app_access
     import win32con
+    import win32process
     from executor.ui_inspector import selected_passage, replace_passage
 
     with subprocess.Popen([sys.executable, "-c", fixture], stdout=subprocess.PIPE, text=True) as child:
+        root = 0
         try:
             assert child.stdout
             root, classic, editor, password = map(int, child.stdout.readline().split())
@@ -81,8 +86,11 @@ def trial():
                 print("Native Edit TextPattern available:", focused.GetCurrentPropertyValue(30040))
                 print("Selection probe error:", error.stderr.decode("utf-8", "replace")[:700])
                 raise
-            assert source["handle"] == editor and source["pid"] == child.pid, (source, editor, child.pid)
-            assert source["text"] == "First" and source["range"], source
+            # The Windows venv redirector can start a separate interpreter.
+            # Compare against the owner of the fixture window, not the launcher.
+            _, owner = win32process.GetWindowThreadProcessId(root)
+            assert source["handle"] == editor and source["pid"] == owner
+            assert source["text"] == "First" and source["range"]
             assert not replace_passage(source, "Updated")
             app_access.set_choice("input", True)
             assert not replace_passage(source, "Updated", active=lambda: False)
@@ -107,7 +115,12 @@ def trial():
                 raise AssertionError("Read a password field")
             print("Verified native selection, cancellation, changed range, targeted replacement and password refusal.")
         finally:
-            child.terminate()
+            if root and win32gui.IsWindow(root):
+                win32gui.PostMessage(root, win32con.WM_CLOSE, 0, 0)
+            try:
+                child.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                child.terminate()
 
 
 with TemporaryDirectory() as profile:
