@@ -34,6 +34,7 @@ def field(style, y):
                               20, y, 400, 50, root, y, wc.hInstance, None)
 classic = field(c.ES_MULTILINE, 20)
 password = field(c.ES_PASSWORD, 100)
+gui.SetWindowText(password, 'Z9secretProbe')
 editor = gui.CreateWindowEx(0, 'RICHEDIT50W', '', c.WS_CHILD | c.WS_VISIBLE | c.ES_MULTILINE,
                             20, 170, 400, 50, root, 170, wc.hInstance, None)
 assert gui.SendMessage(editor, c.WM_USER + 89, 1, 0) == 0  # EM_SETTEXTMODE, TM_PLAINTEXT
@@ -103,14 +104,18 @@ def trial():
             win32gui.SendMessage(editor, win32con.EM_SETSEL, 0, -1)
             assert selected_passage()["text"] == "Updated Second"
             assert win32gui.SendMessage(root, win32con.WM_APP, 1, 0) == 1
-            win32gui.SendMessage(password, win32con.EM_SETSEL, 0, 5)
+            win32gui.SendMessage(password, win32con.EM_SETSEL, 0, -1)
             assert win32gui.GetForegroundWindow() == root
             focused = IUIA().get_focused_element()
             assert focused.CurrentIsPassword and focused.CurrentNativeWindowHandle == password
             try:
                 selected_passage()
             except subprocess.CalledProcessError as exc:
-                assert exc.returncode == 1 and not exc.stdout and not exc.stderr
+                # UIA providers may report an access error on stderr. No
+                # selection or password value may escape on either stream.
+                assert exc.returncode == 1 and not exc.stdout.decode("utf-8-sig").strip()
+                for encoding in ("utf-8", "utf-16-le"):
+                    assert "Z9secretProbe".encode(encoding) not in exc.stderr
             else:
                 raise AssertionError("Read a password field")
             print("Verified native selection, cancellation, changed range, targeted replacement and password refusal.")
