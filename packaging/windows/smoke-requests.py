@@ -98,6 +98,8 @@ async def run():
     assert "Windows key" in await say("How do I open Calculator?")
     assert "No actions" in await say("Don't open it")
     assert "Which file" in await say("Open Notepad only if my report exists")
+    correction = await say("Actually use Downloads")
+    assert "Which file in Downloads" in correction and "notepad" in correction.lower()
     assert "one-time reminder" in await say("Every morning open Notepad and Calculator")
     assert len(requests) == 3
     close_windows()
@@ -140,6 +142,23 @@ async def run():
     await say("Forget my work preference")
     assert not setting("work_apps")
     print("Verified opt-in work preference, one-time exclusion and removal.")
+
+    before = len(requests)
+    result = await say("Find installed apps matching exe")
+    assert "Windows registrations found:" in result and ".exe" in result.lower()
+    assert requests[before:] == [("installed_apps",)]
+    assert not app_access.allowed("installed_apps")
+    app_access.set_choice("installed_apps", False)
+    assert await say("Find installed apps matching exe") == app_access.denial("installed_apps")
+    assert len(requests) == before + 1
+    print("Verified conditional correction and read-only App Paths lookup with temporary and denied access.")
+
+    assert await say("What's 18% of 750?") == "135."
+    assert engine.dialogue.number
+    await asyncio.sleep(91)
+    assert "Which number" in await say("Put that number in Notepad")
+    assert not engine.dialogue.number and len(requests) == before + 1
+    print("Verified expired numeric reference with real elapsed time and no input request.")
 
 
 with TemporaryDirectory() as profile:

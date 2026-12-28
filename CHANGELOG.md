@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- Extended hosted Windows checks to cover App Paths, a corrected
+  folder and expiry after 91 seconds. Reviewed setup. No desktop
+  changes or new permissions are required for these CI checks.
+
 - Added an optional offline Windows speech recognition diagnostic for
   the source checkout. It uses a cached speech model and a US English
   SAPI voice. Normal desktop setup is unchanged.
