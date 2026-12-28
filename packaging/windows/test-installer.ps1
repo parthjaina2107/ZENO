@@ -35,6 +35,8 @@ try {
                 if ($LASTEXITCODE) { throw 'Native Windows input trial failed.' }
                 Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-requests.py') | & '.\.venv\Scripts\python.exe' -
                 if ($LASTEXITCODE) { throw 'Installed desktop request trial failed.' }
+                Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-selection.py') | & '.\.venv\Scripts\python.exe' -
+                if ($LASTEXITCODE) { throw 'Native Windows selection trial failed.' }
             }
         }
         if ($WithModels) {

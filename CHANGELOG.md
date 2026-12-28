@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- Added hosted Windows checks for selected text and password fields.
+  Reviewed setup. These checks use a disposable profile and require no
+  changes to installed permissions or configuration.
+
 - The source voice trial scorer now accepts `--kit DIRECTORY` to create
   English prompt cards, fictional file samples and a 40-row score sheet.
   The optional reminder check measures local dispatch. Neither opens the

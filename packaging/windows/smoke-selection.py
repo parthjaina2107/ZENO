@@ -1,0 +1,91 @@
+"""Exercise real UI Automation against disposable native edit controls only."""
+import os
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("GITHUB_ACTIONS") != "true":
+    raise SystemExit("Requires the disposable hosted Windows runner.")
+
+import win32gui
+
+fixture = """
+import win32gui as gui, win32con as c
+def route(hwnd, msg, wparam, lparam):
+    if msg == c.WM_APP:
+        gui.SetFocus(password)
+        return 1
+    return gui.DefWindowProc(hwnd, msg, wparam, lparam)
+
+wc = gui.WNDCLASS()
+wc.lpszClassName = 'ZenoSelectionTrial'
+wc.lpfnWndProc = route
+wc.hInstance = gui.GetModuleHandle(None)
+gui.RegisterClass(wc)
+root = gui.CreateWindowEx(0, wc.lpszClassName, 'Selection trial', c.WS_OVERLAPPEDWINDOW,
+                          100, 100, 500, 300, 0, 0, wc.hInstance, None)
+def field(style, y):
+    return gui.CreateWindowEx(0, 'EDIT', 'First Second', c.WS_CHILD | c.WS_VISIBLE | style,
+                              20, y, 400, 50, root, y, wc.hInstance, None)
+editor = field(c.ES_MULTILINE, 20)
+password = field(c.ES_PASSWORD, 100)
+gui.ShowWindow(root, c.SW_SHOW)
+gui.SetForegroundWindow(root)
+gui.SetFocus(editor)
+gui.SendMessage(editor, c.EM_SETSEL, 0, 5)
+print(root, editor, password, flush=True)
+gui.PumpMessages()
+"""
+
+
+def trial():
+    import app_access
+    import win32con
+    from executor.ui_inspector import selected_passage, replace_passage
+
+    with subprocess.Popen([sys.executable, "-c", fixture], stdout=subprocess.PIPE, text=True) as child:
+        try:
+            assert child.stdout
+            root, editor, password = map(int, child.stdout.readline().split())
+            assert win32gui.GetForegroundWindow() == root
+            try:
+                selected_passage()
+            except PermissionError:
+                pass
+            else:
+                raise AssertionError("Selection read without permission")
+            app_access.set_choice("screen", True)
+            source = selected_passage()
+            assert source["handle"] == editor and source["pid"] == child.pid
+            assert source["text"] == "First" and source["range"]
+            assert not replace_passage(source, "Updated")
+            app_access.set_choice("input", True)
+            assert not replace_passage(source, "Updated", active=lambda: False)
+            win32gui.SendMessage(editor, win32con.EM_SETSEL, 6, 12)
+            assert not replace_passage(source, "Updated")
+            assert selected_passage()["text"] == "Second"
+            win32gui.SendMessage(editor, win32con.EM_SETSEL, 0, 5)
+            assert selected_passage()["text"] == "First"
+            assert replace_passage(source, "Updated")
+            win32gui.SendMessage(editor, win32con.EM_SETSEL, 0, -1)
+            assert selected_passage()["text"] == "Updated Second"
+            assert win32gui.SendMessage(root, win32con.WM_APP, 0, 0) == 1
+            win32gui.SendMessage(password, win32con.EM_SETSEL, 0, 5)
+            assert win32gui.GetForegroundWindow() == root
+            from pywinauto.uia_defines import IUIA
+            focused = IUIA().get_focused_element()
+            assert focused.CurrentIsPassword and focused.CurrentNativeWindowHandle == password
+            try:
+                selected_passage()
+            except subprocess.CalledProcessError as exc:
+                assert exc.returncode == 1 and not exc.stdout and not exc.stderr
+            else:
+                raise AssertionError("Read a password field")
+            print("Verified native selection, cancellation, changed range, targeted replacement and password refusal.")
+        finally:
+            child.terminate()
+
+
+with TemporaryDirectory() as profile:
+    os.environ["ZENO_DATA_DIR"] = profile
+    trial()

@@ -47,6 +47,10 @@ It checks both windows remain open during arithmetic, verifies one
 numeric append in a fresh test editor, then discards the scratch process.
 The upgrade, rollback and reinstall stages also validate variable inputs,
 preview paths and rejection of missing or stale routine reviews.
+The hosted selection trial creates native text and password controls
+containing fictional text in a test-owned window. It verifies screen
+and input permissions, a cancelled replacement, a changed selection,
+one verified edit and password refusal without using a model.
 Manual dispatch checks both optional models.
 Locally use `-WithRollback` or `-WithModels` on the test
 script in a disposable account. For signing, pass `-SigningThumbprint` with
