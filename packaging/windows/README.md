@@ -39,6 +39,10 @@ the foreground process, rejects a stale editor before input, appends once,
 checks the clipboard and tries again after switching windows. It checks
 Calculator focus when the executable is present. This trial overwrites the VM clipboard. It is
 excluded from local installer checks and the ordinary unit test suite.
+The hosted job also runs desktop commands against real Notepad and
+Calculator windows in a separate temporary ZENO profile. The test answers
+the access request programmatically and checks that temporary access
+expires and revocation stops the second launch until explicit recovery.
 Manual dispatch checks both optional models.
 Locally use `-WithRollback` or `-WithModels` on the test
 script in a disposable account. For signing, pass `-SigningThumbprint` with

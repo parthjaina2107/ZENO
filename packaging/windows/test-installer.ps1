@@ -33,6 +33,8 @@ try {
             if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
                 Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-input.py') | & '.\.venv\Scripts\python.exe' -
                 if ($LASTEXITCODE) { throw 'Native Windows input trial failed.' }
+                Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-requests.py') | & '.\.venv\Scripts\python.exe' -
+                if ($LASTEXITCODE) { throw 'Installed desktop request trial failed.' }
             }
         }
         if ($WithModels) {

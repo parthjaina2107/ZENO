@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- Expanded hosted Windows checks for paired launches, follow-ups and
+  permission recovery. Reviewed setup. These checks run in a disposable
+  profile and do not change user installation or configuration.
+
 - Fixed Calculator detection when Windows hands off to Win32Calc.exe.
   ZENO still checks that the window is visible and in front. Restart
   after updating. No new permissions or configuration required.
