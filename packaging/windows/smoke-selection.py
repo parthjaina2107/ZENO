@@ -55,7 +55,16 @@ def trial():
             else:
                 raise AssertionError("Selection read without permission")
             app_access.set_choice("screen", True)
-            source = selected_passage()
+            from pywinauto.uia_defines import IUIA
+            focused = IUIA().get_focused_element()
+            assert focused.CurrentNativeWindowHandle == editor
+            assert win32gui.SendMessage(editor, win32con.EM_GETSEL, 0, 0) == 5 << 16
+            try:
+                source = selected_passage()
+            except subprocess.CalledProcessError as error:
+                print("Native Edit TextPattern available:", focused.GetCurrentPropertyValue(30040))
+                print("Selection probe error:", error.stderr.decode("utf-8", "replace")[:700])
+                raise
             assert source["handle"] == editor and source["pid"] == child.pid
             assert source["text"] == "First" and source["range"]
             assert not replace_passage(source, "Updated")
@@ -72,7 +81,6 @@ def trial():
             assert win32gui.SendMessage(root, win32con.WM_APP, 0, 0) == 1
             win32gui.SendMessage(password, win32con.EM_SETSEL, 0, 5)
             assert win32gui.GetForegroundWindow() == root
-            from pywinauto.uia_defines import IUIA
             focused = IUIA().get_focused_element()
             assert focused.CurrentIsPassword and focused.CurrentNativeWindowHandle == password
             try:
