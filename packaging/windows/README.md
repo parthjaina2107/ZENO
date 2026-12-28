@@ -51,6 +51,8 @@ The hosted selection trial creates native text and password controls
 containing fictional text in a test-owned window. It verifies screen
 and input permissions, a cancelled replacement, a changed selection,
 one verified edit and password refusal without using a model.
+The trial also checks missing executables, foreground timeouts and
+temporary work exclusions using Calculator and a disposable Today view.
 Manual dispatch checks both optional models.
 Locally use `-WithRollback` or `-WithModels` on the test
 script in a disposable account. For signing, pass `-SigningThumbprint` with

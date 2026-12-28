@@ -39,6 +39,21 @@ def office(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("text", [
+    "Which files in my Documents mentioned sunflower?",
+    "Search my Documents for files that mentioned sunflower.",
+    "Which files contained sunflower in Documents?",
+    "In Documents, which files mentioned sunflower?",
+])
+async def test_past_tense_search_stays_local(office, text):
+    (office.folder / "example.txt").write_text("A sunflower grows here.")
+    control = RunControl()
+    control.from_microphone = True
+    assert "example.txt" in await office.say(text, control)
+    assert not office.brain.planner.executor.mock_calls
+
+
+@pytest.mark.asyncio
 async def test_same_invoice_rechecks_original_after_newer_file_appears(office):
     first = office.folder / "invoice.txt"
     first.write_text("Due 2040-03-01")

@@ -11,9 +11,11 @@ import win32gui
 
 fixture = """
 import win32gui as gui, win32con as c
+import ctypes
+library = ctypes.WinDLL('Msftedit.dll')
 def route(hwnd, msg, wparam, lparam):
     if msg == c.WM_APP:
-        gui.SetFocus(password)
+        gui.SetFocus(password if wparam else editor)
         return 1
     return gui.DefWindowProc(hwnd, msg, wparam, lparam)
 
@@ -27,13 +29,17 @@ root = gui.CreateWindowEx(0, wc.lpszClassName, 'Selection trial', c.WS_OVERLAPPE
 def field(style, y):
     return gui.CreateWindowEx(0, 'EDIT', 'First Second', c.WS_CHILD | c.WS_VISIBLE | style,
                               20, y, 400, 50, root, y, wc.hInstance, None)
-editor = field(c.ES_MULTILINE, 20)
+classic = field(c.ES_MULTILINE, 20)
 password = field(c.ES_PASSWORD, 100)
+editor = gui.CreateWindowEx(0, 'RICHEDIT50W', '', c.WS_CHILD | c.WS_VISIBLE | c.ES_MULTILINE,
+                            20, 170, 400, 50, root, 170, wc.hInstance, None)
+assert gui.SendMessage(editor, c.WM_USER + 89, 1, 0) == 0  # EM_SETTEXTMODE, TM_PLAINTEXT
+gui.SetWindowText(editor, 'First Second')
 gui.ShowWindow(root, c.SW_SHOW)
 gui.SetForegroundWindow(root)
-gui.SetFocus(editor)
-gui.SendMessage(editor, c.EM_SETSEL, 0, 5)
-print(root, editor, password, flush=True)
+gui.SetFocus(classic)
+gui.SendMessage(classic, c.EM_SETSEL, 0, 5)
+print(root, classic, editor, password, flush=True)
 gui.PumpMessages()
 """
 
@@ -46,7 +52,7 @@ def trial():
     with subprocess.Popen([sys.executable, "-c", fixture], stdout=subprocess.PIPE, text=True) as child:
         try:
             assert child.stdout
-            root, editor, password = map(int, child.stdout.readline().split())
+            root, classic, editor, password = map(int, child.stdout.readline().split())
             assert win32gui.GetForegroundWindow() == root
             try:
                 selected_passage()
@@ -56,6 +62,16 @@ def trial():
                 raise AssertionError("Selection read without permission")
             app_access.set_choice("screen", True)
             from pywinauto.uia_defines import IUIA
+            focused = IUIA().get_focused_element()
+            assert focused.CurrentNativeWindowHandle == classic
+            from desktop.assist import read_passage
+            if not focused.GetCurrentPropertyValue(30040):
+                assert "paste text" in read_passage()["error"]
+                print("Verified paste guidance for classic Edit without TextPattern.")
+            else:
+                assert selected_passage()["text"] == "First"
+            assert win32gui.SendMessage(root, win32con.WM_APP, 0, 0) == 1
+            win32gui.SendMessage(editor, win32con.EM_SETSEL, 0, 5)
             focused = IUIA().get_focused_element()
             assert focused.CurrentNativeWindowHandle == editor
             assert win32gui.SendMessage(editor, win32con.EM_GETSEL, 0, 0) == 5 << 16
@@ -78,7 +94,7 @@ def trial():
             assert replace_passage(source, "Updated")
             win32gui.SendMessage(editor, win32con.EM_SETSEL, 0, -1)
             assert selected_passage()["text"] == "Updated Second"
-            assert win32gui.SendMessage(root, win32con.WM_APP, 0, 0) == 1
+            assert win32gui.SendMessage(root, win32con.WM_APP, 1, 0) == 1
             win32gui.SendMessage(password, win32con.EM_SETSEL, 0, 5)
             assert win32gui.GetForegroundWindow() == root
             focused = IUIA().get_focused_element()

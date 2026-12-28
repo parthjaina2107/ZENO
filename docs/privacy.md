@@ -96,6 +96,8 @@ filename, file identifier and reminder time in the local awareness database.
 Document text never supplies commands or recipients.
 
 Desktop Assist reads a single requested selection via Windows UI Automation.
+Replacement checks the focused control and range again. RichEdit50W
+must explicitly report plain-text mode before replacement is allowed.
 It skips password controls. Pasted text, selections and excerpts are sent
 to local Ollama only when you request a transformation. Review sensitive
 content before doing so. The folder search reads permitted local files

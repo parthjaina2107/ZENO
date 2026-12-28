@@ -18,13 +18,20 @@ async def run():
     from desktop.engine import DesktopEngine
     from executor.permissions import PermissionManager
     from executor.task_executor import TaskExecutor
-    from executor.system_ops import foreground_target
+    from executor.system_ops import foreground_target, wait_for_opened_window
+    from executor.desktop_data import setting
+    from uuid import uuid4
 
     engine = DesktopEngine.__new__(DesktopEngine)
     executor = TaskExecutor()
     engine.brain = ZenoBrain(executor=executor)
     engine.permissions = PermissionManager()
     engine.awareness = None
+    missing = "ZenoMissing" + uuid4().hex
+    absent = executor.system.open_app(missing)
+    assert not absent.success and absent.error == "APP_NOT_FOUND"
+    assert wait_for_opened_window(missing) is None
+    print("Verified missing executable result and foreground lookup timeout.")
     launches, requests, windows = [], [], []
     revoke = False
 
@@ -62,12 +69,14 @@ async def run():
         requests.append(groups)
         return "once"
 
-    async def say(text, expected=()):
+    async def say(text, expected=(), today=False):
         control = RunControl()
         control.request_access = once
         launches.clear()
-        reply = await engine.command(text, control, approve, lambda *_: None)
+        events = []
+        reply = await engine.command(text, control, approve, lambda kind, _: events.append(kind))
         assert tuple(launches) == expected, (text, launches, reply)
+        assert events.count("show_today") == int(today)
         return reply
 
     def close_windows():
@@ -118,6 +127,19 @@ async def run():
     engine.dialogue.clear()
     assert "Which number" in await say("Put that number in Notepad")
     print("Verified one arithmetic append in Notepad and no reuse after clearing context.")
+
+    assert "What do you want" in await say("Get me ready for work")
+    await say("Calculator and today's tasks", ("calculator",), today=True)
+    close_windows()
+    assert not setting("work_apps")
+    assert "Saved" in await say("Remember that for next time")
+    assert setting("work_apps") == {"apps": ["calculator"], "today": True}
+    await say("Today skip Calculator", today=True)
+    await say("Start work", ("calculator",), today=True)
+    close_windows()
+    await say("Forget my work preference")
+    assert not setting("work_apps")
+    print("Verified opt-in work preference, one-time exclusion and removal.")
 
 
 with TemporaryDirectory() as profile:

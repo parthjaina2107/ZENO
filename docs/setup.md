@@ -174,7 +174,10 @@ and local preview. You can also paste text and choose **Make professional**.
 Choose **Clear session** to cancel. For a supported writable Windows Edit
 control, enable **Keyboard and mouse** and choose **Replace original
 selection in 4s** within 90 seconds. Return to the unchanged selection
-before the countdown ends. For other editors, copy the preview manually.
+before the countdown ends. In 0.9.0 plain-text RichEdit50W controls
+also qualify. Windows must expose the selection through UI Automation.
+Some classic Edit controls do not support this. Paste text in Assist
+instead. For formatted editors, copy the preview manually.
 
 Desktop command mode opens Assist for “Read my screen”. Choose a region
 and review it before using local vision. See [Assist](#06-desktop-assist).
@@ -210,7 +213,8 @@ and supported text, Markdown, CSV and PDF contents. It lists up to five
 paths. Desktop and Downloads are also supported. After an invoice search,
 ask “When is the newest one due?” to check the folder again.
 
-In 0.9.0, try “In Downloads, which files contain library card?” or
+In 0.9.0, try “In Downloads, which files contain library card?”,
+“Which files in Documents mentioned venue hire?” or
 “Find files in Documents that mention venue hire”. Put double quotes
 around a literal search like “something” or “the words winter market”
 to distinguish it from a placeholder or an introduction to a phrase.

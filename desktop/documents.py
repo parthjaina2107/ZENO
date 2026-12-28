@@ -76,7 +76,8 @@ def parse_lookup(text, source):
                 return Lookup(selection=(source.root, *source.files[index-1]))
         source = None
     folder = r"(?:(?:my|the) )?(documents|desktop|downloads)(?: folder)?"
-    content = r"(?:containing|mentioning|that mention|that contain|with the phrase)"
+    verb = r"(?:contain|mention)(?:ed)?"
+    content = rf"(?:containing|mentioning|that {verb}|with the phrase)"
 
     def search_for(root, phrase):
         query = re.sub(r"^the (?:words?|phrase) ", "", phrase.strip())
@@ -87,12 +88,12 @@ def parse_lookup(text, source):
             return Lookup(root, query)
 
     if match := re.fullmatch(r"(?:(?:find|search for|look for|show me) files " + content +
-                             r"|which files (?:contain|mention)) (.{1,160}) (?:in|on) " + folder, text):
+                             r"|which files " + verb + r") (.{1,160}) (?:in|on) " + folder, text):
         return search_for(match[2], match[1])
     for pattern in (r"(?:search|look in) " + folder + r" for files " + content + " ",
-                    r"(?:in|on) " + folder + r",? which files (?:contain|mention) ",
+                    r"(?:in|on) " + folder + r",? which files " + verb + " ",
                     r"(?:find|show me|look for) files (?:in|on) " + folder + " " + content + " ",
-                    r"which files (?:in|on) " + folder + r" (?:contain|mention) "):
+                    r"which files (?:in|on) " + folder + " " + verb + " "):
         if match := re.fullmatch(pattern + r"(.{1,160})", text):
             return search_for(match[1], match[2])
     text = text.replace("most recent invoice", "latest invoice")

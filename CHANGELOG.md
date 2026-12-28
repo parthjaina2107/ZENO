@@ -2,6 +2,12 @@
 
 ## 0.9.0 preview
 
+- Assist now permits replacement in writable RichEdit50W controls that
+  explicitly report plain-text mode and expose a verified selection.
+  Formatted controls remain preview-only. File searches also understand
+  “mentioned” and “contained”. Restart after updating. Existing screen,
+  keyboard and file permissions apply. No migration required.
+
 - Added hosted Windows checks for selected text and password fields.
   Reviewed setup. These checks use a disposable profile and require no
   changes to installed permissions or configuration.

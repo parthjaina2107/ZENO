@@ -126,6 +126,27 @@ def test_replace_only_same_selection(folder, monkeypatch, changed):
     assert len(calls) == int(changed is None)
 
 
+@pytest.mark.parametrize("mode,accepted", [(0, False), (2, False), (3, False), (1, True), (0x15, True)])
+def test_richedit_requires_explicit_plain_text(monkeypatch, mode, accepted):
+    import win32gui
+    import win32process
+    from executor import ui_inspector as ui
+
+    def focus(_, info):
+        info._obj.focus = 22
+        info._obj.active = 11
+        return True
+
+    monkeypatch.setattr(win32gui, "GetClassName", lambda _: "RichEdit50W")
+    monkeypatch.setattr(win32process, "GetWindowThreadProcessId", lambda _: (77, 33))
+    monkeypatch.setattr(ui.ctypes.windll.user32, "GetGUIThreadInfo", focus)
+    monkeypatch.setattr(win32gui, "GetForegroundWindow", lambda: 11)
+    monkeypatch.setattr(win32gui, "GetWindowLong", lambda *_: 0)
+    monkeypatch.setattr(win32gui, "IsWindowEnabled", lambda _: True)
+    monkeypatch.setattr(ui, "_message", lambda _, code: {0xD2: 0, 0x45A: mode, 0xB0: 65536}[code])
+    assert ui._edit_range(22, 33) == (65536 if accepted else None)
+
+
 def test_local_assist(folder, monkeypatch):
     from types import SimpleNamespace
     from brain import local_llm
