@@ -100,6 +100,7 @@ async def run():
     assert "Which file" in await say("Open Notepad only if my report exists")
     correction = await say("Actually use Downloads")
     assert "Which file in Downloads" in correction and "notepad" in correction.lower()
+    engine.dialogue.clear()  # End the unfinished file condition before the recurrence scenario.
     assert "one-time reminder" in await say("Every morning open Notepad and Calculator")
     assert len(requests) == 3
     close_windows()
@@ -145,7 +146,7 @@ async def run():
 
     before = len(requests)
     result = await say("Find installed apps matching exe")
-    assert "Windows registrations found:" in result and ".exe" in result.lower()
+    assert "Windows registrations found:" in result and ".exe" in result.lower(), result[:65]
     assert requests[before:] == [("installed_apps",)]
     assert not app_access.allowed("installed_apps")
     app_access.set_choice("installed_apps", False)
