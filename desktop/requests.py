@@ -116,7 +116,7 @@ def app_names(text):
     from executor.system_ops import APP_EXECUTABLE_MAP
     text = re.sub(r"^i (?:need|want) you to (?=open |launch |start )", "", text)
     text = re.sub(r" (?:and also|and then|plus|alongside|together with) ", " and ", text)
-    text = re.sub(r" and (?:open|launch|start) ", " and ", text)
+    text = re.sub(r",? (?:and|then) (?:open|launch|start|bring up|pull up) ", " and ", text)
     value = re.sub(r"(?:,? please| for me| for us| together| in that order)$", "", text.strip())
     value = re.sub(r"^run (?:the app )?", "open ", value)
     value = re.sub(r"^mind (?:opening|launching|starting) ", "open ", value)
@@ -348,7 +348,7 @@ class Dialogue:
                 return followup
         if help_request := re.fullmatch(
                 r"(?:how (?:do|can) i|(?:tell me |show me |mind telling me )?how to) (?:open|launch|start|bring up) (.+)", text):
-            names = app_names("open " + help_request[1])
+            names = app_names("open " + help_request[1].removesuffix(" myself"))
             if len(names) == 1:
                 return Plan(reply="Press the Windows key, type " + names[0].title() + " and press Enter.")
         if re.fullmatch(r"(?:open|launch|start) (?:it|that|them)(?: for me| now)?", text):

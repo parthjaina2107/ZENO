@@ -27,6 +27,21 @@ term. Other misses included ordered launches, spoken fractions, corrections
 and clarification. Set C failed the target and is now a regression suite.
 Its corrected score cannot close the independent check.
 
+[Set D](../evals/desktop-090-d.psv) was frozen separately at `2930e83`. The
+first run met the target. Both misses returned the offline chat fallback
+with no dispatch. Row 4 chained two different launch verbs with “then”.
+Row 41 asked for File Explorer instructions ending in “myself”. These
+cases were subsequently fixed and D retained for regression.
+
+| Group | 0.7.1 baseline | First run (`d3de16d`) |
+| --- | ---: | ---: |
+| Apps | 2 / 2 | 9 / 9 |
+| Questions | 8 / 8 | 10 / 10 |
+| Follow-ups | 0 / 0 | 10 / 10 |
+| Files | 0 / 0 | 10 / 10 |
+| Ambiguity | 0 / 0 | 9 / 9 |
+| Total | 10 / 10 | 48 / 48 |
+
 ### Step 07 · Meeting replies
 
 [Synthetic account tests](../tests/test_meeting_replies.py) check overlapping

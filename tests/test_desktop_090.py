@@ -84,7 +84,7 @@ async def evaluate(row, profile, monkeypatch, voice):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("dataset", ["desktop-090.psv", "desktop-090-b.psv", "desktop-090-c.psv"])
+@pytest.mark.parametrize("dataset", ["desktop-090.psv", "desktop-090-b.psv", "desktop-090-c.psv", "desktop-090-d.psv"])
 @pytest.mark.parametrize("voice", [False, True], ids=["typed", "final-transcript"])
 async def test_desktop_requests(tmp_path, monkeypatch, voice, dataset):
     rows = list(cases(dataset))

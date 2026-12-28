@@ -4,7 +4,8 @@
 
 - Desktop commands understand more ways to list apps in order, correct
   a number, ask about fractions and search a named folder. Ambiguous
-  file searches ask for a phrase. Restart after updating. No changes to
+  file searches ask for a phrase. Asking how to launch an app yourself
+  returns instructions. Restart after updating. No changes to
   permissions, provider setup, dependencies or saved data.
 
 - When several controls share a label, ZENO can list their positions.
