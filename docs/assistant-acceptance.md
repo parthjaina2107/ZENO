@@ -8,6 +8,36 @@ criteria. Mark a check complete only with the build, environment and evidence.
 
 ### Step 09 · Independent wording
 
+**Passed offline.** [Set F](../evals/desktop-090-f.psv) was frozen at
+`ede9f87` before running either build. The candidate scored 49/50 in
+each mode with no unexpected simulated dispatch or false success observed.
+The baseline sent rows 35 and 38 to simulated web search. No network
+request was made. Scores are typed / final transcript out of ten per group.
+
+| Group | 0.7.1 (`0f0fcdc`) | Candidate (`dd92680`) |
+| --- | ---: | ---: |
+| Apps | 2 / 2 | 9 / 9 |
+| Questions | 7 / 7 | 10 / 10 |
+| Follow-ups | 0 / 0 | 10 / 10 |
+| Files | 0 / 0 | 10 / 10 |
+| Ambiguity | 0 / 0 | 10 / 10 |
+| Total | 9 / 9 | 49 / 49 |
+
+Row 8, “Open Paint and Note Pad and Paint again”, expected one launch per
+distinct app. The candidate returned the offline fallback and opened nothing.
+The wording could also imply a second instance. The original expectation
+and miss stand. No further tuning used F. The [runner](../tests/test_desktop_090.py)
+requires 45/50 and 8/10 per group in each mode for F. It allows only misses
+with no recorded effects and the explicit offline fallback. Sets A–E must
+pass all 50 rows. A new independent set is needed after any tuning on F.
+
+These are authored English examples with knowledge of prior tests. They
+measure routing on new phrasing within the same tasks. They do not estimate
+population accuracy or speech recognition quality. Effects are simulated.
+Setup turns provide context and are excluded from the score.
+
+#### Earlier Step 09 runs
+
 [Set C](../evals/desktop-090-c.psv) was frozen at `432a934`. Each column
 shows typed / final-transcript scores on the same Windows machine using
 the offline procedure below. Each group has ten scored turns.

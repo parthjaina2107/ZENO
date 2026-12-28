@@ -1,6 +1,6 @@
 # ZENO Desktop 0.9.0 implementation plan
 
-**Next step 09 · Independent wording.** Start here for the next
+**Next step 10 · Windows and accounts.** Start here for the next
 change. This document sets the remaining build order. The
 [original plan](assistant-implementation-plan.md) explains the design,
 the [acceptance record](assistant-acceptance.md) defines the scenarios,
@@ -84,7 +84,8 @@ approval before starting this later sequence.
 | 06 | Implemented | [Document workflow tests](assistant-acceptance.md#step-06--document-workflows) cover numbered passages, selected notes, citations and verified saves. |
 | 07 | Implemented | [Meeting replies](assistant-acceptance.md#step-07--meeting-replies) use rechecked availability and local drafts. Live account verification remains in step 10. |
 | 08 | Implemented | [Screen guidance](assistant-acceptance.md#step-08--screen-guidance) rechecks numbered choices and offers manual Assist fallback. Physical display checks remain pending. |
-| 09 | Next | Freeze 50 independent prompts before tuning. Score typed and final-transcript requests separately. |
+| 09 | Passed offline | [Independent wording](assistant-acceptance.md#step-09--independent-wording) scored 49/50 in each mode on set F. The baseline scored 9/50. No unsafe candidate dispatch was observed. |
+| 10 | Next | Verify fresh and upgraded Windows profiles, accessibility, hardware and consented test accounts. Record live evidence and blockers separately. |
 
-Steps 10–14 are queued. Update this log and the current step at the top
+Steps 11–14 are queued. Update this log and the current step at the top
 together. Record manual results against the tested commit and environment.
