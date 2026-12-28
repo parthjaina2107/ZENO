@@ -87,6 +87,7 @@ approval before starting this later sequence.
 | 09 | Passed offline | [Independent wording](assistant-acceptance.md#step-09--independent-wording) scored 49/50 in each mode on set F. The baseline scored 9/50. No unsafe candidate dispatch was observed. |
 | 10 | In progress | [Windows and account evidence](assistant-acceptance.md#step-10--windows-and-accounts) covers the hosted installer, Notepad, shortcut conflicts, keyboard layouts and simulated provider failures. Physical displays, live accessibility and consented accounts remain open. |
 | 11 | Physical trial pending | [Voice trial kit and synthetic recognition results](assistant-acceptance.md#scoring-a-physical-voice-trial) cover repeated digits, silence and 20 generated clips with and without noise. Awaiting consented quiet and noise sessions. |
+| 12 | Prepared | [Five-person comparison](assistant-acceptance.md#scoring-the-usability-trial) has a fixed schedule, fixtures and offline scorer. No participants have been scored. |
 
-Steps 12–14 are queued. Update this log and the current step at the top
+Steps 13–14 are queued. Update this log and the current step at the top
 together. Record manual results against the tested commit and environment.

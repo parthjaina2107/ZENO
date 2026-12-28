@@ -2,6 +2,9 @@
 
 ## 0.9.0 preview
 
+- Added an optional source-only usability kit and scorer for comparing
+  two builds. No new packages or changes to desktop setup are needed.
+
 - ZENO asks which app to open when transcription separates “Open that”
   and “Please” with punctuation. Restart after updating. No migration
   or settings changes are needed.

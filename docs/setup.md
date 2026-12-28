@@ -23,6 +23,12 @@ playback, recording, command execution or online transcription. It reports
 word differences and decoding times. Use the physical trial for actual
 task completion and microphone measurements.
 
+For the optional [five-person comparison](assistant-acceptance.md#scoring-the-usability-trial),
+run `.\.venv\Scripts\python.exe scripts/score_usability.py --kit "$env:TEMP\zeno-usability-01"`
+from the source checkout using a new directory. Use the moderator guide
+and disposable profiles. The script creates fictional documents and an
+empty sheet. It does not install either build or observe participants.
+
 ## 0.9.0 desktop requests
 
 Quit ZENO and install the updated Windows preview or restart from updated
@@ -624,7 +630,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://raw.githubusercontent.com/parthjaina2107/ZENO/07155d2fc2368c253846affa8da80826585b602d/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://raw.githubusercontent.com/parthjaina2107/ZENO/3899b4e6e88d80d3d48a2116752bcfe484f60a7f/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).

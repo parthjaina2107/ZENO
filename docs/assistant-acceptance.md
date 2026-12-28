@@ -60,6 +60,15 @@ TextPattern. A plain-text RichEdit50W allowed a targeted replacement.
 Missing input permission, cancellation and a changed selection each
 blocked the edit. A password field returned no selection.
 
+[Hosted run at 3899b4e](https://github.com/parthjaina2107/ZENO/actions/runs/52308170848/job/161771818496)
+verified one-time and denied access to Windows App Paths, correction
+to Downloads without launching Notepad, and a 91-second wait after
+calculating 135. The expired follow-up asked which number to use with
+no launch or input request. The permission callback was scripted.
+The recurrence test starts with cleared context. With a corrected
+folder still pending, the next request can be treated as a file name.
+Check that transition separately on the target PC.
+
 For a local wall-clock check, run
 `.\.venv\Scripts\python.exe scripts/check_reminder_delivery.py` from source.
 It creates a temporary profile with no account or monitoring access.
@@ -505,6 +514,18 @@ the search phrase. These counts compare words with punctuation and case
 normalized. They do not measure useful outcomes, real ambient noise or
 end-to-end latency. No participant results are included.
 
+**Synthetic routing replay.** We also replayed each decoded string
+through the [frozen benchmark evaluator](../tests/test_desktop_090.py)
+with its original set B setup and expected outcome, microphone mode
+and simulated effects. At `4ceebb0`, clean clips matched 19/20 routes.
+“Open that. Please.” fell back to chat instead of asking which app.
+After the punctuation fix in `1108210`, clean clips matched 20/20.
+Noisy clips matched 17/20 on both runs. Prompts 1, 16 and 20 changed
+the opening phrase, “files” or “app” during recognition. The last
+produced a service error and none launched an app. These replays use
+final text and exclude microphone capture, real execution and human
+judgment. The physical quiet and noise gates remain open.
+
 Use the [offline scorer](../scripts/score_voice_trial.py) from the source
 checkout. It reads a manually completed CSV and never opens the microphone.
 Use one sheet per consenting participant, build and language. Keep the
@@ -552,3 +573,43 @@ fixture before each replay so earlier results cannot affect later attempts.
   success. The scorer requires at least 18 live successes and zero unintended
   effects per condition. It reports median and nearest-rank p95 times by
   start type. Inspect sample counts before interpreting small groups.
+
+### Scoring the usability trial
+
+**Step 12 preparation only.** No participant data has been collected.
+The [offline scorer](../scripts/score_usability.py) uses five anonymous
+slots and 30 attempts. [Tests](../tests/test_usability.py) use invented
+measurements to verify scoring and input validation.
+
+Generate the kit in a new directory from the source checkout.
+
+```powershell
+$study = Join-Path $env:TEMP 'zeno-usability-01'
+.\.venv\Scripts\python.exe scripts/score_usability.py --kit $study
+```
+
+1. Complete the Windows and voice checks first. Obtain consent from five
+   people. Record baseline 0.7.1 (`0f0fcdc`), exact candidate revision and
+   machine settings locally. Use the same hardware, input method and
+   initial permission state with a fresh disposable profile per build
+   and person. Copy only Invoice.txt and Notes.txt into Documents.
+2. Follow scores.csv in order. Odd participants start with the baseline.
+   Even participants start with the candidate. Present one task at a
+   time from tasks.txt. Reset windows, context and files between tasks.
+   Verify both apps are visible, the due date and source are correct,
+   and the report includes all three source facts. See moderator.txt.
+3. Time from showing the task to verification or abandonment. Use a
+   five-minute limit on both builds and enter 300000 ms for timeouts.
+   Record every correction and permission prompt, including denials.
+   Mark outside help as assisted. Self-correction is allowed. Flag any
+   required routine setup, even if the task failed. Use 0/1 flags and
+   failure code `none` for completion. Otherwise use a listed failure
+   code. Stop for unexpected effects or withdrawn consent. Never fill
+   missing rows with estimates.
+4. Run `.\.venv\Scripts\python.exe scripts/score_usability.py "$study\scores.csv"`.
+   Report the paired sample size, both medians and failures alongside
+   the percentage. Match on participant and task with unaided success
+   on both builds. The reduction is one minus candidate median divided
+   by baseline median. No pairs means no timing result. Require at least
+   13/15 unaided candidate successes, zero required candidate routines,
+   at least 30% reduction and no unexpected effects. Keep sheets private.
