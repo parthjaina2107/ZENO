@@ -42,6 +42,21 @@ cases were subsequently fixed and D retained for regression.
 | Ambiguity | 0 / 0 | 9 / 9 |
 | Total | 10 / 10 | 48 / 48 |
 
+[Set E](../evals/desktop-090-e.psv) was frozen at `941dc0b`. The baseline
+duplicated a Calculator launch and routed two local searches to simulated
+web search. On the candidate, rows 10 and 28 returned offline chat fallback
+without actions. They requested Spotify with Paint and a tentative follow-up
+ending in “as well”. Both were then addressed for regression testing.
+
+| Group | 0.7.1 baseline | First run (`deb1666`) |
+| --- | ---: | ---: |
+| Apps | 1 / 1 | 9 / 9 |
+| Questions | 6 / 6 | 10 / 10 |
+| Follow-ups | 0 / 0 | 9 / 9 |
+| Files | 0 / 0 | 10 / 10 |
+| Ambiguity | 0 / 0 | 10 / 10 |
+| Total | 7 / 7 | 48 / 48 |
+
 ### Step 07 · Meeting replies
 
 [Synthetic account tests](../tests/test_meeting_replies.py) check overlapping

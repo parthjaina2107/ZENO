@@ -124,8 +124,9 @@ def app_names(text):
     value = re.sub(r"^(?:get|bring(?! up )|fire up|start up|pop open|load) ", "open ", value)
     value = re.sub(r"^(open|launch|start|bring up|pull up) both ", r"\1 ", value)
     value = re.sub(r"\b(?:a blank |a |my )(?=note ?pad|calculator)", "", value)
-    explicit_app = value.endswith(" app")
-    steps = controls(value.removesuffix(" app"), prefer_apps=explicit_app or text.startswith(("fire up ", "start up ", "run ")))
+    prefer_apps = value.endswith(" app") or text.startswith((
+        "fire up ", "start up ", "run ", "launch ", "mind launching ", "mind starting "))
+    steps = controls(value.removesuffix(" app"), prefer_apps=prefer_apps)
     if steps and len(steps) <= 8 and all(s["action"] == "open_app" for s in steps):
         requested = {}
         for step in steps:
@@ -477,7 +478,8 @@ class Dialogue:
             if number:
                 return Plan(("notepad",), value=number[1])
         if previous["launched"] and text.startswith(("what about ", "how about ")):
-            apps = app_names("open " + text.split(" ", 2)[2].removeprefix("opening "))
+            proposal = text.split(" ", 2)[2].removeprefix("opening ")
+            apps = app_names("open " + re.sub(r" (?:too|as well)$", "", proposal))
             if apps:
                 self.remember(proposal=apps)
                 return Plan(reply="Open " + " and ".join(apps) + "?")

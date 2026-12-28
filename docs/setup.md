@@ -214,6 +214,10 @@ the PC awake. Quiet hours and polling can delay alerts.
 
 ## 0.8.0 natural desktop requests
 
+In the 0.9.0 preview, “Launch Spotify and Paint” prefers the known
+desktop apps. After an app launch, “How about Paint as well?” asks for
+confirmation. Say “Yes” on the next turn to accept.
+
 In desktop command mode try “Can you pull up Note Pad and the calculator
 for me?” or “Open Notepad” followed by “And Calculator too”. Try “What’s
 18% of 750?”, then “Double that” and “Put that number in Notepad”.
