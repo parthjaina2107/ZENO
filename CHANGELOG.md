@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- Fixed Calculator detection when Windows hands off to Win32Calc.exe.
+  ZENO still checks that the window is visible and in front. Restart
+  after updating. No new permissions or configuration required.
+
 - Gmail now discards a pending send code if an attempted send encounters
   a disconnected account, failed credential refresh or missing compose
   permission. Disabled sending blocks draft verification requests. Check

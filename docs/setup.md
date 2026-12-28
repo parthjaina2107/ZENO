@@ -218,6 +218,10 @@ the PC awake. Quiet hours and polling can delay alerts.
 
 ## 0.8.0 natural desktop requests
 
+With **Windows utilities** access enabled, try “Open Calculator”. The 0.9.0 preview
+recognizes both classic and packaged Calculator windows. If ZENO cannot
+confirm focus, check the window before repeating the command.
+
 In the 0.9.0 preview, “Launch Spotify and Paint” prefers the known
 desktop apps. After an app launch, “How about Paint as well?” asks for
 confirmation. Say “Yes” on the next turn to accept.

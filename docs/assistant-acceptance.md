@@ -31,6 +31,12 @@ microphone, live provider or paid service was used. Record the build,
 Windows version, display scales, account type and observed outcome for
 each open check. Keep addresses, tokens and personal content out of logs.
 
+The [next hosted run](https://github.com/parthjaina2107/ZENO/actions/runs/52229820638)
+confirmed that switching to a second Notepad window blocked insertion.
+It also verified duplicate, moving and hidden native controls. Calculator
+focus failed because the hosted OS handed off to Win32Calc.exe. The
+follow-up adds that exact process name and tests the installed launcher.
+
 ### Step 09 · Independent wording
 
 **Passed offline.** [Set F](../evals/desktop-090-f.psv) was frozen at

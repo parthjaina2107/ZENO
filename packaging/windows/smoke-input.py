@@ -15,7 +15,7 @@ from PySide6.QtCore import QCoreApplication
 
 from desktop.hotkey import GlobalHotkey, parse_shortcut
 from executor.notepad_input import NotepadInput
-from executor.system_ops import foreground_target, wait_for_opened_window
+from executor.system_ops import SystemOps, foreground_target, wait_for_opened_window
 
 
 def shortcut_conflict():
@@ -113,12 +113,13 @@ editor_trial()
 
 calculator = Path(os.environ["SystemRoot"]) / "System32" / "calc.exe"
 if calculator.is_file():
-    with subprocess.Popen([str(calculator)]) as process:
-        try:
-            assert wait_for_opened_window("calculator"), "Calculator focus was not verified"
-            print("Verified Calculator foreground application on the hosted runner.")
-        finally:
-            if process.poll() is None:
-                process.terminate()
+    import win32con
+    import win32gui
+    result = SystemOps().open_app("calculator")
+    assert result.success and result.output and result.output["verified"], result.message
+    target = result.output["window"]
+    assert foreground_target() == target
+    print("Verified Calculator foreground application:", psutil.Process(target[1]).name())
+    win32gui.PostMessage(target[0], win32con.WM_CLOSE, 0, 0)
 else:
     print("No Calculator installed on this runner. A1 remains manual.")

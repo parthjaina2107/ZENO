@@ -138,8 +138,11 @@ def application_names(app):
     executable = APP_EXECUTABLE_MAP.get(name) or name
     if "." not in executable and not executable.endswith(":"):
         executable += ".exe"
+    if executable == "calc.exe":
+        # Windows Server's launcher hands off to classic Calculator.
+        return {"calc.exe", "calculatorapp.exe", "win32calc.exe"}
     expected = {"code.cmd": "code.exe", "ms-settings:": "systemsettings.exe",
-                "wt.exe": "windowsterminal.exe", "calc.exe": "calculatorapp.exe"}.get(executable, executable)
+                "wt.exe": "windowsterminal.exe"}.get(executable, executable)
     return {expected.casefold(), executable.casefold()}
 
 

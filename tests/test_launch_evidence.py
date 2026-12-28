@@ -11,7 +11,7 @@ from executor.notepad_input import NotepadInput
 from executor.task_executor import TaskExecutor
 
 
-@pytest.mark.parametrize("name", ["CalculatorApp.exe", "calc.exe"])
+@pytest.mark.parametrize("name", ["CalculatorApp.exe", "calc.exe", "Win32Calc.exe"])
 def test_delayed_calculator(monkeypatch, name):
     monkeypatch.setattr(system_ops, "foreground_target", Mock(side_effect=[None, (21, 42)]))
     monkeypatch.setattr("win32gui.IsWindowVisible", lambda hwnd: True)

@@ -239,9 +239,11 @@ def test_home_keyboard_and_layout(monkeypatch):
                 wait(lambda expected=control: js("document.activeElement.id") == expected)
                 wait(lambda: js("""(() => {
                     const el = document.activeElement, r = el.getBoundingClientRect();
+                    // Qt zoom and device scaling can round the final edge by half a physical pixel.
+                    const edge = 0.5 / devicePixelRatio;
                     return el.scrollWidth <= el.clientWidth + 1 && r.width > 0 && r.height > 0 &&
-                        r.left >= 0 && r.right <= innerWidth &&
-                        r.top >= 0 && r.bottom <= innerHeight &&
+                        r.left >= -edge && r.right <= innerWidth + edge &&
+                        r.top >= -edge && r.bottom <= innerHeight + edge &&
                         el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
                 })()"""))
             assert js("document.documentElement.scrollWidth <= innerWidth")
