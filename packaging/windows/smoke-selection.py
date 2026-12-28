@@ -81,8 +81,8 @@ def trial():
                 print("Native Edit TextPattern available:", focused.GetCurrentPropertyValue(30040))
                 print("Selection probe error:", error.stderr.decode("utf-8", "replace")[:700])
                 raise
-            assert source["handle"] == editor and source["pid"] == child.pid
-            assert source["text"] == "First" and source["range"]
+            assert source["handle"] == editor and source["pid"] == child.pid, (source, editor, child.pid)
+            assert source["text"] == "First" and source["range"], source
             assert not replace_passage(source, "Updated")
             app_access.set_choice("input", True)
             assert not replace_passage(source, "Updated", active=lambda: False)
