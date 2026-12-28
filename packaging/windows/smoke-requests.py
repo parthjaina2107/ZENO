@@ -10,6 +10,7 @@ if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("GI
 
 async def run():
     import app_access
+    import psutil
     import win32con
     import win32gui
     from brain.zeno_brain import ZenoBrain
@@ -24,10 +25,17 @@ async def run():
     engine.brain = ZenoBrain(executor=executor)
     engine.permissions = PermissionManager()
     engine.awareness = None
-    launches, requests = [], []
+    launches, requests, windows = [], [], []
     revoke = False
 
     def dispatch(action):
+        if action.action_type == "type_text":
+            assert action.input_app == "notepad" and action.parameters == {"text": "135"}
+            assert windows and action.launch["window"] == windows[-1] == foreground_target()
+            result = executor.execute(action)
+            assert result.success and result.output and result.output["verified"], result.message
+            launches.append("type:135")
+            return result
         assert action.action_type == "open_app"
         name = action.parameters["app_name"]
         assert name in {"notepad", "calculator"}
@@ -37,10 +45,9 @@ async def run():
             window = result.output["window"]
             assert foreground_target() == window
             launches.append(name)
+            windows.append(window)
             if revoke and name == "notepad":
                 app_access.set_choice("utilities", False)
-            # Only these empty, test-created windows are closed.
-            win32gui.PostMessage(window[0], win32con.WM_CLOSE, 0, 0)
         else:
             assert revoke and name == "calculator" and result.error == "ACCESS_DISABLED", result.message
         return result
@@ -48,7 +55,8 @@ async def run():
     engine.brain.planner.execute_action = dispatch
 
     async def approve(action):
-        raise AssertionError("Unexpected action approval")
+        assert action.action_type == "type_text" and action.parameters == {"text": "135"}
+        return True
 
     async def once(prompt, groups):
         requests.append(groups)
@@ -62,11 +70,19 @@ async def run():
         assert tuple(launches) == expected, (text, launches, reply)
         return reply
 
+    def close_windows():
+        for hwnd, _ in windows:
+            if win32gui.IsWindow(hwnd):
+                win32gui.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
+        windows.clear()
+
     assert not app_access.choices()
     await say("Can you pull up Note Pad and the calculator for me?", ("notepad", "calculator"))
     assert requests == [("notepad", "utilities")] and not app_access.choices()
     assert await say("What's 18% of 750?") == "135."
     assert "3.106" in await say("Convert five kilometres to miles")
+    assert len(windows) == 2 and all(win32gui.IsWindowVisible(hwnd) for hwnd, _ in windows)
+    close_windows()
     await say("Open Notepad", ("notepad",))
     await say("And Calculator too", ("calculator",))
     assert requests[1:] == [("notepad",), ("utilities",)]
@@ -75,6 +91,7 @@ async def run():
     assert "Which file" in await say("Open Notepad only if my report exists")
     assert "one-time reminder" in await say("Every morning open Notepad and Calculator")
     assert len(requests) == 3
+    close_windows()
     print("Verified native paired and follow-up launches, arithmetic, conversion, one-time grants and clarification.")
 
     app_access.set_choice("notepad", True)
@@ -85,7 +102,22 @@ async def run():
     app_access.set_choice("utilities", True)
     await say("Resume launches", ("calculator",))
     assert len(requests) == 3
+    close_windows()
     print("Verified access revocation after Notepad and Calculator-only recovery.")
+
+    await asyncio.sleep(.5)
+    assert not any(p.name().lower() == "notepad.exe" for p in psutil.process_iter(["name"]))
+    assert await say("What's 18% of 750?") == "135."
+    await say("Put that number in Notepad", ("notepad", "type:135"))
+    assert requests[-1] == ("input",) and not app_access.allowed("input")
+    # Discard only the unsaved scratch document in this disposable VM.
+    scratch = psutil.Process(windows[-1][1])
+    assert scratch.name().lower() == "notepad.exe" and foreground_target() == windows[-1]
+    scratch.terminate()
+    scratch.wait(timeout=5)
+    engine.dialogue.clear()
+    assert "Which number" in await say("Put that number in Notepad")
+    print("Verified one arithmetic append in Notepad and no reuse after clearing context.")
 
 
 with TemporaryDirectory() as profile:

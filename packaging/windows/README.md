@@ -43,6 +43,10 @@ The hosted job also runs desktop commands against real Notepad and
 Calculator windows in a separate temporary ZENO profile. The test answers
 the access request programmatically and checks that temporary access
 expires and revocation stops the second launch until explicit recovery.
+It checks both windows remain open during arithmetic, verifies one
+numeric append in a fresh test editor, then discards the scratch process.
+The upgrade, rollback and reinstall stages also validate variable inputs,
+preview paths and rejection of missing or stale routine reviews.
 Manual dispatch checks both optional models.
 Locally use `-WithRollback` or `-WithModels` on the test
 script in a disposable account. For signing, pass `-SigningThumbprint` with

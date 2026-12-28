@@ -77,6 +77,8 @@ try {
         $checkTask += "; from brain.memory import ZenoMemory; assert ZenoMemory().recall_fact('preview_test')=='retained'"
         & '.\.venv\Scripts\python.exe' -c $checkTask
         if ($LASTEXITCODE) { throw 'Upgrade lost the task.' }
+        Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-routine.py') | & '.\.venv\Scripts\python.exe' -
+        if ($LASTEXITCODE) { throw 'Upgraded routine failed validation.' }
         if ($WithModels -or $WithRollback) {
             $envFile = Join-Path $appDir '.env'
             if (!(Test-Path $envFile)) { Set-Content $envFile '# rollback smoke test' }
@@ -89,10 +91,14 @@ try {
             if ($installed.DisplayVersion -ne '0.8.2-preview+8c3cfd4acca8') { throw 'Rollback did not restore 0.8.2.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
             if ($LASTEXITCODE) { throw 'Previous preview cannot read the saved task.' }
+            Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-routine.py') | & '.\.venv\Scripts\python.exe' -
+            if ($LASTEXITCODE) { throw 'Rolled back routine failed validation.' }
             $p = Start-Process $exe -ArgumentList "$argsList /DIR=""$appDir""" -WindowStyle Hidden -PassThru -Wait
             if ($p.ExitCode) { throw 'Reinstall after rollback failed.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
             if ($LASTEXITCODE) { throw 'Rollback and reinstall lost the task.' }
+            Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-routine.py') | & '.\.venv\Scripts\python.exe' -
+            if ($LASTEXITCODE) { throw 'Reinstalled routine failed validation.' }
         }
     } finally { Pop-Location }
 } finally {

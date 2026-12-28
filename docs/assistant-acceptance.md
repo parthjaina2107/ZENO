@@ -37,6 +37,23 @@ It also verified duplicate, moving and hidden native controls. Calculator
 focus failed because the hosted OS handed off to Win32Calc.exe. The
 follow-up adds that exact process name and tests the installed launcher.
 
+[Run 52230370975](https://github.com/parthjaina2107/ZENO/actions/runs/52230370975)
+verified the corrected Win32Calc.exe focus check. The [installed command
+trial at bae0ac5](https://github.com/parthjaina2107/ZENO/actions/runs/52233055496)
+verified actual Notepad and Calculator launches through DesktopEngine,
+the arithmetic and unit answers, single-turn access grants, conditional
+and recurring request clarification, revocation after the first launch
+and resuming only Calculator. The approval callback was scripted.
+
+For a local wall-clock check, run
+`.\.venv\Scripts\python.exe scripts/check_reminder_delivery.py` from source.
+It creates a temporary profile with no account or monitoring access.
+With 60-second polling, a 15-second Qt timer and quiet hours off, a
+reminder due ten seconds after startup reached the desktop reply handler
+50.03 seconds after its due time. It left no pending duplicate. The
+test stops before the system tray. Verify visible and audible delivery
+separately on the target computer.
+
 ### Step 09 · Independent wording
 
 **Passed offline.** [Set F](../evals/desktop-090-f.psv) was frozen at
