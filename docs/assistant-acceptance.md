@@ -20,10 +20,10 @@ update, upgrade, rollback to 0.8.2, reinstall, data retention and a separate
 | --- | --- | --- |
 | A1–A5 | [Launch tests](../tests/test_launch_evidence.py) simulate delayed Calculator, missing windows and tabs. [Installed editor trial](../packaging/windows/smoke-input.py) and [paired commands](../packaging/windows/smoke-requests.py) use native Windows controls. | Delayed packaged Calculator, Windows 11 Notepad tabs, missing app and timeout on the target PC. |
 | B1–B6 | Hosted commands verify paired and follow-up launches, insertion, clearing context and clarification. [Desktop tests](../tests/test_natural_desktop.py) cover expiry and blocked actions offline. | Unavailable app, timed expiry, conditional correction and voice interaction on the target PC. |
-| C1–C4, C6 | Hosted commands verify temporary grants, revocation, resumption and recurrence clarification. [Upgrade checks](../packaging/windows/smoke-routine.py) validate variable inputs across rollback. | Interact with the access and routine preview UI, check existing voice commands and verify work exclusions. |
+| C1–C4, C6 | Hosted commands verify temporary grants, revocation, resumption recurrence clarification and work exclusions. [Upgrade checks](../packaging/windows/smoke-routine.py) validate variable inputs across rollback. | Interact with the access and routine preview UI, check existing voice commands and review exclusion prompts. |
 | C5 | [Qt WebEngine test](../tests/test_dashboard_island.py) starts with no saved actions. Tab reaches Talk, mode, Type, Run and Saved actions at 600, 800 and 1200 px. It checks visible bounds, hit testing, longer labels at 125% and 150% page zoom, and Escape emitting Stop. | Test Narrator, Windows contrast themes, actual DPI changes and Stop during a running task. |
 | D1–D5 | [Documents](../tests/test_document_commands.py), [Gmail](../tests/test_gmail.py) and [calendar](../tests/test_meeting_replies.py) use fixtures. A lost connection, disabled access, failed refresh, missing scope, HTTP 401 or 429 must leave no reusable send code. | Use disposable documents and consented test accounts. Check reminder delivery time, offline recovery, token revocation, quota handling and interrupted saves. Do not send mail or book meetings. |
-| E1–E4 | [Native button trial](../packaging/windows/smoke-guidance.py) and [screen tests](../tests/test_screen_guidance.py) cover control lookup and invalidation. [Assist tests](../tests/test_assist.py) use test selections. | Mixed-scale monitors, scrolling, real selections, password controls and locked desktop. |
+| E1–E4 | [Native button trial](../packaging/windows/smoke-guidance.py) and [screen tests](../tests/test_screen_guidance.py) cover control lookup and invalidation. Hosted controls verify replacement and password refusal. | Mixed-scale monitors, scrolling, target application selections and locked desktop. |
 
 The local Windows session exposed only one 1920 × 1080 display. No
 consented test mailbox or calendar was designated. No personal inbox,
@@ -51,6 +51,14 @@ one insertion of 135 into Notepad, followed by a clarification after
 clearing context. It checked the saved routine name, expanded preview
 path, invalid variable values and stale review rejection on upgrade,
 rollback and reinstall.
+
+[Installed preview at 9a531ae](https://github.com/parthjaina2107/ZENO/actions/runs/52301149199/job/161748142012)
+verified missing executable handling, foreground timeout and a one-time
+work exclusion. The [native selection trial](../packaging/windows/smoke-selection.py)
+checked that Assist offered paste guidance for a classic Edit without
+TextPattern. A plain-text RichEdit50W allowed a targeted replacement.
+Missing input permission, cancellation and a changed selection each
+blocked the edit. A password field returned no selection.
 
 For a local wall-clock check, run
 `.\.venv\Scripts\python.exe scripts/check_reminder_delivery.py` from source.
