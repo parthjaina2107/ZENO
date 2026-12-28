@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- The source voice trial scorer now accepts `--kit DIRECTORY` to create
+  English prompt cards, fictional file samples and a 40-row score sheet.
+  The optional reminder check measures local dispatch. Neither opens the
+  microphone or requires new dependencies. Existing CSV sheets still work.
+
 - Expanded hosted Windows checks for paired launches, follow-ups and
   permission recovery. Reviewed setup. These checks run in a disposable
   profile and do not change user installation or configuration.

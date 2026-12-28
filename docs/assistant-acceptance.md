@@ -18,9 +18,9 @@ update, upgrade, rollback to 0.8.2, reinstall, data retention and a separate
 
 | Cases | Evidence | Outstanding live checks |
 | --- | --- | --- |
-| A1–A5 | [Launch tests](../tests/test_launch_evidence.py) simulate delayed Calculator, missing windows and tabs. [Installed editor trial](../packaging/windows/smoke-input.py) uses native Windows controls. | Delayed packaged Calculator, Windows 11 Notepad tabs, missing app and timeout, combined two-app and arithmetic sequence. |
-| B1–B6 | [Desktop tests](../tests/test_natural_desktop.py) and the wording sets exercise ordered requests, references, conditions and denied actions offline. | Repeat with actual app windows, clear/expiry and an unavailable app. |
-| C1–C4, C6 | [Routine tests](../tests/test_reviewed_routines.py), desktop tests and hosted profile retention cover recovery and saved state. | Verify access prompts, revocation between launches, recurrence clarification, variable previews after rollback and work exclusions interactively. |
+| A1–A5 | [Launch tests](../tests/test_launch_evidence.py) simulate delayed Calculator, missing windows and tabs. [Installed editor trial](../packaging/windows/smoke-input.py) and [paired commands](../packaging/windows/smoke-requests.py) use native Windows controls. | Delayed packaged Calculator, Windows 11 Notepad tabs, missing app and timeout on the target PC. |
+| B1–B6 | Hosted commands verify paired and follow-up launches, insertion, clearing context and clarification. [Desktop tests](../tests/test_natural_desktop.py) cover expiry and blocked actions offline. | Unavailable app, timed expiry, conditional correction and voice interaction on the target PC. |
+| C1–C4, C6 | Hosted commands verify temporary grants, revocation, resumption and recurrence clarification. [Upgrade checks](../packaging/windows/smoke-routine.py) validate variable inputs across rollback. | Interact with the access and routine preview UI, check existing voice commands and verify work exclusions. |
 | C5 | [Qt WebEngine test](../tests/test_dashboard_island.py) starts with no saved actions. Tab reaches Talk, mode, Type, Run and Saved actions at 600, 800 and 1200 px. It checks visible bounds, hit testing, longer labels at 125% and 150% page zoom, and Escape emitting Stop. | Test Narrator, Windows contrast themes, actual DPI changes and Stop during a running task. |
 | D1–D5 | [Documents](../tests/test_document_commands.py), [Gmail](../tests/test_gmail.py) and [calendar](../tests/test_meeting_replies.py) use fixtures. A lost connection, disabled access, failed refresh, missing scope, HTTP 401 or 429 must leave no reusable send code. | Use disposable documents and consented test accounts. Check reminder delivery time, offline recovery, token revocation, quota handling and interrupted saves. Do not send mail or book meetings. |
 | E1–E4 | [Native button trial](../packaging/windows/smoke-guidance.py) and [screen tests](../tests/test_screen_guidance.py) cover control lookup and invalidation. [Assist tests](../tests/test_assist.py) use test selections. | Mixed-scale monitors, scrolling, real selections, password controls and locked desktop. |
@@ -44,6 +44,13 @@ verified actual Notepad and Calculator launches through DesktopEngine,
 the arithmetic and unit answers, single-turn access grants, conditional
 and recurring request clarification, revocation after the first launch
 and resuming only Calculator. The approval callback was scripted.
+
+[Run 52233776675 at 849b853](https://github.com/parthjaina2107/ZENO/actions/runs/52233776675/job/161527326491)
+kept both windows open through arithmetic and conversion. It verified
+one insertion of 135 into Notepad, followed by a clarification after
+clearing context. It checked the saved routine name, expanded preview
+path, invalid variable values and stale review rejection on upgrade,
+rollback and reinstall.
 
 For a local wall-clock check, run
 `.\.venv\Scripts\python.exe scripts/check_reminder_delivery.py` from source.
@@ -462,11 +469,34 @@ transcripts and account details out of Git.
 
 ### Scoring a physical voice trial
 
+**Step 11 preparation only.** The [offline voice tests](../tests/test_desktop.py)
+exercise the repeated digit sequence twice in microphone test mode,
+silence, ambiguous and uncertain transcripts, and stopping while a
+transcription is still running. A new request must succeed without the old
+transcript, reply or action resurfacing. [Playback tests](../tests/test_voice_conversation.py)
+cover interruption. These inputs are simulated. The physical V1–V3 checks
+and quiet/noise scores are outstanding.
+
 Use the [offline scorer](../scripts/score_voice_trial.py) from the source
 checkout. It reads a manually completed CSV and never opens the microphone.
 Use one sheet per consenting participant, build and language. Keep the
 anonymous ID, build revision, language and prompt order with your local
 trial notes. Use fictional documents in a disposable profile.
+
+For the complete English kit, use a new directory outside the checkout.
+
+```powershell
+$kit = Join-Path $env:TEMP 'zeno-trial-en-01'
+.\.venv\Scripts\python.exe scripts/score_voice_trial.py --kit $kit
+```
+
+Follow README.txt and place the four fixtures in the corresponding
+folders of the disposable account. Confirm consent and run V1–V3 first.
+Use prompts.csv for both conditions. Enter only numeric flags, timings,
+corrections and cold/warm labels in scores.csv. When complete, run
+`.\.venv\Scripts\python.exe scripts/score_voice_trial.py "$kit\scores.csv"`.
+The generator refuses to overwrite a directory. Keep individual files
+local and report only anonymous results.
 
 In PowerShell, choose a new filename for each trial. Generate the blank
 sheet once and score it after completing all 40 rows.

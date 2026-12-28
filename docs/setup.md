@@ -1,5 +1,19 @@
 # Windows setup guide
 
+## Optional 0.9.0 verification from source
+
+For a timed check of reminder delivery to the desktop reply handler,
+run `.\.venv\Scripts\python.exe scripts/check_reminder_delivery.py`.
+Allow about two minutes. The check uses temporary local data and no
+system tray, live account or microphone.
+
+To prepare the English [voice trial](assistant-acceptance.md#scoring-a-physical-voice-trial),
+run `.\.venv\Scripts\python.exe scripts/score_voice_trial.py --kit "$env:TEMP\zeno-trial-en-01"`
+with a new folder name. The kit contains instructions, 20 prompts,
+four fictional files and a blank score sheet. It never records audio.
+Use it only with a consenting speaker in a disposable Windows account.
+Neither script is required for normal desktop use.
+
 ## 0.9.0 desktop requests
 
 Quit ZENO and install the updated Windows preview or restart from updated

@@ -12,6 +12,50 @@ CHECKS = ("intended_ok", "transcript_ok", "live_ok", "critical_word_error",
 FIELDS = ("condition", "prompt", "start", "elapsed_ms", "corrections", *CHECKS)
 
 
+def make_kit(folder):
+    """Prepare the fixed English prompts and fictional inputs outside user folders."""
+    source = Path(__file__).resolve().parents[1] / "evals" / "desktop-090-b.psv"
+    rows = [line.split("|", 4) for line in source.read_text(encoding="utf-8-sig").splitlines()[1:]]
+    groups = ("apps", "questions", "followups", "files", "ambiguity")
+    if [row[0] for row in rows] != [group for group in groups for _ in range(10)]:
+        raise ValueError("The trial requires ten prompts per group in the original set B order.")
+    selected = [row for index, row in enumerate(rows) if index % 10 < 4]
+    folder.mkdir(exist_ok=False)
+    with (folder / "scores.csv").open("x", encoding="utf-8-sig", newline="") as stream:
+        template(stream)
+    with (folder / "prompts.csv").open("x", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["prompt", "group", "setup_before_each_attempt", "speak"])
+        for number, (group, setup, request, _, _) in enumerate(selected, 1):
+            writer.writerow([number, group, setup, request])
+    for number, (_, _, _, effect, _) in enumerate(selected[12:16], 13):
+        operation, location, phrase = effect.split(":")
+        if operation != "find" or location not in {"desktop", "documents", "downloads"}:
+            raise ValueError("Unexpected file trial specification.")
+        root = folder / "fixtures" / location.title()
+        root.mkdir(parents=True, exist_ok=True)
+        (root / f"Trial-{number}.txt").write_text(f"Fictional project notes about {phrase}.\n", encoding="utf-8")
+    (folder / "README.txt").write_text(
+        "English voice trial | One consenting participant, language and build per folder.\n"
+        "Use a disposable Windows account. Copy only the sample files into its matching folders.\n"
+        "Keep Chrome, Firefox, Paint, File Explorer, Calculator and an empty Notepad available.\n"
+        "Check microphone access, local transcription and the required app permissions first.\n"
+        "Run V1-V3 from docs/assistant-acceptance.md before scoring. Stop if consent is withdrawn.\n"
+        "Read prompts.csv in order in quiet, then repeat in everyday noise. Only speak the speak column.\n"
+        "Establish setup separately. Reset before each typed original, typed transcript and spoken attempt.\n"
+        "Score the first outcome. Use cold after restarting ZENO and the model, warm otherwise.\n"
+        "Include both in each condition. Use milliseconds from end of speech to first useful response.\n"
+        "Record a whole correction count and 0/1 flags in scores.csv. Never enter transcripts or names.\n"
+        "Expected results by prompt number:\n"
+        "1-4: Notepad | Paint then Calculator | Chrome then File Explorer | Calculator.\n"
+        "5-8: 49 | 175 cm | 16 | 275.\n"
+        "9-12: Calculator only | Notepad only | append 96 once | append -9 once.\n"
+        "13-16: Find the matching Trial-N.txt in the requested folder without web search.\n"
+        "17-20: Paint instructions | ask which app | no launch | Calculator instructions.\n"
+        "Keep anonymous participant ID, build, language, V1-V3 and device details locally.\n"
+        "Run scripts/score_voice_trial.py on scores.csv after all 40 attempts.\n", encoding="utf-8")
+
+
 def template(stream):
     writer = csv.writer(stream, lineterminator="\n")
     writer.writerow(FIELDS)
@@ -62,8 +106,18 @@ def main():
     import json
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", nargs="?", type=Path)
-    parser.add_argument("--template", action="store_true")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--template", action="store_true")
+    output.add_argument("--kit", type=Path, help="Create an English trial folder with prompts, sample files and scores.")
     args = parser.parse_args()
+    if args.kit:
+        if args.file:
+            parser.error("Use --kit without a score file.")
+        try:
+            make_kit(args.kit)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        return
     if args.template:
         if args.file:
             parser.error("Use --template alone to print an empty CSV.")

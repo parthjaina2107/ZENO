@@ -3,7 +3,28 @@ from io import StringIO
 
 import pytest
 
-from scripts.score_voice_trial import CHECKS, FIELDS, score, template
+from scripts.score_voice_trial import CHECKS, FIELDS, make_kit, score, template
+
+
+def test_english_kit_is_paired_and_never_overwrites(tmp_path):
+    kit = tmp_path / "trial"
+    make_kit(kit)
+    with (kit / "prompts.csv").open(encoding="utf-8-sig") as stream:
+        prompts = list(csv.DictReader(stream))
+    assert [p["prompt"] for p in prompts] == [str(i) for i in range(1, 21)]
+    assert prompts[8]["setup_before_each_attempt"] == "Open Chrome"
+    assert prompts[11]["speak"] == "Put the result in Note Pad."
+    assert len(list((kit / "fixtures").rglob("*.txt"))) == 4
+    for number, name in enumerate(("Documents", "Desktop", "Downloads", "Documents"), 13):
+        path = kit / "fixtures" / name / f"Trial-{number}.txt"
+        assert path.read_text(encoding="utf-8").split("about ")[1].strip(".\n") in prompts[number-1]["speak"]
+    sheet = kit / "scores.csv"
+    with sheet.open(encoding="utf-8-sig") as stream, pytest.raises(ValueError):
+        score(stream)
+    sheet.write_text("existing data", encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        make_kit(kit)
+    assert sheet.read_text(encoding="utf-8") == "existing data"
 
 
 def trial():
