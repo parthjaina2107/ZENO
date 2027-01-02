@@ -19,7 +19,7 @@ def digest(data):
 
 def locked(text):
     pins = {}
-    for line in text.replace("\\\n", " ").splitlines():
+    for line in text.replace("\r\n", "\n").replace("\\\n", " ").splitlines():
         if not line.strip() or line.startswith("#"):
             continue
         fields = line.split()

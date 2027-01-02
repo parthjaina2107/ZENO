@@ -17,9 +17,10 @@ def package(site):
                            metadata={"License-Expression": "MIT"}, locate_file=site.joinpath)
 
 
-def test_compare_installed_and_capture_notices(tmp_path):
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+def test_compare_installed_and_capture_notices(tmp_path, ending):
     dist = package(tmp_path)
-    lock = PIN.replace(" ", " \\\n    ").encode()
+    lock = PIN.replace(" ", " \\" + ending + "    ").encode()
     bom, notices = inventory(lock, [dist], tmp_path, "a" * 64)
     assert bom["components"][0]["purl"] == "pkg:pypi/some-pkg@1.0"
     assert notices["distributions"][0]["files"][0]["text"] == "sample license"
