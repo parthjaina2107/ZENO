@@ -6,9 +6,9 @@ implied. Record evidence and the tested commit before checking off a release gat
 
 ## 0.9.0 preview review on 2027-01-02
 
-- Source `05a80c4`, [Windows x64 preview](https://github.com/parthjaina2107/ZENO/tree/3039a4de4176945915127a6b33c6a4821dce8a16/installers).
+- Source `324107d`, [Windows x64 preview](https://github.com/parthjaina2107/ZENO/tree/a3d06414d1441e89974b4cffa84e95a3ebb4f5f6/installers).
   The downloaded EXE and published checksum matched SHA-256
-  `eb456e6a8348b8d97ce77aa6aa1484056d0faba3fdac2f7b02edf795d2878cc1`.
+  `85f7031fdacd59ebb904b46ad6a7e87d4ea8de80a3ce6c2505faa25c29b03341`.
   Authenticode reported NotSigned. Do not distribute as a signed release.
 - GitHub reported one open Dependabot alert on the default branch and
   zero open code scanning or secret scanning alerts at review time.
