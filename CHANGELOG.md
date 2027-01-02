@@ -1,5 +1,151 @@
 # Changelog
 
+## 0.9.0 preview
+
+- Fixed an extra Gemini retry when the Windows timer expired before
+  the next clock tick. Reviewed setup. Existing cloud permissions and
+  model settings are unchanged. Restart after updating.
+
+- The hosted installer check now compares installed Python packages
+  against the Windows lock and reports versions and notice coverage.
+  Reviewed setup. This CI check adds no end-user configuration.
+
+- Updated Pillow to 13.1.0 and refreshed its Windows package hashes.
+  The ImageMath block remains enabled. Quit ZENO before reinstalling.
+  Source users should reinstall requirements.txt and restart.
+  No data migration is needed.
+
+- A new recurring app request after a folder correction now reaches
+  routine review instead of a file path error. Restart to apply the fix.
+  No data migration is needed.
+
+- Added an optional source-only usability kit and scorer for comparing
+  two builds. No new packages or changes to desktop setup are needed.
+
+- ZENO asks which app to open when transcription separates “Open that”
+  and “Please” with punctuation. Restart after updating. No migration
+  or settings changes are needed.
+
+- Extended hosted Windows checks to cover App Paths, a corrected
+  folder and expiry after 91 seconds. Reviewed setup. No desktop
+  changes or new permissions are required for these CI checks.
+
+- Added an optional offline Windows speech recognition diagnostic for
+  the source checkout. It uses a cached speech model and a US English
+  SAPI voice. Normal desktop setup is unchanged.
+
+- Assist now permits replacement in writable RichEdit50W controls that
+  explicitly report plain-text mode and expose a verified selection.
+  Formatted controls remain preview-only. File searches also understand
+  “mentioned” and “contained”. Restart after updating. Existing screen,
+  keyboard and file permissions apply. No migration required.
+
+- Added hosted Windows checks for selected text and password fields.
+  Reviewed setup. These checks use a disposable profile and require no
+  changes to installed permissions or configuration.
+
+- The source voice trial scorer now accepts `--kit DIRECTORY` to create
+  English prompt cards, fictional file samples and a 40-row score sheet.
+  The optional reminder check measures local dispatch. Neither opens the
+  microphone or requires new dependencies. Existing CSV sheets still work.
+
+- Expanded hosted Windows checks for paired launches, follow-ups and
+  permission recovery. Reviewed setup. These checks run in a disposable
+  profile and do not change user installation or configuration.
+
+- Fixed Calculator detection when Windows hands off to Win32Calc.exe.
+  ZENO still checks that the window is visible and in front. Restart
+  after updating. No new permissions or configuration required.
+
+- Gmail now discards a pending send code if an attempted send encounters
+  a disconnected account, failed credential refresh or missing compose
+  permission. Disabled sending blocks draft verification requests. Check
+  Sent and Drafts before starting a fresh review. No migration required.
+
+- Added Windows verification for shortcut conflicts, Notepad and keyboard
+  navigation. Reviewed setup. The hosted tests require no changes to user
+  configuration, dependencies, installation or data.
+
+- Desktop commands understand more ways to list apps in order, correct
+  a number, ask about fractions and search a named folder. Ambiguous
+  file searches ask for a phrase. Asking how to launch an app yourself
+  returns instructions. Explicit launch requests prefer known desktop
+  apps over same-name websites. Restart after updating. No changes to
+  permissions, provider setup, dependencies or saved data.
+
+- When several controls share a label, ZENO can list their positions.
+  Say “Show control two” on the next turn to highlight the second match.
+  ZENO rechecks the window and all matches first. If it cannot verify a
+  target, use Assist to paste labels or select a crop. Restart to update.
+  Existing screen permission applies. No new dependencies or migration.
+
+- Request meeting times from today's primary Google Calendar and preview
+  a local reply using a numbered slot. ZENO rechecks availability before
+  drafting. Restart after updating. Existing read-only Calendar access
+  is sufficient. No Gmail grant, new packages or data migration required.
+
+- Summarize a numbered search result with quoted lines or use a selected
+  Assist result in a weekly report. The preview and saved file include
+  citations for unchanged suggestions. ZENO checks source revisions
+  before import and saving. Restart after updating. Existing Files and
+  folders access applies. No new packages or data migration are required.
+
+- Resume unfinished launches in saved app-only routines. Editing the
+  saved list cancels recovery. An unverified Notepad write now asks
+  you to check the tab. Existing routines and permissions need no
+  migration. Restart the updated preview.
+
+- Append quoted text to the same verified Notepad tab with fresh
+  approval or recheck the same invoice without selecting a newer one.
+  Restart after updating. Existing permissions apply without migration.
+
+- Review an arithmetic result and confirm its entry in Notepad in one
+  conversation. Direct calculations stay offline. Optional Local Ollama
+  classification supports additional wording. Restart after updating.
+  No new permissions or migration are required for this change.
+
+- “Open installed app Studio” can offer a choice of registered programs
+  and shared Start menu targets under Program Files. Check the path before
+  approving. Uses Installed app lookup and the relevant app access group.
+  Restart after updating. No migration or new packages are required.
+
+- Ask “Find installed apps named Studio” to check Windows App Paths by
+  display name or executable name. The new **Installed app lookup**
+  permission is off by default and can be granted once. This read-only
+  feature does not open applications. Restart the updated preview.
+  No new dependencies or data migration are required.
+
+- After “Every morning open Notepad and Calculator”, choose a one-time
+  reminder or review a saved routine. Alerts never launch apps. Restart
+  the updated desktop and enable local awareness for reminders. Existing
+  routines and reminders need no migration.
+
+- Review and edit work preferences without launching apps. Skip one or
+  more saved apps or Today for a single work session. Existing preferences
+  and app permissions still apply. Restart the updated preview to use
+  these phrases. No migration is required.
+
+- Choose a local invoice alert on the due date or one to seven days
+  earlier, including minutes. ZENO asks for a clear time before saving.
+  Existing Files and folders access and local reminders are sufficient.
+  No reminder migration is needed.
+
+- Resume interrupted app launches from Activity or skip a missing app
+  without reopening earlier apps. Chain calculations such as “Double
+  that” and send the latest number to Notepad. Restart after updating.
+  No new permissions, dependencies or data migration are required.
+
+- A second 50-request pass added tentative app follow-ups with confirmation,
+  number corrections, more arithmetic and folder searches. The same desktop
+  permissions apply. Restart the updated app to use these phrases.
+
+- Added support for more ways to open several apps, follow up on a number,
+  split a bill, convert units and ask for an invoice date.
+- Fixed a desktop routing error that could turn a Downloads file request into
+  a web search. Incomplete local searches now ask for a folder and phrase.
+- Added a [50-request regression benchmark](docs/assistant-acceptance.md#090-desktop-benchmark).
+  No new dependencies or migration. The rollback shortcut restores 0.8.2.
+
 ## 0.8.2 maintenance preview
 
 - Update the PDF reader to pypdf 7.4.2 for the CMap memory issue.

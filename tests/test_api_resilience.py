@@ -35,14 +35,15 @@ async def test_authentication_stops_without_wasting_fallback_requests():
     assert 'credentials' in reasoning_failure_message()
     client.models.generate_content.side_effect = None
     client.models.generate_content.return_value = SimpleNamespace(text='OK')
-    assert (await call_gemini_with_fallback(client, 'prompt')).text == 'OK'
+    result = await call_gemini_with_fallback(client, 'prompt')
+    assert result is not None and result.text == 'OK'
     assert last_api_failure() is None
 
 
 @pytest.mark.asyncio
 async def test_entire_fallback_chain_has_a_deadline(monkeypatch):
     import time
-    monkeypatch.setattr(config, 'GEMINI_FALLBACK_MODELS', ['second', 'third'])
+    monkeypatch.setattr(config, 'GEMINI_FALLBACK_MODELS', ['gemini-3.1-flash-lite'])
     client = MagicMock()
     def slow(**kwargs):
         time.sleep(0.1)
@@ -52,3 +53,13 @@ async def test_entire_fallback_chain_has_a_deadline(monkeypatch):
                                           total_timeout=0.015) is None
     assert client.models.generate_content.call_count == 1
     assert last_api_failure() == 'timeout'
+
+
+@pytest.mark.asyncio
+async def test_provider_timeout_before_deadline_can_retry():
+    client = MagicMock()
+    client.models.generate_content.side_effect = [TimeoutError(), SimpleNamespace(text="OK")]
+    result = await call_gemini_with_fallback(client, "prompt", initial_backoff=0,
+                                             timeout=2, total_timeout=1)
+    assert result is not None and result.text == "OK"
+    assert client.models.generate_content.call_count == 2

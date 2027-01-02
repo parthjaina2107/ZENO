@@ -7,7 +7,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $root 'installers\ZENO-Setup-x64.exe'
 $expected = (Get-Content "$exe.sha256").Split(' ')[0]
 if ((Get-FileHash $exe).Hash -ne $expected) { throw 'Installer checksum mismatch.' }
-if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.8.2.0') { throw 'Expected the 0.8.2 installer.' }
+if ((Get-Item $exe).VersionInfo.FileVersion.Trim() -ne '0.9.0.0') { throw 'Expected the 0.9.0 installer.' }
 if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1') {
     throw 'Use a separate Windows account to avoid changing the existing installation.'
 }
@@ -30,6 +30,31 @@ try {
         if ($env:GITHUB_ACTIONS -eq 'true') {
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-guidance.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Could not locate the test window control.' }
+            if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+                $reports = Join-Path $env:RUNNER_TEMP 'zeno-python-inventory'
+                & '.\.venv\Scripts\python.exe' -I (Join-Path $root 'scripts\windows_inventory.py') $reports
+                if ($LASTEXITCODE) { throw 'Installed Python dependencies differ from the release lock or inventory failed.' }
+                $bom = Get-Content -Raw (Join-Path $reports 'windows.cdx.json') | ConvertFrom-Json
+                $notices = Get-Content -Raw (Join-Path $reports 'python-notices.json') | ConvertFrom-Json
+                $summary = @(
+                    '### Windows Python inventory'
+                    "Installer SHA-256 $expected"
+                    ''
+                    '| Package | Version | dist-info notice found |'
+                    '| --- | --- | --- |'
+                    foreach ($item in $bom.components) {
+                        $found = $item.name -notin $notices.missing_dist_info_notices
+                        "| $($item.name) | $($item.version) | $found |"
+                    }
+                )
+                $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+                Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-input.py') | & '.\.venv\Scripts\python.exe' -
+                if ($LASTEXITCODE) { throw 'Native Windows input trial failed.' }
+                Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-requests.py') | & '.\.venv\Scripts\python.exe' -
+                if ($LASTEXITCODE) { throw 'Installed desktop request trial failed.' }
+                Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-selection.py') | & '.\.venv\Scripts\python.exe' -
+                if ($LASTEXITCODE) { throw 'Native Windows selection trial failed.' }
+            }
         }
         if ($WithModels) {
             & '.\.venv\Scripts\python.exe' -c "from voice.local_stt import load_model; load_model()"
@@ -71,6 +96,8 @@ try {
         $checkTask += "; from brain.memory import ZenoMemory; assert ZenoMemory().recall_fact('preview_test')=='retained'"
         & '.\.venv\Scripts\python.exe' -c $checkTask
         if ($LASTEXITCODE) { throw 'Upgrade lost the task.' }
+        Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-routine.py') | & '.\.venv\Scripts\python.exe' -
+        if ($LASTEXITCODE) { throw 'Upgraded routine failed validation.' }
         if ($WithModels -or $WithRollback) {
             $envFile = Join-Path $appDir '.env'
             if (!(Test-Path $envFile)) { Set-Content $envFile '# rollback smoke test' }
@@ -80,13 +107,17 @@ try {
             Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-desktop.py') | & '.\.venv\Scripts\python.exe' -
             if ($LASTEXITCODE) { throw 'Restored preview dashboard did not open.' }
             $installed = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZENODesktopPreview_is1'
-            if ($installed.DisplayVersion -ne '0.8.1-preview+cdd9999927c4') { throw 'Rollback did not restore 0.8.1.' }
+            if ($installed.DisplayVersion -ne '0.8.2-preview+8c3cfd4acca8') { throw 'Rollback did not restore 0.8.2.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
             if ($LASTEXITCODE) { throw 'Previous preview cannot read the saved task.' }
+            Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-routine.py') | & '.\.venv\Scripts\python.exe' -
+            if ($LASTEXITCODE) { throw 'Rolled back routine failed validation.' }
             $p = Start-Process $exe -ArgumentList "$argsList /DIR=""$appDir""" -WindowStyle Hidden -PassThru -Wait
             if ($p.ExitCode) { throw 'Reinstall after rollback failed.' }
             & '.\.venv\Scripts\python.exe' -c $checkTask
             if ($LASTEXITCODE) { throw 'Rollback and reinstall lost the task.' }
+            Get-Content -Raw (Join-Path $PSScriptRoot 'smoke-routine.py') | & '.\.venv\Scripts\python.exe' -
+            if ($LASTEXITCODE) { throw 'Reinstalled routine failed validation.' }
         }
     } finally { Pop-Location }
 } finally {

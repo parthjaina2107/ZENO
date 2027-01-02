@@ -1,3 +1,6 @@
+import json
+from datetime import datetime, timedelta
+from threading import Lock
 from unittest.mock import AsyncMock, Mock
 from types import SimpleNamespace
 
@@ -93,6 +96,65 @@ async def test_screen_help_waits_for_crop(desk, monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["valid", "expired", "focus", "permission", "missing", "changed",
+                                  "invalid", "unavailable", "interrupted"])
+async def test_screen_choice(desk, monkeypatch, case):
+    import sys
+    from desktop import guidance
+    window = (10, 20, 30, 0, 0, 1200, 700)
+    first = ((1,), "a", (10, 10, 110, 50))
+    second = ((2,), "b", (900, 600, 1000, 640))
+    choices = guidance.Choices((first, second), ("top left", "bottom right"))
+    changed = guidance.Choices((first, ((3,), *second[1:])), choices.locations)
+    lookup = Mock(side_effect=[None if case == "unavailable" else choices,
+                               {"missing": first, "changed": changed}.get(case, choices), choices, None])
+    monkeypatch.setattr(guidance, "inspect_control", lookup)
+    monkeypatch.setattr(guidance, "foreground", lambda: window)
+    monkeypatch.setattr(guidance, "ctypes", Mock())
+    guidance.ctypes.windll.user32.GetAsyncKeyState.return_value = 0
+    monkeypatch.setitem(sys.modules, "pythoncom", Mock())
+    monkeypatch.setattr("app_access.allowed", lambda _: True)
+    frames = []
+
+    def event(kind, value):
+        if kind == "guide" and value.split(":")[1]:
+            frames.append(json.loads(value.partition(":")[2])[1])
+            control.guide_shown.set()
+
+    desk.events.side_effect = event
+    control = RunControl()
+    control.screen_window = window
+    reply = await desk.say("Where is Export?", control)
+    assert not frames
+    if case == "unavailable":
+        assert "Capture region" in reply and "paste" in reply
+        assert desk.dialogue.screen_choices is None
+        return
+    assert "1 top left" in reply and "2 bottom right" in reply
+    control = RunControl()
+    control.screen_window = window
+    control.from_microphone = True
+    if case == "expired":
+        desk.dialogue.expires = 0
+    if case == "focus":
+        control.screen_window = (12, *window[1:])
+    if case == "permission":
+        monkeypatch.setattr("app_access.allowed", lambda _: False)
+    if case == "interrupted":
+        await desk.say("Where should I click?")
+    reply = await desk.say("Show control 3" if case == "invalid" else "Show control two.", control)
+    assert desk.dialogue.screen_choices is None
+    assert frames == ([list(second[2])] if case == "valid" else [])
+    if case == "valid":
+        assert "Nothing was clicked" in reply
+    elif case in {"changed", "missing"}:
+        assert "Capture region" in reply
+    else:
+        assert lookup.call_count == 1
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_guidance_does_not_fall_through(desk, monkeypatch):
     monkeypatch.setattr("app_access.allowed", lambda key: False)
     inspect = Mock()
@@ -122,6 +184,61 @@ async def test_local_reply_only(desk):
 
 
 @pytest.mark.asyncio
+async def test_local_search_stays_in_the_requested_folder(desk, tmp_path, monkeypatch):
+    downloads = tmp_path / "Downloads"
+    downloads.mkdir()
+    (downloads / "pass.txt").write_text("Parking permit")
+    (tmp_path / "outside.txt").write_text("Parking permit")
+    monkeypatch.setattr(config, "ALLOWED_DIRS", [str(tmp_path)])
+    monkeypatch.setattr(config, "BLOCKED_PATHS", [])
+    monkeypatch.setattr("executor.file_ops.user_folder", lambda name: tmp_path / name.title())
+    query = "Search Downloads for files containing parking permit"
+    reply = await desk.say(query)
+    assert "pass.txt" in reply and "outside.txt" not in reply
+    monkeypatch.setattr("app_access.allowed", lambda key: key != "files")
+    assert "Files and folders" in await desk.say(query)
+    for unsupported in ("Search Pictures for files containing parking permit",
+                        "Search Downloads for files containing " + "x" * 600):
+        assert "Specify" in await desk.say(unsupported)
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_app_followup_needs_context_and_respects_negation(desk):
+    assert "open?" in await desk.say("Paint too")
+    await desk.say("Open Notepad")
+    assert "No actions" in await desk.say("Don't start up Paint")
+    assert "open?" in await desk.say("Calculator as well")
+    desk.execute.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_tentative_app_followup_is_single_use(desk):
+    await desk.say("Start Paint")
+    assert await desk.say("What about Calculator?") == "Open calculator?"
+    desk.execute.assert_called_once()
+    await desk.say("Yes")
+    assert desk.execute.call_args.args[0].parameters == {"app_name": "calculator"}
+    await desk.say("Yes")
+    assert desk.execute.call_count == 2
+    await desk.say("Start Paint")
+    assert await desk.say("How about Notepad?") == "Open notepad?"
+    desk.dialogue.expires = 0
+    await desk.say("Yes")
+    assert desk.execute.call_count == 3
+
+
+@pytest.mark.asyncio
+async def test_number_correction_does_not_accept_a_second_action(desk):
+    await desk.say("Put the result in Notepad")
+    await desk.say("Use 14 instead and open Paint")
+    desk.execute.assert_not_called()
+    await desk.say("Put that value in Notepad")
+    await desk.say("Use -12.50 instead")
+    assert desk.execute.call_args.args[0].parameters == {"text": "-12.50"}
+
+
+@pytest.mark.asyncio
 async def test_natural_apps_and_number(desk):
     await desk.say("Can you pull up Note Pad and the calculator for me?")
     await desk.say("And Calculator too")
@@ -139,12 +256,158 @@ async def test_natural_apps_and_number(desk):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["verified", "revoked", "expired", "locked", "clear", "other", "modified", "unverified"])
+async def test_same_notepad_tab_never_relaunches_or_retargets(desk, monkeypatch, case):
+    import app_access
+    monkeypatch.setattr("server.remote_access.desktop_unlocked", lambda: case != "locked")
+    monkeypatch.setattr("executor.system_ops.foreground_target", lambda: (99, 999))
+    binding = dict(window=(2, 3), editor=((4, 5), (6, 7)))
+    def act(action):
+        if action.action_type == "open_app":
+            action.launch.update(binding)
+        return ActionResult(True, "OK", {"verified": case != "unverified" or action.action_type == "open_app"})
+    desk.execute.side_effect = act
+    await desk.say("12 + 4")
+    await desk.say("Put that number in Notepad")
+    assert desk.execute.call_count == 2
+    if case == "revoked":
+        app_access.set_choice("input", False)
+    if case == "expired":
+        desk.dialogue.expires = 0
+    if case == "clear":
+        await desk.say("Clear conversation")
+    if case == "other":
+        await desk.say("5 + 3")
+    async def approve(action):
+        if case == "modified":
+            action.launch["window"] = (99, 999)
+        return True
+    await desk.command('Append " Project Alpha and Open Paint" to the same Notepad tab',
+                       RunControl(), approve, desk.events)
+    if case == "verified":
+        assert desk.execute.call_count == 3
+        write = desk.execute.call_args.args[0]
+        assert write.parameters == {"text": " Project Alpha and Open Paint"}
+        assert write.launch == binding and write.input_target is None
+        assert write.requires_permission
+    else:
+        assert desk.execute.call_count == 2
+
+
+@pytest.mark.asyncio
 async def test_mixed_app_aliases_and_numeric_followup(desk):
     result = await desk.say("Open Calculator and also Calc and Notepad and then tell me what 18% of 750 is")
     assert "135" in result
     assert [c.args[0].parameters["app_name"] for c in desk.execute.call_args_list] == ["calculator", "notepad"]
     await desk.say("Put that number in Notepad")
     assert desk.execute.call_args.args[0].parameters == {"text": "135"}
+
+
+@pytest.mark.asyncio
+async def test_chain_scalar_answers_and_type_last_only(desk):
+    assert await desk.say("18% of 750") == "135."
+    for phrase, expected in [("Double that", "270."), ("What's ten percent of that?", "27."),
+                             ("Subtract 30 from the result", "-3."), ("Multiply it by 2", "-6."),
+                             ("Half of that", "-3."), ("That plus five", "2."),
+                             ("Add 20 to that", "22."), ("Divide that by 4", "5.5.")]:
+        assert await desk.say(phrase) == expected
+    desk.execute.assert_not_called()
+    await desk.say("Put that number in Notepad")
+    assert desk.execute.call_args.args[0].parameters == {"text": "5.5"}
+
+
+@pytest.mark.asyncio
+async def test_scalar_reference_expires_and_failed_calculation_clears_it(desk):
+    await desk.say("25 + 5")
+    desk.dialogue.expires = 0
+    assert "repeat the calculation" in await desk.say("Double that")
+    await desk.say("25 + 5")
+    assert "zero" in await desk.say("Divide it by zero")
+    assert "repeat the calculation" in await desk.say("Double that")
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("choice", ["review", "skip", "expired", "edited"])
+async def test_missing_app_recovery(desk, choice):
+    ok = desk.execute.return_value
+    desk.execute.side_effect = [ok, ActionResult(False, "Missing.", error="APP_NOT_FOUND"), ok, ok]
+    reply = await desk.say("Open Notepad and Firefox and Calculator")
+    assert "Confirmed notepad" in reply and "Skip missing app" in reply
+    steps = [json.loads(c.args[1]) for c in desk.events.call_args_list if c.args[0] == "step"]
+    command = steps[-1]["recovery"]
+    assert command == "Resume launches: firefox, calculator"
+    if choice == "expired":
+        desk.dialogue.expires = 0
+    elif choice == "edited":
+        command += ", paint"
+    elif choice == "skip":
+        command = "Skip missing app"
+    await desk.say(command)
+    assert "No pending" in await desk.say("Resume launches")
+    tail = {"review": ["firefox", "calculator"], "skip": ["calculator"]}.get(choice, [])
+    assert [c.args[0].parameters["app_name"] for c in desk.execute.call_args_list] == ["notepad", "firefox"] + tail
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["resume", "skip", "edit", "changed_during_run", "uncertain", "timeout"])
+async def test_saved_app_routine_recovers_only_remaining_launches(desk, case):
+    from desktop.workflows import save_routine
+    save_routine("Morning", ["open notepad", "open firefox", "open calculator"])
+    opened = []
+    def run(action):
+        opened.append(action.parameters["app_name"])
+        if len(opened) == 1 and case == "changed_during_run":
+            save_routine("Morning", ["open paint"])
+        if len(opened) == 2:
+            if case == "uncertain":
+                return ActionResult(True, "Unconfirmed", {"verified": False})
+            return ActionResult(False, "Stopped", error="TIMEOUT" if case == "timeout" else "APP_NOT_FOUND")
+        return ActionResult(True, "OK", {"verified": True})
+    desk.execute.side_effect = run
+    await desk.say("Run routine Morning")
+    if case == "edit":
+        save_routine("Morning", ["open paint"])
+        assert "changed" in await desk.say("Resume launches")
+    elif case == "resume":
+        await desk.say("Resume launches")
+    elif case == "skip":
+        await desk.say("Skip missing app")
+    assert "No pending" in await desk.say("Resume launches")
+    if case == "changed_during_run":
+        assert opened == ["notepad"]
+    else:
+        assert opened == ["notepad", "firefox"] + {
+            "resume": ["firefox", "calculator"], "skip": ["calculator"]}.get(case, [])
+
+
+@pytest.mark.asyncio
+async def test_partial_launch_keeps_independent_answer(desk):
+    desk.execute.side_effect = [desk.execute.return_value, ActionResult(False, "Missing", error="APP_NOT_FOUND"),
+                                desk.execute.return_value, desk.execute.return_value]
+    assert "135" in await desk.say("Open Paint and Firefox and tell me what 18% of 750 is")
+    await desk.say("Put that number in Notepad")
+    assert desk.execute.call_args.args[0].parameters == {"text": "135"}
+    assert "No pending" in await desk.say("Resume launches")
+
+
+@pytest.mark.asyncio
+async def test_missing_write_evidence_cannot_report_success_or_retry(desk):
+    desk.execute.side_effect = [desk.execute.return_value, ActionResult(True, "OK")]
+    await desk.say("25 + 5")
+    assert "couldn't verify" in await desk.say("Put the result in Notepad")
+    desk.events.assert_any_call("outcome", "unverified")
+    assert "No pending" in await desk.say("Resume launches")
+    assert desk.execute.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_work_recovery_preserves_today(desk):
+    desk.execute.side_effect = [ActionResult(False, "Missing.", error="APP_NOT_FOUND"), desk.execute.return_value]
+    await desk.say("Get me ready for work")
+    assert "Resume launches" in await desk.say("Chrome and today's tasks")
+    await desk.say("Resume launches: chrome, Today")
+    desk.events.assert_any_call("show_today", "")
 
 
 @pytest.mark.asyncio
@@ -172,6 +435,66 @@ async def test_mixed_request_and_expiry(desk):
                                     "Just talk about restarting", "Open Notepad only if my report exists"])
 async def test_no_prefix_execution(desk, query):
     assert await desk.say(query)
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phrase", ["Calculate 18% of 750 and put the answer in Notepad",
+                                    "What is 15 times 9, then type it into Note Pad?"])
+async def test_calculation_preview_uses_local_arithmetic_only(desk, monkeypatch, phrase):
+    model = AsyncMock()
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    assert "Put 135 into Notepad?" in await desk.say(phrase)
+    model.assert_not_awaited()
+    desk.execute.assert_not_called()
+    await desk.say("Yes")
+    assert [item.args[0].parameters for item in desk.execute.call_args_list] == [
+        {"app_name": "notepad"}, {"text": "135"}]
+    assert not desk.dialogue.pending
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("response", ["bad JSON", '{"operation":"calculate"}',
+                                      '{"operation":"calculate_notepad","value":"999"}',
+                                      '{"operation":"open_app"}', '{"operation":"clarify"}', None])
+async def test_model_cannot_supply_an_answer_or_add_steps(desk, monkeypatch, response):
+    monkeypatch.setattr(config, "LOCAL_LLM_ENABLED", True)
+    model = AsyncMock(return_value=SimpleNamespace(text=response))
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    reply = await desk.say("Help me figure out 15 times 9 and put the answer in Notepad")
+    assert "Please say Calculate" in reply
+    assert not desk.dialogue.number and not desk.dialogue.pending
+    desk.execute.assert_not_called()
+    model.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_local_math_intent_confirmation_and_target_verification(desk, monkeypatch):
+    monkeypatch.setattr(config, "LOCAL_LLM_ENABLED", True)
+    model = AsyncMock(return_value=SimpleNamespace(text='{"operation":"calculate"}'))
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    assert await desk.say("I need the answer to 20 + 2") == "22."
+    model.return_value.text = '{"operation":"calculate_notepad"}'
+    phrase = "Figure out 12 + 5 and put the result in Notepad"
+    assert "Put 17" in await desk.say(phrase)
+    assert "Cancelled" in await desk.say("No")
+    desk.execute.assert_not_called()
+    await desk.say(phrase)
+    desk.execute.return_value = ActionResult(True, "Window changed", {"verified": False})
+    assert "No text" in await desk.say("Yes")
+    assert desk.execute.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_local_math_missing_model_incomplete_and_expiry(desk, monkeypatch):
+    model = AsyncMock()
+    monkeypatch.setattr("brain.local_llm.generate_local", model)
+    assert "Please say Calculate" in await desk.say("Figure out 13 + 1")
+    assert "one calculation" in await desk.say("Figure out 13 + 1 and open Paint")
+    model.assert_not_awaited()
+    await desk.say("Calculate 13 + 1 and put it in Notepad")
+    desk.dialogue.expires = 0
+    assert "Which number" in await desk.say("Put it in Notepad")
     desk.execute.assert_not_called()
 
 
@@ -273,6 +596,162 @@ async def test_work_once_then_opt_in(desk):
     assert desk.execute.call_count == 2
     await desk.say("Forget my work preference")
     assert not setting("work_apps")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("question, followup", [
+    ("Remind me tomorrow at nine AM", None),
+    ("Remind me at nine AM tomorrow", None),
+    ("One-time reminder", "Tomorrow at 09:00"),
+    ("Remind me tomorrow at 9", "Tomorrow at 9 a.m."),
+    ("Remind me tomorrow at 25:00", "Tomorrow at nine AM"),
+])
+async def test_routine_reminder_only_once(desk, tmp_path, question, followup):
+    from awareness.store import EventStore
+    store = EventStore(tmp_path / "alerts.db")
+    desk.awareness = SimpleNamespace(lock=Lock(), store=store)
+    for attempt in range(2):
+        assert "one-time reminder" in await desk.say("Every morning open Notepad and Calculator")
+        reply = await desk.say(question)
+        if followup:
+            assert "What time" in reply
+            assert len(store.get("reminders", [])) == attempt
+            reply = await desk.say(followup)
+        assert "09:00" in reply
+        assert ("Already set" in reply) == bool(attempt)
+    item, = store.get("reminders")
+    assert set(item) == {"id", "due", "text"}
+    assert item["text"] == "Open notepad and calculator"
+    assert datetime.fromtimestamp(item["due"]).date() == datetime.now().date() + timedelta(days=1)
+    assert store.collect_due(item["due"]) == [item]
+    assert not store.collect_due(item["due"] + 86400)
+    desk.execute.assert_not_called()
+    desk.events.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_routine_reminder_delay_cancel_and_expiry(desk, tmp_path):
+    from awareness.store import EventStore
+    store = EventStore(tmp_path / "alerts.db")
+    desk.awareness = SimpleNamespace(lock=Lock(), store=store)
+    ask = "Every evening open Paint"
+    await desk.say(ask)
+    await desk.say("One time reminder")
+    assert "Cancelled" in await desk.say("Cancel")
+    assert not desk.dialogue.repeat
+    await desk.say(ask)
+    desk.dialogue.expires = 0
+    assert "verified launch" in await desk.say("Save for later")
+    assert not store.get("reminders", [])
+    await desk.say(ask)
+    before = datetime.now()
+    assert "One-time reminder set" in await desk.say("Remind me in ten minutes")
+    item, = store.get("reminders")
+    assert before + timedelta(minutes=10) <= datetime.fromtimestamp(item["due"]) <= datetime.now() + timedelta(minutes=10)
+    assert item["text"] == "Open paint"
+    desk.execute.assert_not_called()
+    desk.events.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_routine_reminder_write_failure_never_claims_success(desk):
+    from sqlite3 import OperationalError
+    store = Mock()
+    store.edit_reminders.side_effect = OperationalError("unavailable")
+    desk.awareness = SimpleNamespace(lock=Lock(), store=store)
+    await desk.say("Every day open Notepad")
+    assert "couldn't verify" in await desk.say("Remind me tomorrow at 8 AM")
+    assert not desk.dialogue.repeat
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_routine_reminder_disabled_and_switch_to_review(desk):
+    await desk.say("Every day open Notepad")
+    assert "Enable local reminders" in await desk.say("Remind me tomorrow at 8 AM")
+    await desk.say("Every day open Notepad")
+    assert "What time" in await desk.say("Remind me tomorrow at 8 AM and open Chrome")
+    await desk.say("Save for later")
+    assert desk.events.call_args.args[0] == "shortcut_offer"
+    assert json.loads(desk.events.call_args.args[1])["steps"] == ["open notepad"]
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_work_edit_review_and_correction_never_launch(desk):
+    from executor.desktop_data import setting, set_setting
+    original = {"apps": ["chrome"], "today": False}
+    set_setting("work_apps", original)
+    assert "Which apps" in await desk.say("Change my work preference")
+    assert "notepad, Today" in await desk.say("Notepad and today's tasks")
+    assert "calculator, Today" in await desk.say("Actually, use Today and Calculator instead")
+    assert "Save my work preference" in await desk.say("Yes")
+    assert setting("work_apps") == original
+    assert "Saved for work" in await desk.say("Save my work preference")
+    assert setting("work_apps") == {"apps": ["calculator"], "today": True}
+    assert "calculator, Today" in await desk.say("Show my work preference")
+    desk.execute.assert_not_called()
+    await desk.say("Start work")
+    assert desk.execute.call_args.args[0].parameters == {"app_name": "calculator"}
+    desk.events.assert_any_call("show_today", "")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("end", ["Cancel", "expired", "unrelated", "invalid"])
+async def test_work_edit_discard(desk, end):
+    from executor.desktop_data import setting, set_setting
+    original = {"apps": ["notepad"], "today": False}
+    set_setting("work_apps", original)
+    assert "Proposed" in await desk.say("Set my work preference to Paint")
+    if end == "expired":
+        desk.dialogue.expires = 0
+    elif end == "invalid":
+        assert "No changes" in await desk.say("Use Chrome and delete files instead")
+    else:
+        await desk.say("2 + 2" if end == "unrelated" else end)
+    await desk.say("Save my work preference")
+    assert setting("work_apps") == original
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phrase, expected, today", [
+    ("Start work without Calc", ["chrome", "notepad"], True),
+    ("Start work, but skip Google Chrome and today's tasks", ["calculator", "notepad"], False),
+    ("Today, skip Notepad and Calculator", ["chrome"], True),
+    ("Get me ready for work except Today", ["chrome", "calculator", "notepad"], False),
+    ("Today skip Firefox", [], False),
+    ("Start work without Chrome and an unknown app", [], False),
+    ("Start work without Chrome and send mail", [], False),
+    ("Today skip Chrome, Calculator, Notepad and Today", [], False),
+])
+async def test_work_override_is_temporary_and_all_or_nothing(desk, phrase, expected, today):
+    from executor.desktop_data import setting, set_setting
+    original = {"apps": ["chrome", "calculator", "notepad"], "today": True}
+    set_setting("work_apps", original)
+    await desk.say(phrase)
+    assert [c.args[0].parameters["app_name"] for c in desk.execute.call_args_list] == expected
+    assert any(c.args[0] == "show_today" for c in desk.events.call_args_list) == today
+    assert setting("work_apps") == original
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phrase", ["Open that. Please.", "Launch it! Please", "Start them? Please."])
+async def test_split_polite_request_still_needs_a_target(desk, phrase):
+    control = RunControl()
+    control.from_microphone = True
+    assert "Which app" in await desk.say(phrase, control)
+    desk.execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_recurring_request_after_correcting_a_folder(desk):
+    await desk.say("Open Notepad only if my report exists")
+    assert "Downloads" in await desk.say("Actually use Downloads")
+    assert "one-time reminder" in await desk.say("Every morning open Notepad and Calculator")
+    assert "Which number" in await desk.say("Put that number in Notepad")
+    desk.execute.assert_not_called()
+    desk.brain.planner.executor.file._resolve_and_validate_path.assert_not_called()
 
 
 @pytest.mark.asyncio

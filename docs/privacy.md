@@ -1,10 +1,48 @@
 # Data and privacy overview
 
+Meeting suggestions read today's primary Google Calendar on demand and
+check it again before preparing a local reply. Only time ranges, local
+day, expiry and the calendar token file's revision are kept for the
+follow-up. Titles and attendees are excluded from reply text. Suggested
+times and the preview can appear in Activity or be spoken using the
+configured voice provider. This workflow does not contact Gmail.
+
+After a verified Notepad entry with continuing access, the desktop
+can retain the window, process and editor accessibility identifiers
+in memory for up to 90 seconds. These identifiers do not grant access.
+The invoice follow-up uses the selected file path and revision in
+memory. Clear conversation discards both references.
+
+For supported indirect calculation requests such as “Help me figure out
+15 times 9”, ZENO can pass the wording, including operands, to enabled
+Local Ollama for intent classification. The calculator computes the value
+locally. The model cannot supply the number or select an editor. Direct
+“Calculate” requests use the calculator without that classification.
+
+**Installed app lookup** checks local Windows App Paths registrations
+and reads display names and versions from eligible executable files on
+request. The desktop checks access before scanning and again before
+returning results. It does not save an inventory or send the query to
+a search engine or reasoning model. Matching names, filenames, versions
+and counts can appear in Activity or be spoken using the configured
+voice service. The reply omits full installation paths. Disable the
+lookup independently from launch permissions in App access.
+
+“Open installed app” can also read matching shared Start menu shortcuts.
+The local choice list holds paths and file identities for up to 90 seconds.
+Matching parent folder names may appear in replies. The native launch
+approval shows the full path. The launch check compares the foreground
+process executable with that approved path.
+
 Native desktop follow-ups keep short-lived references to the previous
 number, launch, work selection or pending question. They expire after
-90 seconds or clear on a new unrelated turn. One-time app permissions
+90 seconds or clear on a new unrelated turn. Activity can still display
+the remaining app names after the retry expires. Resuming a launch
+checks permissions again. One-time app permissions
 exist only during approved steps. Always allow changes the named groups
-in app-access.json. A saved work preference stores app names and whether
+in app-access.json. A proposed work preference stays in conversation
+memory until confirmed, cancelled, superseded or expired. One-time
+exclusions leave the stored list unchanged. A saved work preference stores app names and whether
 to show Today in desktop-workflows.sqlite3. Say “Forget my work preference”
 to clear it. It contains no permission grants.
 
@@ -30,15 +68,27 @@ Local reply previews use your dictated words or a fixed suggestion.
 Reading Gmail can select a suggestion for 90 seconds without sending
 mail content to a writing provider. No recipient is imported into it.
 
-Weekly report note imports read only selected text and Markdown files
-locally. The saved report includes the reviewed text. Copying task or
+After a file search, ZENO keeps local file references in memory for
+selection for up to 90 seconds. A numbered summary can show and speak
+matching passages with the configured voice. The summary uses no
+reasoning provider. Weekly report imports read the selected TXT or
+Markdown notes locally. The saved report includes reviewed text and
+filenames and line numbers for unchanged suggestions. Copying task or
 calendar titles from Today uses the displayed plan without another fetch.
 
 With screen access enabled, the island records the foreground window
 handle, process, thread and bounds for the current request. Explicit
 pointing requests check matching accessibility controls locally for
 up to eight seconds. No screenshot, pointer input or cloud model is
-used to draw the outline.
+used to draw the outline. For multiple matches, the next command can use
+the requested label, window identity, control IDs and bounds for up to
+90 seconds. These choices stay in session memory. A new turn, locking
+the desktop or disabling screen access in the dashboard clears them.
+
+Choosing a one-time reminder for a proposed routine stores the reminder
+time, an ID and the app names or website addresses as text. The text can
+appear in the reminder inbox and notifications. No permission grant or
+executable routine is saved by this choice.
 
 Desktop invoice commands search locally. File names and the matching due
 date may appear in replies or be spoken. A requested alert stores the
@@ -46,6 +96,8 @@ filename, file identifier and reminder time in the local awareness database.
 Document text never supplies commands or recipients.
 
 Desktop Assist reads a single requested selection via Windows UI Automation.
+Replacement checks the focused control and range again. RichEdit50W
+must explicitly report plain-text mode before replacement is allowed.
 It skips password controls. Pasted text, selections and excerpts are sent
 to local Ollama only when you request a transformation. Review sensitive
 content before doing so. The folder search reads permitted local files
@@ -240,6 +292,8 @@ Screen replies are displayed or spoken and bypass saved assistant memory.
 With optional Gmail compose permission, ZENO saves the reviewed message in
 your Google account and sends it when you provide the draft's confirmation code
 or click **Send reviewed draft** in the desktop app.
+If access or draft verification fails during a send attempt, ZENO
+discards that code. It does not automatically retry the send.
 AI-assisted writing sends the topic you supply to the configured reasoning model.
 The draft preview is visible to the requesting interface and may be spoken aloud.
 Paired remote controllers can use these mailbox features on the host account.

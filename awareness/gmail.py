@@ -293,11 +293,18 @@ class GmailMailbox:
                 return usage
             if kind == "send_draft" and (not self.pending or self.pending[0] != value):
                 return "That confirmation does not match the current draft. Review the draft and its send code."
-            if not token_path("gmail").exists():
-                return "Connect Gmail using python main.py --connect gmail --gmail-compose."
+            if kind == "draft":
+                self.pending = None
+            if not app_access.allowed("gmail_send"):
+                self.pending = None
+                return app_access.denial("gmail_send")
             try:
+                if not token_path("gmail").exists():
+                    self.pending = None
+                    return "Connect Gmail using python main.py --connect gmail --gmail-compose."
                 credentials = gmail_credentials()
                 if not credentials.has_scopes([GMAIL_COMPOSE_SCOPE]):
+                    self.pending = None
                     return "Enable Gmail composing with python main.py --connect gmail --gmail-compose."
                 base = "https://gmail.googleapis.com/gmail/v1/users/me/drafts"
                 with httpx.Client(headers={"Authorization": "Bearer " + credentials.token}, timeout=15) as client:
@@ -309,7 +316,6 @@ class GmailMailbox:
                         message["To"], message["Subject"] = address, subject
                         message.set_content(body)
                         raw = base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
-                        self.pending = None
                         if cancelled and cancelled.is_set():
                             return "Draft creation cancelled."
                         if not app_access.allowed("gmail_send"):
@@ -336,6 +342,8 @@ class GmailMailbox:
                     if self.pending != reviewed:
                         return "The reviewed draft changed. Review the current recipient and text again."
                     try:
+                        if not app_access.allowed("gmail_send"):
+                            return app_access.denial("gmail_send")
                         check = client.get(base + "/" + draft_id, params={"format": "minimal"})
                         check.raise_for_status()
                         current = check.json()["message"]["id"]
@@ -354,7 +362,8 @@ class GmailMailbox:
                     if sent.json().get("id"):
                         return "Gmail confirmed that your email was sent."
             except Exception:
-                pass
+                if kind == "send_draft" and self.pending and self.pending[0] == value:
+                    self.pending = None
             return ("Sending could not be confirmed. Check Gmail Sent and Drafts before trying again." if kind == "send_draft"
                     else "Draft creation could not be confirmed. Check Gmail Drafts and your compose permission.")
 

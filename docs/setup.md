@@ -1,6 +1,160 @@
 # Windows setup guide
 
-## PDF reader security update
+## Optional 0.9.0 verification from source
+
+For a timed check of reminder delivery to the desktop reply handler,
+run `.\.venv\Scripts\python.exe scripts/check_reminder_delivery.py`.
+Allow about two minutes. The check uses temporary local data and no
+system tray, live account or microphone.
+
+To prepare the English [voice trial](assistant-acceptance.md#scoring-a-physical-voice-trial),
+run `.\.venv\Scripts\python.exe scripts/score_voice_trial.py --kit "$env:TEMP\zeno-trial-en-01"`
+with a new folder name. The kit contains instructions, 20 prompts,
+four fictional files and a blank score sheet. It never records audio.
+Use it only with a consenting speaker in a disposable Windows account.
+Neither script is required for normal desktop use.
+
+For a separate synthetic speech check, use a Windows US English SAPI
+voice and a locally installed faster-whisper model. Run
+`.\.venv\Scripts\python.exe scripts/check_voice_recognition.py` in the
+source checkout with speech dependencies installed. It will not download
+a model. It renders fictional prompts to temporary WAV files without
+playback, recording, command execution or online transcription. It reports
+word differences and decoding times. Use the physical trial for actual
+task completion and microphone measurements.
+
+For the optional [five-person comparison](assistant-acceptance.md#scoring-the-usability-trial),
+run `.\.venv\Scripts\python.exe scripts/score_usability.py --kit "$env:TEMP\zeno-usability-01"`
+from the source checkout using a new directory. Use the moderator guide
+and disposable profiles. The script creates fictional documents and an
+empty sheet. It does not install either build or observe participants.
+
+## 0.9.0 desktop requests
+
+Quit ZENO and install the updated Windows preview or restart from updated
+source. No new model or data migration is needed.
+Try these requests by typing or speaking on the desktop.
+
+- “Open both Paint and Notepad.” Follow with “Calculator too.”
+- “Open that. Please.” asks which app you mean, even if transcription
+  splits the request into two sentences. Name the app to continue.
+- After correcting a conditional file lookup to Downloads, you can ask
+  “Every morning open Notepad and Calculator” to switch to a routine
+  review. This does not schedule launches or open either app.
+- After launching an app, “What about Calculator?” asks for confirmation.
+  Say “Yes” on the next turn to open it. A different request clears the offer.
+- “What's half of 86?” Follow with “Put that figure in Notepad.”
+  Check the target editor before approving text entry.
+- “Calculate 18% of 750 and put the answer in Notepad” gives a preview
+  of 135. Reply “Yes” within 90 seconds to continue or “Cancel” to drop
+  it. Notepad and keyboard access still apply. This wording works offline.
+  With Local Ollama enabled and a model available, try “Help me figure
+  out 15 times 9 and put the result in Notepad”. If ZENO asks you to
+  rephrase, use the direct “Calculate” form.
+- “Search Downloads for files containing parking permit.” Enable **Files and
+  folders** to search locally. For a folder outside Documents, Downloads or
+  Desktop, use the folder picker in Assist.
+- “How do I bring up Paint?” gives instructions and leaves the app closed.
+- Try “What's a quarter of 196?” or “Which files contain museum pass in Documents?”
+
+See the [desktop benchmark](assistant-acceptance.md#090-desktop-benchmark)
+for what was tested and how to reproduce the results.
+
+### Suggest a meeting time and draft a reply
+
+Connect [Google Calendar](#05-day-planner-accounts) and enable its App
+access switch. In desktop command mode ask “When am I free today?” for
+30-minute suggestions or “Find 45 free minutes today”. Choose 15 to 120
+minutes. ZENO checks today's primary calendar between 09:00 and 18:00
+local time and lists up to three openings. Other calendars, appointments
+outside that window and other people's availability are outside this check.
+
+Within 90 seconds, say “Draft a reply with option two” using a displayed
+number. ZENO checks the slot again and previews the date, time and UTC
+offset. If the account refreshed, a meeting changed or time ran out,
+ask for fresh options. The preview needs no Gmail access. It clears
+any pending send code, selects no recipient and never books a meeting,
+saves a Gmail draft or sends a message.
+
+### From search results to a weekly report
+
+Enable **Files and folders** under **App access**. In desktop command
+mode, ask “Find files containing sprint in Documents”. Within 90 seconds,
+say “Summarize result two” using a displayed number. For TXT and Markdown
+results ZENO quotes up to three matching lines with line numbers. If the
+filename matches, the first nonblank lines can also appear. The extracts
+are local and may be spoken. Search again after a file changes or a
+selection expires.
+
+To prepare a report, use **Assist → Find a file → Choose folder**. Search
+and click **Use in weekly report** on one TXT or Markdown result within
+90 seconds. ZENO imports that entire note, up to 128 KB of UTF-8 text.
+Check **Highlights** and **Next steps**, fill missing details and enter
+a week or project name. No file is written until you choose **Preview
+report**, check the destination and choose **Save or resume and verify**.
+The preview and saved file cite source filenames and line numbers for
+unchanged suggestions. Review the citations before sharing. If interrupted,
+preview the same inputs and retry with the same name. A changed source
+requires a fresh search and review. Existing files are never overwritten.
+
+### Continue with the same tab or invoice
+
+After a verified Notepad entry with Notepad and Keyboard and mouse
+access enabled, type `Append " Project Alpha" to the same Notepad tab`
+within 90 seconds. Keep the original tab focused and review the new
+approval. The leading space is part of the quoted text. This command
+does not reopen Notepad or switch tabs. One-time grants do not carry
+over. Changed targets or expired references require a fresh request.
+
+After a verified invoice lookup, ask “When is that invoice due again?”
+on the next turn. ZENO checks the same file even if a newer invoice
+appears. Search again if the original changed.
+
+### Look up an installed app
+
+In desktop command mode, try “Is Visual Studio installed?” or “Find
+installed apps named Studio”. Choose **Allow once** to check only this
+request or **Always allow** to keep **Installed app lookup** enabled in
+**App access → Applications**. The new permission starts off, including
+on upgrades. If you previously disabled it, turn it back on in App access.
+It grants no permission to open or close applications.
+
+ZENO checks Windows App Paths registrations for your user and the computer.
+It matches the program filename, product name and description. Exact matches
+appear before partial matches. Up to five results appear, with versions
+when available. A partial search means ZENO skipped entries or reached
+the scan limit. Try a more specific name to narrow the displayed list.
+
+Some programs have only a Start menu shortcut or a Store registration.
+Others run from redirected or network locations that ZENO skips. If no
+match appears, check the Windows Start menu. This lookup is read-only.
+Numbered results are for comparison and cannot be launched by number.
+
+### Open a registered app
+
+Try “Open installed app Studio” or “Launch installed app named Audacity”.
+Use one name without arguments. Built-in names like Calculator keep their
+existing launch flow. Other names use **Installed app lookup** to check
+App Paths and matching shared Start menu shortcuts. Only direct local
+executables under Program Files or Program Files (x86) qualify. ZENO
+skips shortcut arguments, redirected paths and per-user installs outside
+those folders.
+
+If asked which app, reply “Choose two” within 90 seconds or say “Cancel”.
+The lookup may ask again after a one-time grant. Check the application
+access group and the full executable path in the separate approval
+prompt. Decline unfamiliar paths. Even with access enabled, the discovered
+program needs your approval. ZENO checks the selection again and requests
+one launch. If the foreground window cannot be confirmed, check the
+taskbar before asking again.
+
+## Pillow and PDF reader updates
+
+The 0.9.0 preview now pins Pillow 13.1.0. Quit ZENO and run the
+updated installer. For a source checkout, activate the project environment,
+run `python -m pip install -r requirements.txt` and check that
+`python -m pip show Pillow` reports 13.1.0 before restarting.
+No account changes or data migration are needed.
 
 Quit ZENO and run the updated installer. For source installs with PDF
 support, run `python -m pip install -r requirements-coding.txt` in the
@@ -18,8 +172,17 @@ Use the [offline practice page](examples-082/screen-help.html) to test.
 Enable **Screen reading and capture** under **App access**. Keep the
 target app in front and use your global voice shortcut. Ask “Where is
 Export?”, “Where is the Print button?” or “Where do I click to export
-this?” ZENO looks for one enabled, visible Windows accessibility control
+this?” ZENO looks for enabled, visible Windows accessibility controls
 with the requested name. Open the menu yourself first if necessary.
+
+If two to five matches occupy distinct parts of the window, ZENO lists
+their positions. Keep the window in front and use the voice shortcut again.
+Say “Show control two” to outline the second option. Answer on the next
+turn within 90 seconds. If the window, controls or positions change,
+ask the original question again. For overlapping or hard-to-distinguish
+matches, paste non-sensitive labels in **Assist** or choose **Capture region**
+and review the crop yourself.
+
 The outline lasts up to four seconds. Escape or Stop dismisses it.
 ZENO never clicks the highlighted control.
 If speech recognition hears “X-Sport”, ZENO asks for clarification.
@@ -37,7 +200,10 @@ and local preview. You can also paste text and choose **Make professional**.
 Choose **Clear session** to cancel. For a supported writable Windows Edit
 control, enable **Keyboard and mouse** and choose **Replace original
 selection in 4s** within 90 seconds. Return to the unchanged selection
-before the countdown ends. For other editors, copy the preview manually.
+before the countdown ends. In 0.9.0 plain-text RichEdit50W controls
+also qualify. Windows must expose the selection through UI Automation.
+Some classic Edit controls do not support this. Paste text in Assist
+instead. For formatted editors, copy the preview manually.
 
 Desktop command mode opens Assist for “Read my screen”. Choose a region
 and review it before using local vision. See [Assist](#06-desktop-assist).
@@ -50,6 +216,10 @@ acknowledgment for 90 seconds. Without Gmail, try “Draft a reply saying
 Friday works”. This clears any previous send code. It never creates a
 Gmail draft or sends mail. Existing Gmail compose and send commands
 still require their own permissions and review.
+
+In 0.9.0 a failed Gmail connection, permission or draft version check
+invalidates the send code. Check Sent and Drafts in Gmail before trying
+again. Restore access if needed and review a fresh draft to get a new code.
 
 Ask “Prepare my weekly report from these notes and save it”. In the
 report form choose **Choose notes** with Files and folders enabled.
@@ -69,6 +239,12 @@ and supported text, Markdown, CSV and PDF contents. It lists up to five
 paths. Desktop and Downloads are also supported. After an invoice search,
 ask “When is the newest one due?” to check the folder again.
 
+In 0.9.0, try “In Downloads, which files contain library card?”,
+“Which files in Documents mentioned venue hire?” or
+“Find files in Documents that mention venue hire”. Put double quotes
+around a literal search like “something” or “the words winter market”
+to distinguish it from a placeholder or an introduction to a phrase.
+
 Try “Find the latest invoice in Documents and tell me when it’s due”.
 Latest means last modified. If several files tie, reply with the number
 shown. An incomplete search blocks automatic selection. Check the quoted
@@ -76,15 +252,30 @@ date against the file. Use explicit labels such as “Due date 2040-03-01”
 or “Payment due 1 March 2040”. Scanned images require searchable text.
 
 With awareness enabled, say “Remind me the day before at 9 AM” within
-90 seconds. This saves a local alert immediately after checking the
-source again. Say “List reminders” to verify it. Keep ZENO running and
+90 seconds. In 0.9.0 you can also say “Remind me two days before it’s
+due at 4:30 PM” or “Remind me on the due date at 12 PM”.
+Choose the due date or one to seven calendar days earlier.
+Include AM or PM. If asked to clarify, repeat the full reminder with
+the corrected time. ZENO rechecks the source before saving the local
+alert. Say “List reminders” to verify it. Keep ZENO running and
 the PC awake. Quiet hours and polling can delay alerts.
 
 ## 0.8.0 natural desktop requests
 
+With **Windows utilities** access enabled, try “Open Calculator”. The 0.9.0 preview
+recognizes both classic and packaged Calculator windows. If ZENO cannot
+confirm focus, check the window before repeating the command.
+
+In the 0.9.0 preview, “Launch Spotify and Paint” prefers the known
+desktop apps. After an app launch, “How about Paint as well?” asks for
+confirmation. Say “Yes” on the next turn to accept.
+
 In desktop command mode try “Can you pull up Note Pad and the calculator
 for me?” or “Open Notepad” followed by “And Calculator too”. Try “What’s
-18% of 750?” followed by “Put that number in Notepad”. Follow-ups use
+18% of 750?”, then “Double that” and “Put that number in Notepad”.
+The value sent to Notepad is 270. You can also ask “What’s ten percent
+of that?” or “Subtract five from the result”. Each calculation uses the
+last plain number ZENO gave you. Follow-ups use
 the preceding relevant turn for up to 90 seconds. Ask a fresh question
 or use Clear conversation to discard the reference. Short unfamiliar
 app requests can use the enabled local model to suggest named apps for
@@ -102,15 +293,43 @@ can ask for all missing groups together. **Allow once** applies to the
 listed actions only. **Always allow** enables each named group for future
 use, including closing apps or keyboard and mouse control where listed.
 Use **Cancel** to decline. Explicitly disabled groups stay blocked until
-you enable them under App access. After a partial launch interrupted by
-revoked access, restore access and say “Resume launches” within 90 seconds.
-The prompt expires after one minute. Remote clients cannot grant access.
+you enable them under App access. The permission prompt expires after
+one minute. Remote clients cannot grant access.
+
+If a group of launches stops because an app is missing or access was
+revoked, fix the problem and say “Resume launches” within 90 seconds.
+Alternatively, open the latest request in **Activity** and choose
+**Review remaining launches**. Check the list and submit the draft
+unchanged within the same time limit. ZENO checks permissions again
+and leaves earlier apps alone. If an app is missing and more apps
+follow it, say “Skip missing app” to open just those later apps.
+After another request or expiry, ask for the remaining apps by name.
+
+This also works with a saved routine of two or more plain app launches
+such as `open notepad` and `open calculator`. Use the lowercase command
+forms shown here. Changes to the saved list invalidate the retry. Routines
+with links, files, close actions or variable inputs require separate
+review. If the result of a paste or launch is uncertain, check the
+window before asking again. ZENO offers no automatic replay.
 
 Ask “Get me ready for work”. Reply with supported app names, for example
 “Chrome and today’s tasks”. This opens them once. After a successful
 launch say “Remember that for next time” to save the work preference.
-Use “Show my work preference”, “Today skip Chrome” or “Forget my work
-preference”. A named Start work routine retains priority for “Start work”.
+Use “Show my work preference” or “Forget my work preference”. A named
+Start work routine retains priority for the exact phrase “Start work”.
+
+In 0.9.0, say “Change my work preference to Chrome, Calculator and
+today’s tasks” to review a new list without opening anything. To replace
+the draft, say “Use Notepad and Calculator instead”. Check the whole list
+and say “Save my work preference” on the next turn within 90 seconds.
+“Cancel” leaves the previous list in place. Saving grants no permissions.
+
+“Start work without Calculator” or “Today skip Chrome and today’s tasks”
+runs the rest of the saved preference once. These requests leave the
+saved list and named routines unchanged. If a name is unknown or isn’t
+in the saved list, nothing opens. Check “Show my work preference” and
+repeat the request.
+
 Home → Saved actions replaces the Shortcuts navigation item. Existing
 routines and their variables need no migration. Use Save for later on
 Home after a verified launch. Automatic schedules remain unsupported.
@@ -134,9 +353,18 @@ or paste, check the actual window before trying again.
 
 ## 0.7.1 voice and island
 
-Use **Home → Saved actions** or say “Every morning open Notepad and
-Calculator” then “Save for later”. The suggestion opens for review.
-Choose apps with
+Say “Every morning open Notepad and Calculator”. Automatic launches
+are unavailable. Choose one of these follow-ups within 90 seconds.
+
+- “Remind me tomorrow at 9 AM” or “Remind me in ten minutes” saves
+  one local alert with the app names. You can also say “One-time
+  reminder” and give the time when asked. Local awareness must be
+  enabled. Keep ZENO running and the PC awake. Quiet hours and polling
+  can delay the alert. The alert never opens apps or sites.
+- “Save for later” opens a routine for review. “Cancel” drops the
+  suggestion without saving anything.
+
+You can also open **Home → Saved actions** directly. Choose apps with
 the plus buttons or remove steps, check the name and select **Save
 routine**. It will run only on request. Choose its name on Home to
 preview it or say “Run routine Morning”. Home also offers the last
@@ -373,7 +601,7 @@ does not create a Windows Clock alarm.
 
 These additions are in 0.3.0-preview. Quit ZENO before updating, then run
 the new installer or restart the updated source. Existing settings apply.
-**Restore previous preview** in 0.8.2 targets 0.8.1. It does not undo changes
+**Restore previous preview** in 0.9.0 targets 0.8.2. It does not undo changes
 made by commands or remove documents created with the new version.
 
 Speak or type “What is 18 percent of 850?”, “Split 750 between 3 people”,
@@ -411,7 +639,7 @@ cloud fallback and does not send messages.
 1. Use a 64-bit Intel or AMD PC running Windows 10 or 11. Connect to the internet
    and allow several GB of free disk space for Python, Qt and model downloads.
    Quit an existing instance of ZENO before installing or updating.
-2. [Download ZENO-Setup-x64.exe](https://raw.githubusercontent.com/parthjaina2107/ZENO/41e681c11e123a8d1045a537a089d0d69a08fcd0/installers/ZENO-Setup-x64.exe).
+2. [Download ZENO-Setup-x64.exe](https://raw.githubusercontent.com/parthjaina2107/ZENO/a3d06414d1441e89974b4cffa84e95a3ebb4f5f6/installers/ZENO-Setup-x64.exe).
    This preview is unsigned. To check the download, run
    `Get-FileHash "$HOME\Downloads\ZENO-Setup-x64.exe" -Algorithm SHA256` in
    PowerShell and compare the result with the [published SHA-256](../installers/ZENO-Setup-x64.exe.sha256).

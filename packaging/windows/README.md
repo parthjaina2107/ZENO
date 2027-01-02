@@ -30,9 +30,53 @@ and checks that uninstall keeps a user-created file. Rebuild the EXE when changi
 packaged application files.
 Speech and Ollama downloads are separate optional checks.
 
-The Windows installer job includes rollback to 0.8.1 and reinstalls 0.8.2 to verify
+## Python inventory
+
+The hosted installer job runs [windows_inventory.py](../../scripts/windows_inventory.py)
+with the freshly installed private interpreter. It rejects missing,
+extra, duplicate or mismatched packages and malformed hash pins. The
+installer enforces archive hashes during installation. The inventory
+checks the resulting names and versions. It does not rehash installed code.
+
+The GitHub Actions job summary lists the installed versions and package
+notice coverage. The runner discards the raw reports. To retain the flat
+CycloneDX 1.5 inventory with installer and lock SHA-256 values and the
+JSON collection of package notices, run the following against a fresh
+private environment from the matching checkout. Use a new output folder.
+
+```powershell
+& "$appDir\.venv\Scripts\python.exe" -I scripts/windows_inventory.py "$env:TEMP\zeno-review-01"
+```
+
+Set `$appDir` to the installed preview directory first. A development
+environment with extra test packages will fail the exact comparison.
+The report covers Python distributions only. Separately review native
+libraries, bundled resources, optional models, Python itself, installer
+tools and service terms. Retain the existing third-party notices.
+
+The Windows installer job includes rollback to 0.8.2 and reinstalls 0.9.0 to verify
 task, routine, memory, permission and work preference preservation. It also
 checks an isolated Windows test button and a direct upgrade from 0.7.1.
+On GitHub-hosted Windows runners only, the installed build registers a
+conflicting shortcut and opens a disposable Notepad document. It checks
+the foreground process, rejects a stale editor before input, appends once,
+checks the clipboard and tries again after switching windows. It checks
+Calculator focus when the executable is present. This trial overwrites the VM clipboard. It is
+excluded from local installer checks and the ordinary unit test suite.
+The hosted job also runs desktop commands against real Notepad and
+Calculator windows in a separate temporary ZENO profile. The test answers
+the access request programmatically and checks that temporary access
+expires and revocation stops the second launch until explicit recovery.
+It checks both windows remain open during arithmetic, verifies one
+numeric append in a fresh test editor, then discards the scratch process.
+The upgrade, rollback and reinstall stages also validate variable inputs,
+preview paths and rejection of missing or stale routine reviews.
+The hosted selection trial creates native text and password controls
+containing fictional text in a test-owned window. It verifies screen
+and input permissions, a cancelled replacement, a changed selection,
+one verified edit and password refusal without using a model.
+The trial also checks missing executables, foreground timeouts and
+temporary work exclusions using Calculator and a disposable Today view.
 Manual dispatch checks both optional models.
 Locally use `-WithRollback` or `-WithModels` on the test
 script in a disposable account. For signing, pass `-SigningThumbprint` with

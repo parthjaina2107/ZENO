@@ -113,7 +113,7 @@ with patch.object(DesktopApplication, '__init__', observe_launch):
                                        sysconfig.get_path('purelib')])
     process, thread, _, _ = win32process.CreateProcess(None, command, None, None, False, subprocess.CREATE_NO_WINDOW, env,
         str(Path(__file__).resolve().parents[1]), win32process.STARTUPINFO())
-    thread.Close()
+    win32api.CloseHandle(thread)
     try:
         deadline = time.monotonic() + 60
         while win32process.GetExitCodeProcess(process) == win32con.STILL_ACTIVE and time.monotonic() < deadline:
@@ -122,7 +122,7 @@ with patch.object(DesktopApplication, '__init__', observe_launch):
     finally:
         if win32process.GetExitCodeProcess(process) == win32con.STILL_ACTIVE:
             win32api.TerminateProcess(process, 1)
-        process.Close()
+        win32api.CloseHandle(process)
     assert not (tmp_path / 'desktop.lock').exists()
 
 
@@ -185,6 +185,75 @@ def test_bridge_rejects_stale_approvals_and_busy_commands():
         assert approvals == [('current', True)]
     finally:
         island.close()
+
+
+def test_home_keyboard_and_layout(monkeypatch):
+    """Exercise the real Qt WebEngine page without opening a microphone."""
+    from PySide6.QtCore import Qt
+    monkeypatch.setattr("desktop.dashboard.system_reduces_motion", lambda: True)
+    app = QApplication.instance() or QApplication([])
+    assert isinstance(app, QApplication)
+    island = ActivityOverlay()
+    island.reduced_motion = True
+    dashboard = DashboardWindow(island)
+    stops = []
+    island.stop_requested.connect(lambda: stops.append(True))
+
+    def js(expression):
+        results = []
+        dashboard.dashboard_page.runJavaScript(expression, results.append)
+        wait(lambda: bool(results))
+        return results[0]
+
+    def wait(condition):
+        deadline = time.monotonic() + 6
+        while not condition():
+            assert time.monotonic() < deadline
+            QTest.qWait(25)
+
+    def press(key):
+        widget = app.focusWidget()
+        assert widget is not None
+        QTest.keyClick(widget, key)
+
+    try:
+        dashboard.show()
+        dashboard.activateWindow()
+        dashboard.setFocus()
+        wait(lambda: dashboard.bridge.connected)
+        wait(lambda: js("!!$('homeSaved') && !$('mic').disabled"))
+        wait(lambda: js("!$('preferences').hidden"))
+        js("$('setupDone').click(); true")
+        wait(lambda: js("!$('workspace').hidden"))
+        assert js("!$('homeSaved').childElementCount && !!$('command').labels.length")
+        assert js("$('mic').getAttribute('aria-label')") == "Talk to ZENO"
+        for width, zoom in ((600, 1), (800, 1), (1200, 1), (600, 1.25), (1200, 1.5)):
+            dashboard.resize(width, 600)
+            dashboard.setZoomFactor(zoom)
+            wait(lambda expected=width / zoom: abs(js("innerWidth") - expected) <= 1)
+            if zoom > 1:
+                js("$('micLabel').textContent='Talk to ZENO using the selected microphone'; true")
+            js("$('exitDesktop').focus(); true")
+            for control in ("mic", "mode", "command", "run", "savedActions"):
+                press(Qt.Key.Key_Tab)
+                wait(lambda expected=control: js("document.activeElement.id") == expected)
+                wait(lambda: js("""(() => {
+                    const el = document.activeElement, r = el.getBoundingClientRect();
+                    // Qt zoom and device scaling can round the final edge by half a physical pixel.
+                    const edge = 0.5 / devicePixelRatio;
+                    return el.scrollWidth <= el.clientWidth + 1 && r.width > 0 && r.height > 0 &&
+                        r.left >= -edge && r.right <= innerWidth + edge &&
+                        r.top >= -edge && r.bottom <= innerHeight + edge &&
+                        el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+                })()"""))
+            assert js("document.documentElement.scrollWidth <= innerWidth")
+        press(Qt.Key.Key_Escape)
+        wait(lambda: stops == [True])
+    finally:
+        island.close()
+        dashboard.hide()
+        dashboard.dashboard_page.deleteLater()
+        QTest.qWait(50)
 
 
 def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_path):
@@ -273,6 +342,15 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
               $('fileHits').querySelector('button').click();true""")
         assert js("$('passage').value === '<b>Paid</b>' && !$('fileHits').querySelector('b')")
         assert js("!$('assist').hasAttribute('aria-busy') && !!$('fileHits').querySelector('button[type=button]')")
+        from executor.passage_search import search
+        monkeypatch.setattr(config, "ALLOWED_DIRS", [str(tmp_path)])
+        monkeypatch.setattr(config, "BLOCKED_PATHS", [])
+        (tmp_path / "weekly.md").write_text("Done: Finished sprint\nNext: Review notes")
+        dashboard.bridge.assist.complete(dashboard.bridge.assist.epoch, search(tmp_path, "sprint", capture=True))
+        wait_for(lambda: js("$('fileHits').textContent.includes('Use in weekly report')"))
+        js("$('fileHits').querySelector('button').click();true")
+        wait_for(lambda: js("!$('shortcuts').hidden && $('reportDone').value === 'Finished sprint'"))
+        assert js("$('reportNext').value === 'Review notes' && $('reportWrite').disabled")
         js("document.querySelector('[data-view=today]').click();true")
         wait_for(lambda: js("!$('passage').value && !$('fileHits').textContent"))
         wait_for(lambda: js("!$('today').hidden && $('todaySummary').textContent.includes('due')"))
@@ -459,6 +537,23 @@ def test_shared_dashboard_loads_and_routes_ui_without_server(monkeypatch, tmp_pa
         js("view('preferences'); true")
         assert js('document.documentElement.scrollWidth <= innerWidth')
         assert js("document.querySelector('.rail').getBoundingClientRect().height <= 64")
+        dashboard.handle_event('state', 'Ready')
+        wait_for(lambda: js("!busy"))
+        assert js("""(() => {
+            $('activitySearch').value = $('command').value = '';
+            const run = {text:'Launch apps', time:new Date(), messages:[], status:'blocked', steps:[
+                {title:'Open Calculator', status:'blocked', message:'Blocked', recovery:'Resume launches: calculator'}]};
+            runs.unshift(run);
+            renderActivity();
+            const review = () => [...$('activityList').querySelectorAll('button')]
+                .find(button => button.textContent === 'Review remaining launches');
+            review().click();
+            const drafted = $('command').value === 'Resume launches: calculator' && !busy;
+            runs.unshift({...run, steps:[]});
+            renderActivity();
+            return drafted && !review();
+        })()""")
+        assert len(texts) == 4
     finally:
         island.close()
         dashboard.hide()
@@ -480,6 +575,7 @@ def test_black_dashboard_owns_preferences_without_a_legacy_window(monkeypatch, t
         assert not isinstance(desktop, QMainWindow)
         desktop.overlay.dashboard_button.click()
         dashboard = desktop.dashboard
+        assert dashboard is not None
         assert dashboard.windowTitle() == 'ZENO — Dashboard'
         deadline = time.monotonic() + 8
         while not dashboard.bridge.connected and time.monotonic() < deadline:

@@ -6,12 +6,42 @@ import os
 import re
 import sys
 import time
+from dataclasses import dataclass
+from itertools import combinations
 from threading import Event, Lock, Thread
 from typing import Protocol, cast
 
 import app_access
 
 _inspection = Lock()
+
+
+@dataclass(frozen=True)
+class Choices:
+    targets: tuple
+    locations: tuple[str, ...]
+
+    def prompt(self):
+        options = ", ".join(f"{i} {place}" for i, place in enumerate(self.locations, 1))
+        return f"Which control in this window? {options}. Say “Show control two” for the second."
+
+
+def choice_number(text):
+    match = re.fullmatch(r"show control (one|two|three|four|five|[0-9]{1,2})[.!? ]*", text.strip(), re.I)
+    if match:
+        word = match[1].lower()
+        words: list[str] = ["zero", "one", "two", "three", "four", "five"]
+        return int(word) if word.isdigit() else words.index(word)
+    return None
+
+
+def location(window, bounds):
+    x, y, right, bottom = window[3:]
+    left, top, end_x, end_y = bounds
+    column = 3 * (left + end_x - 2*x) // (2 * (right-x))
+    row = 3 * (top + end_y - 2*y) // (2 * (bottom-y))
+    return ("top left", "top center", "top right", "middle left", "center",
+            "middle right", "bottom left", "bottom center", "bottom right")[3*row + column]
 
 
 def target_label(text):
@@ -52,7 +82,7 @@ def logical_rect(bounds, monitor, origin, scale):
 
 
 def inspect_control(window, label):
-    """Only return a unique, enabled UIA action with a stable runtime ID."""
+    """Return a verified action or spatially distinct choices."""
     from pywinauto.uia_defines import IUIA
     if foreground() != window or IUIA().get_focused_element().CurrentIsPassword:
         return None
@@ -97,28 +127,47 @@ def unique_control(window, elements, wrap):
                                and window[4] <= rect.top < rect.bottom <= window[6]):
             return None
         matches.append((runtime, info.automation_id, bounds))
-    if len(matches) != 1:
+    if len(matches) == 1:
+        return matches[0]
+    if not 2 <= len(matches) <= 5 or len({m[0] for m in matches}) != len(matches):
         return None
-    return matches[0]
+    matches.sort(key=lambda m: (m[2][1], m[2][0]))
+    locations = tuple(location(window, m[2]) for m in matches)
+    if len(set(locations)) != len(matches):
+        return None
+    for a, b in combinations((m[2] for m in matches), 2):
+        if max(a[0], b[0]) < min(a[2], b[2]) and max(a[1], b[1]) < min(a[3], b[3]):
+            return None
+    return Choices(tuple(matches), locations)
 
 
-def watch(window, label, inspect, active, update, deadline):
+def watch(window, label, inspect, active, update, deadline, selection=None):
     first = inspect(window, label)
     if not first or not active():
         return
+    if selection is not None:
+        expected, index = selection
+        if first != expected:
+            return
+        target = expected.targets[index]
+    elif isinstance(first, Choices):
+        return first
+    else:
+        target = first
     until = min(deadline, time.monotonic()+4)
     while active() and time.monotonic() < until:
         if inspect(window, label) != first or not active() or time.monotonic() >= until:
             return
-        update(first[2])
+        update(target[2])
         time.sleep(.12)
 
 
-async def point(window, label, control, emit):
+async def point(window, label, control, emit, dialogue=None, selection=None):
     """A hung accessibility provider cannot hold the desktop request open."""
     if not window or foreground() != window:
-        return "Keep the target app focused and use the voice shortcut. You can also paste text in Assist."
+        return "Keep the target app focused and use the voice shortcut. In Assist, paste labels or choose Capture region."
     stopped, finished = Event(), Event()
+    choices = None
     deadline = time.monotonic()+8
 
     def active():
@@ -130,6 +179,7 @@ async def point(window, label, control, emit):
             emit("guide", control.guide_id + ":" + json.dumps([window, bounds, time.monotonic()]))
 
     def worker():
+        nonlocal choices
         if not _inspection.acquire(blocking=False):
             finished.set()
             return
@@ -138,7 +188,7 @@ async def point(window, label, control, emit):
             pythoncom.CoInitialize()
             try:
                 if active():
-                    watch(window, label, inspect_control, active, update, deadline)
+                    choices = watch(window, label, inspect_control, active, update, deadline, selection)
             finally:
                 pythoncom.CoUninitialize()
         except Exception:
@@ -154,9 +204,13 @@ async def point(window, label, control, emit):
             control.check()
             await asyncio.sleep(.04)
         control.check()
+        if finished.is_set() and choices and dialogue is not None and active():
+            dialogue.remember(screen_choices=(window, label, choices))
+            return choices.prompt()
     finally:
         stopped.set()
         emit("guide", control.guide_id + ":")
     if control.guide_shown.is_set():
         return "Guidance ended. Nothing was clicked."
-    return "I couldn't verify one visible control. Open the relevant menu or paste the labels in Assist."
+    return ("I couldn't verify the target. Ask again with the menu open, or in Assist paste "
+            "non-sensitive labels or choose Capture region and review the crop.")

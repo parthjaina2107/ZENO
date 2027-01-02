@@ -88,6 +88,38 @@ def test_resume_after_publishing(documents, monkeypatch):
         reports.publish(report, Event())
 
 
+def test_selected_search_hit_to_verified_cited_report(documents):
+    from desktop.assist import Assist
+    from PySide6.QtCore import QObject
+    from executor.passage_search import search
+    from executor.report_notes import read_result
+    bridge = QObject()
+    events = []
+    bridge.publish = events.append
+    assist = Assist(bridge)
+    file = documents / "weekly.md"
+    file.write_text("# Highlights\nFinished sprint\nNext: Review notes")
+    (documents / "other.txt").write_text("Unselected evidence")
+    assist.complete(assist.epoch, search(documents, "sprint", capture=True))
+    row, = events[-1]["rows"]
+    assert "_revision" not in row
+    assert assist.take_result(str(file)) is None
+    selection = assist.take_result(row["reportId"])
+    assert assist.take_result(row["reportId"]) is None
+    notes, done, todo = read_result(selection, Event())
+    report = reports.prepare("Review", done, todo, notes=notes)
+    assert "weekly.md — lines 2, 3" in report.text and "Unselected" not in report.text
+    edited = reports.prepare("Review", done, "Edited", notes=notes)
+    assert "lines 2, 3" not in edited.text and "lines 2" in edited.text
+    assert reports.publish(edited, Event()) == reports.publish(edited, Event())
+    assert len(list(documents.glob("Weekly report*.txt"))) == 1
+    file.write_text("Changed source")
+    with pytest.raises(ValueError, match="changed"):
+        read_result(selection, Event())
+    with pytest.raises(ValueError, match="changed"):
+        reports.publish(report, Event())
+
+
 def test_selected_notes_only_and_revision(documents):
     from executor.report_notes import read_notes
     from desktop.workflows import shortcut_request

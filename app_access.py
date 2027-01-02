@@ -36,6 +36,7 @@ FEATURES = (
     ("online_transcription", "AI services", "Online microphone transcription", "Send recorded microphone audio to Google when online transcription is configured."),
     ("coding", "Computer tools", "Coding workspace", "Allow approved project context and code edits through the coding agent."),
     ("monitor", "Computer tools", "Project and process monitoring", "Watch configured Git folders, processes and system health."),
+    ("installed_apps", "Applications", "Installed app lookup", "Check Windows registrations, shared Start menu shortcuts and local executable names on request."),
     ("other_apps", "Applications", "Other installed applications", "Launch or close other supported executable names."),
 )
 APPLICATIONS = {

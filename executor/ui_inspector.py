@@ -67,7 +67,10 @@ def _edit_range(hwnd, pid):
         _fields_ = [("size", w.DWORD), ("flags", w.DWORD), ("active", w.HWND),
                     ("focus", w.HWND), ("rest", w.HWND * 4), ("caret", w.RECT)]
 
-    if not hwnd or (win32gui.GetClassName(hwnd) or "").lower() != "edit":
+    if not hwnd:
+        return None
+    kind = (win32gui.GetClassName(hwnd) or "").lower()
+    if kind not in {"edit", "richedit50w"}:
         return None
     tid, actual = win32process.GetWindowThreadProcessId(hwnd)
     info = Info()
@@ -78,6 +81,10 @@ def _edit_range(hwnd, pid):
             or not win32gui.IsWindowEnabled(hwnd)):
         return None
     if _message(hwnd, 0xD2):  # EM_GETPASSWORDCHAR
+        return None
+    # Avoid overwriting formatted runs or embedded objects. EM_GETTEXTMODE
+    # returns TM_PLAINTEXT (1) or TM_RICHTEXT (2) plus unrelated mode bits.
+    if kind == "richedit50w" and (_message(hwnd, 0x400 + 90) & 3) != 1:
         return None
     packed = _message(hwnd, 0xB0)  # EM_GETSEL
     if packed & 0xffffffff == 0xffffffff or (packed & 65535) >= (packed >> 16):

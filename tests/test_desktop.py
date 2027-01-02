@@ -88,18 +88,23 @@ async def test_cancel_before_thread_call_never_executes():
     action.assert_not_called()
 
 
+class MockDesktopEngine(DesktopEngine):
+    """Run the desktop pipeline with no real speaker, recognizer or tools."""
+
+    def __init__(self):
+        self.brain = MagicMock()
+        self.brain.client = None
+        self.brain.strip_wake_prefix.side_effect = lambda text: text
+        self.brain.think = AsyncMock()
+        self.permissions = MagicMock()
+        self.speaker = MagicMock()
+        self.speaker.is_busy = False
+        self.listener = MagicMock()
+        self.awareness = None
+
+
 def fake_engine():
-    engine = DesktopEngine.__new__(DesktopEngine)
-    engine.brain = MagicMock()
-    engine.brain.client = None
-    engine.brain.strip_wake_prefix.side_effect = lambda text: text
-    engine.brain.think = AsyncMock()
-    engine.permissions = MagicMock()
-    engine.speaker = MagicMock()
-    engine.speaker.is_busy = False
-    engine.listener = MagicMock()
-    engine.awareness = None
-    return engine
+    return MockDesktopEngine()
 
 
 @pytest.mark.asyncio
@@ -244,7 +249,7 @@ def test_capture_endpoint_and_meter(monkeypatch):
         result = audio.capture(RunControl(), pause_seconds=pause, on_level=levels.append)
         microphone.__exit__.assert_called_once()
         assert levels[0] > 0 and levels[-1] == 0
-        assert result.sample_rate == 16000
+        assert result is not None and result.sample_rate == 16000
         return source.stream.read.call_count
     assert record(0.6) < record(1.4)
 
@@ -354,11 +359,11 @@ async def test_controller_same_activation_stops_and_never_spawns_twice(monkeypat
     first = controller.control
     controller.activate()
     controller.activate()
-    assert controller.busy and first.cancelled.is_set()
+    assert controller.busy and first is not None and first.cancelled.is_set()
     assert threads.call_count == 1
     controller._finished()
     controller.activate()
-    assert controller.control is not first
+    assert controller.control is not None and controller.control is not first
     assert not controller.control.cancelled.is_set()
     assert threads.call_count == 2
 
@@ -773,7 +778,7 @@ def test_quiet_voice_after_silence_and_native_rate_fallback(monkeypatch):
     monkeypatch.setattr(sr, "Microphone", microphone)
     opened, closed = MagicMock(), MagicMock()
     result = audio.capture(RunControl(), device=4, on_open=opened, on_close=closed)
-    assert result.sample_rate == 48000
+    assert result is not None and result.sample_rate == 48000
     assert struct.pack("<h", 185) * 1536 in result.frame_data
     assert [call.kwargs["device_index"] for call in microphone.call_args_list] == [4, 4]
     assert [call.kwargs["sample_rate"] for call in microphone.call_args_list] == [16000, None]
@@ -833,6 +838,60 @@ async def test_review_required_for_ambiguous_or_cut_speech(monkeypatch, words, c
     emit.assert_any_call("draft", words)
     emit.assert_any_call("voice_retry", "command")
     engine.brain.think.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_mic_test_repeated_sequence_never_dispatches(monkeypatch):
+    from desktop import audio
+    engine = fake_engine()
+    engine.command = AsyncMock()
+    engine.listener.last_uncertain = False
+    words = "one two three one two three"
+    transcribe = MagicMock(return_value=words)
+    monkeypatch.setattr(engine.listener, "_transcribe_audio", transcribe)
+    monkeypatch.setattr(audio, "capture", lambda *args, **kwargs: object())
+    for _ in range(2):
+        reply = await engine.run("test my microphone", RunControl(), AsyncMock(), MagicMock(), DesktopSettings())
+        assert reply == f"Microphone test heard “{words}”."
+    assert transcribe.call_count == 2
+    engine.command.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_stop_during_transcription_discards_old_command(monkeypatch):
+    from desktop import audio
+    engine = fake_engine()
+    engine.command = AsyncMock(return_value="135.")
+    engine.listener.last_uncertain = False
+    started, release = threading.Event(), threading.Event()
+
+    def delayed(_):
+        started.set()
+        assert release.wait(5)
+        return "open Notepad"
+
+    monkeypatch.setattr(audio, "capture", lambda *args, **kwargs: object())
+    transcribe = MagicMock(side_effect=delayed)
+    monkeypatch.setattr(engine.listener, "_transcribe_audio", transcribe)
+    emit, approve = MagicMock(), AsyncMock()
+    control = RunControl()
+    settings = DesktopSettings(spoken_replies=False)
+    task = asyncio.create_task(engine.run(None, control, approve, emit, settings))
+    try:
+        assert await asyncio.to_thread(started.wait, 3)
+        control.cancel()
+    finally:
+        release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert not any(call.args[0] in {"transcript", "reply", "draft"} for call in emit.call_args_list)
+    engine.command.assert_not_awaited()
+    transcribe.side_effect = None
+    transcribe.return_value = "What is 18% of 750?"
+    fresh = RunControl()
+    await engine.run(None, fresh, approve, emit, settings)
+    engine.command.assert_awaited_once_with("What is 18% of 750?", fresh, approve, emit)
+    emit.assert_any_call("reply", "135.")
 
 
 @pytest.mark.asyncio

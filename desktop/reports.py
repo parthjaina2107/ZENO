@@ -3,7 +3,7 @@ from threading import Thread
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtWidgets import QFileDialog
 import app_access
-from executor.report_notes import read_notes
+from executor.report_notes import read_notes, read_result
 
 from executor.agent_runner import TaskRun, coordinator
 from executor.report_routine import prepare, publish
@@ -50,11 +50,17 @@ class Reports(QObject):
             return
         preview, self.preview = self.preview, None
         try:
-            if op == "notes":
+            if op in {"notes", "result"}:
                 if not app_access.allowed("files"):
                     raise ValueError(app_access.denial("files"))
                 if self.notes or data.get("done") or data.get("next"):
                     raise ValueError("Clear the form before importing notes so edits are preserved.")
+                if op == "result":
+                    record = self.bridge.assist.take_result(data.get("id"))
+                    if not record:
+                        raise ValueError("That result expired. Search again in Assist.")
+                    self.submit(lambda cancel: dict(imported=read_result(record, cancel)))
+                    return
                 picker = QFileDialog(self.bridge.parent(), "Choose report notes")
                 picker.setFileMode(QFileDialog.FileMode.ExistingFiles)
                 picker.setNameFilter("Notes (*.txt *.md)")
@@ -122,6 +128,9 @@ class Reports(QObject):
             if run.cancelled.is_set():
                 self.send(error="Stopped. A write already started may finish. Retry with identical inputs.")
             elif "imported" in result:
+                if not app_access.allowed("files"):
+                    self.reset()
+                    return
                 self.notes, done, todo = result["imported"]
                 self.send(notes=[note.path.name for note in self.notes], done=done, next=todo)
             elif "products" in result:

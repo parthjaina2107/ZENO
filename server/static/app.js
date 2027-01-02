@@ -830,8 +830,10 @@ function renderActivity() {
       line.textContent = step.title + " · " + step.status + "\n" + step.message;
       item.append(line);
       if (step.recovery) {
+        const launches = step.recovery.startsWith("Resume launches: ");
+        if (launches && run !== runs[0]) continue;
         const edit = document.createElement("button");
-        edit.textContent = "Review email step";
+        edit.textContent = launches ? "Review remaining launches" : "Review email step";
         edit.onclick = () => {
           if (busy || $("command").value.trim()) return notify("Finish your current request or draft first.");
           view("workspace");
@@ -1590,6 +1592,7 @@ function renderAssist(data) {
     $("fileHits").replaceChildren();
   }
   if (data.rows) {
+    $("fileHits").replaceChildren();
     $("assistStatus").textContent = data.rows.length + " matches" +
       (data.partial ? " · Limit reached. Choose a smaller folder." : "") +
       (data.skipped ? " · Incomplete reads: " + data.skipped : "");
@@ -1598,6 +1601,18 @@ function renderAssist(data) {
       taskElement(hit,"strong",row.path);
       taskElement(hit,"p",row.modified + (row.page ? " · Page " + row.page : ""));
       if (row.excerpt) taskElement(hit,"blockquote",row.excerpt);
+      if (row.reportId && desktopMode) {
+        const report = taskElement(hit,"button","Use in weekly report");
+        report.type = "button";
+        report.onclick = () => {
+          if ($("assist").hasAttribute("aria-busy") || reportFields().some(field => field.disabled || field.value.trim())) {
+            return notify("Finish the search or clear the current report first.");
+          }
+          // Send the selection before changing views clears the Assist session.
+          reportRequest("result", row.reportId);
+          showReport();
+        };
+      }
       if (row.excerpt) {
         const use = taskElement(hit,"button","Use excerpt");
         use.type = "button";
@@ -1786,12 +1801,12 @@ function reportState(data) {
     data.preview ? "Preview only · " + data.path :
     data.draft ? "Verified · Review draft below. Nothing sent. " + data.path : "");
 }
-function reportRequest(op) {
+function reportRequest(op, id) {
   if (op !== "clear" && op !== "stop") {
     reportBusy(true);
     $("reportStatus").textContent = "Working…";
   }
-  send({type:"report",op,label:$("reportLabel").value,done:$("reportDone").value,next:$("reportNext").value,
+  send({type:"report",op,id,label:$("reportLabel").value,done:$("reportDone").value,next:$("reportNext").value,
     urls:[$("productFirst").value.trim(),$("productSecond").value.trim()]});
 }
 if (desktopMode) {

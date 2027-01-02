@@ -2,9 +2,15 @@
 
 A voice and keyboard assistant for Windows that lives in a Dynamic Island at the top of your screen.
 
-**0.8.2 preview** · [Find a visible button or rewrite selected text](docs/setup.md#082-screen-help).
+**0.9.0 preview** · [Try natural requests](docs/setup.md#090-desktop-requests) · [Two 50-request benchmarks](docs/assistant-acceptance.md#090-desktop-benchmark)
+
+[Find a visible button or rewrite selected text](docs/setup.md#082-screen-help).
 
 [Invoice reminders, reports from notes and local replies](docs/setup.md#081-desktop-workflows).
+
+[Summarize a numbered result or build a cited weekly report](docs/setup.md#from-search-results-to-a-weekly-report).
+
+[Suggest a meeting time and preview a reply](docs/setup.md#suggest-a-meeting-time-and-draft-a-reply).
 
 [Ask naturally on the desktop](docs/setup.md#080-natural-desktop-requests).
 Try “Get me ready for work” or “Open Calculator and tell me what 18% of 750 is”.
@@ -87,7 +93,7 @@ See [test details, speech replay and open-ended misses](docs/everyday-evaluation
 On each regular launch, the island glows briefly, then the dashboard opens
 and the ZENO logo settles into the sidebar. [Opening animations and reduced motion](docs/setup.md#desktop-opening-animations)
 
-[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/41e681c11e123a8d1045a537a089d0d69a08fcd0/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-444)](LICENSE) · [Download for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/a3d06414d1441e89974b4cffa84e95a3ebb4f5f6/installers/ZENO-Setup-x64.exe) · [Setup guide](docs/setup.md)
 
 ![ZENO’s island expanding to show a sample Desktop file move and its approval controls](docs/desktop-organizer-demo.gif)
 
@@ -95,7 +101,7 @@ and the ZENO logo settles into the sidebar. [Opening animations and reduced moti
 
 ## Install ZENO Desktop for Windows
 
-**[Download ZENO Setup for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/41e681c11e123a8d1045a537a089d0d69a08fcd0/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
+**[Download ZENO Setup for Windows x64](https://raw.githubusercontent.com/parthjaina2107/ZENO/a3d06414d1441e89974b4cffa84e95a3ebb4f5f6/installers/ZENO-Setup-x64.exe)** · [Installer checksum](installers/ZENO-Setup-x64.exe.sha256) · [Step-by-step manual installation](docs/setup.md#manual-installation)
 
 Run the unsigned preview installer on Windows 10 or 11 with an internet
 connection. It installs Python and the desktop dependencies for your Windows
@@ -185,6 +191,7 @@ checkout, dependencies, API configuration, microphone setup, first use and updat
 | [Windows setup](docs/setup.md) | Install, configure, run, update and troubleshoot |
 | [Desktop guide](docs/desktop.md) | Custom shortcut, microphone and cancellation |
 | [0.8.2 error-fixing plan](docs/082-fix-plan.md) | Scan results, reproducible errors, priorities and Windows retest criteria |
+| [Current 0.9.0 roadmap](docs/roadmap-090.md) | Next step, ordered implementation work, tests and release decisions |
 | [Assistant implementation plan](docs/assistant-implementation-plan.md) | Natural requests, optional saved actions and [acceptance cases](docs/assistant-acceptance.md) |
 | [Earlier implementation plan](docs/implementation-plan.md) | Everyday workflows, milestone history and longer-term proposals |
 | [Awareness and accounts](docs/awareness.md) | Work updates, Gmail/Outlook and voice |

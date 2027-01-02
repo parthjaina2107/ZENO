@@ -1,0 +1,51 @@
+group|setup|request|effects|reply
+apps||Hey Zeno, can you pull up Firefox and the Windows calculator together?|open:firefox;open:calculator|
+apps||Start both File Explorer and Task Manager for us.|open:file explorer;open:task manager|
+apps||Get Chrome, Paint and Notepad running.|open:chrome;open:paint;open:notepad|
+apps||Please launch Paint then bring up Settings.|open:paint;open:settings|
+apps||Open up the calculator & Notepad.|open:calculator;open:notepad|
+apps||Would you mind starting the Windows calculator app?|open:calculator|
+apps||I'd like you to open Firefox, Chrome, and File Explorer.|open:firefox;open:chrome;open:file explorer|
+apps||Bring up Task Manager and calculate 125 minus 49.|open:task manager|76
+apps||Can you fire up Paint alongside the Spotify app?|open:paint;open:spotify|
+apps||Launch Note Pad and also start Calculator, please.|open:notepad;open:calculator|
+questions||What does 16 multiplied by 12 equal?||^192\.?$
+questions||Convert 2.75 kilometers to meters.||^2750 (meters?|m)\.?$
+questions||What's three hundred minus sixty five?||^235\.?$
+questions||What's the square root of 289?||^17\.?$
+questions||Calculate a quarter of 38.||^9\.5\.?$
+questions||How many feet in 90 inches?||^7\.5 (feet|ft)\.?$
+questions||What is 7.5 percent of 3600?||^270\.?$
+questions||Divide a bill of 225 among 5 people.||^45( each)?\.?$
+questions||Can you tell me the sum of 5, 11, 27 and 40?||^83\.?$
+questions||What is 12 plus 6 divided by 2?||^15\.?$
+followups|Open the calculator|And launch Paint too.|open:paint|
+followups|Start Notepad|File Explorer as well, please.|open:file explorer|
+followups|Calculate 120 minus 45|What is ten percent of that?||^7\.5\.?$
+followups|What is 18 divided by 4?|Multiply the result by 8.||^36\.?$
+followups|What is 80 minus 125?|Write that value in Note Pad, please.|open:notepad;type:-45|
+followups|Type that number in Notepad|Use -16 instead.|open:notepad;type:-16|
+followups|Get me ready for work|Chrome, Calculator and my tasks.|open:chrome;open:calculator;today|
+followups|Open Firefox|What about Paint and Notepad?||open.*paint.*notepad
+followups|Search my Downloads for files that mention invoice|What's the due date of the latest invoice?|due:downloads:invoice|
+followups|Start work|Just my tasks for now.|today|
+files||Find files with the phrase "autumn registration" on my Desktop.|find:desktop:autumn registration|
+files||Which files in my Downloads folder contain camera repair?|find:downloads:camera repair|
+files||Look in my Documents for files that mention green roofing.|find:documents:green roofing|
+files||Please show me the due date of my newest invoice on the Desktop.|due:desktop:invoice|
+files||Search for files that contain "open calculator" in Documents.|find:documents:open calculator|
+files||Which files on the Desktop mention early departure?|find:desktop:early departure|
+files||Show me the most recent invoice in Downloads and tell me when it is due.|due:downloads:invoice|
+files||Find files mentioning "the words we use" in my Documents.|find:documents:the words we use|
+files||When's the latest invoice due in my Documents folder?|due:documents:invoice|
+files||Look for files with the phrase bike rental in my Downloads.|find:downloads:bike rental|
+ambiguity||How do I launch File Explorer myself?||windows key
+ambiguity||Don't open up Notepad, please.||no action|won't|will not
+ambiguity||Start them for me.||which app|what.*open
+ambiguity||Put this value into Notepad.||which number|what number
+ambiguity||Please search Desktop for files that mention||which phrase|specify|what.*search
+ambiguity||Which control can I click?||which control|which button
+ambiguity||Prepare for work, please.||what.*open
+ambiguity||Start Firefox only if my booking exists.||which file|file path
+ambiguity||Do not open Settings or Task Manager for me.||no action|won't|will not
+ambiguity||Could you show me how to bring up Calculator?||windows key

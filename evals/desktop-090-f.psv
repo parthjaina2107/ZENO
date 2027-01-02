@@ -1,0 +1,51 @@
+group|setup|request|effects|reply
+apps||Please launch Spotify, Notepad and the calculator together.|open:spotify;open:notepad;open:calculator|
+apps||Would you get Paint plus File Explorer running?|open:paint;open:file explorer|
+apps||Start Task Manager and then open up Settings.|open:task manager;open:settings|
+apps||Can you open Chrome, then launch the calculator app?|open:chrome;open:calculator|
+apps||Bring up Windows Settings and tell me what 15 percent of 420 is.|open:settings|63
+apps||I'd like you to start both Firefox and Notepad for me.|open:firefox;open:notepad|
+apps||Pull up File Explorer alongside Windows Calculator.|open:file explorer;open:calculator|
+apps||Open Paint and Note Pad and Paint again.|open:paint;open:notepad|
+apps||Could you run the app Calculator for us?|open:calculator|
+apps||Hey Zeno, open Firefox, Paint and Task Manager together.|open:firefox;open:paint;open:task manager|
+questions||How many centimeters in 0.75 kilometers?||^75000 (cm|centimeters?)\.?$
+questions||How much is 32 times 6 minus 18?||^174\.?$
+questions||Work out double 14.25.||^28\.5\.?$
+questions||What is the total of 9, 15, 21 and 25?||^70\.?$
+questions||What's twenty percent off 950?||^760\.?$
+questions||How many minutes are in half an hour?||^30 (minutes?|min)\.?$
+questions||Convert 2.5 feet into inches.||^30 (inches|in)\.?$
+questions||Calculate 144 divided by 3 plus 5.||^53\.?$
+questions||What is 6 squared?||^36\.?$
+questions||Split 126 across seven people.||^18( each)?\.?$
+followups|Launch Firefox|And bring up the calculator please.|open:calculator|
+followups|Start File Explorer|What about Notepad too?||open.*notepad|notepad.*open
+followups|What is 7 squared?|Subtract eleven from that.||^38\.?$
+followups|What is 12.5 plus 7.5?|What is half of the result?||^10\.?$
+followups|Calculate 45 times 2|Paste that answer into Notepad for me.|open:notepad;type:90|
+followups|Write the answer in Notepad|Use 0.625 instead.|open:notepad;type:0.625|
+followups|Get me ready for work|Just File Explorer and today's tasks.|open:file explorer;today|
+followups|Open Settings|Also pull up Chrome and Firefox.|open:chrome;open:firefox|
+followups|Find files mentioning invoice on the Desktop|When's the latest invoice due?|due:desktop:invoice|
+followups|Prepare for work|Only Paint and Calculator for now.|open:paint;open:calculator|
+files||Find files in my Downloads folder that contain gym renewal.|find:downloads:gym renewal|
+files||Which files contain "March itinerary" on the Desktop?|find:desktop:march itinerary|
+files||Look for files that mention lease expiry in my Documents.|find:documents:lease expiry|
+files||What's the due date of my most recent invoice in Downloads?|due:downloads:invoice|
+files||Please search Documents for files containing the phrase repair quote.|find:documents:repair quote|
+files||Show me files mentioning "do not open" in my Downloads.|find:downloads:do not open|
+files||When do I need to pay my latest invoice on the Desktop?|due:desktop:invoice|
+files||Search my Desktop for files with the phrase museum entry.|find:desktop:museum entry|
+files||Find the most recent invoice in my Documents and show me its due date.|due:documents:invoice|
+files||In Documents, which files mention deposit refund?|find:documents:deposit refund|
+ambiguity||How can I open Windows Calculator myself?||windows key
+ambiguity||Please don't launch File Explorer and Notepad.||no action|won't|will not
+ambiguity||Could you start that now?||which app|what.*open
+ambiguity||Enter the result in Note Pad for me.||which number|what number
+ambiguity||Look in Downloads for files containing something.||which phrase|specify|what.*search
+ambiguity||Which control should I click?||which control|which button
+ambiguity||Would you get me ready for work for me?||what.*open
+ambiguity||Only launch Calculator if my invoice exists.||which file|file path
+ambiguity||Do not open the calculator even if I ask.||no action|won't|will not
+ambiguity||Show me how to launch Chrome.||windows key

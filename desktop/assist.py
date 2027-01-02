@@ -3,6 +3,7 @@ import asyncio
 import base64
 import re
 import time
+from uuid import uuid4
 from threading import Thread
 from pathlib import Path
 
@@ -34,6 +35,8 @@ class Assist(QObject):
         self.source = self.preview = None
         self.expires = 0
         self.pending = None
+        self.results = {}
+        self.results_until = 0
         self.image = None
         if picker := getattr(self, "picker", None):
             picker.hide()
@@ -138,7 +141,20 @@ class Assist(QObject):
                 self.reset()
                 self.publish(clear=True)
                 return
+        if "rows" in result:
+            self.results = {}
+            self.results_until = time.monotonic() + 90
+            for row in result["rows"]:
+                if revision := row.pop("_revision", None):
+                    key = uuid4().hex
+                    self.results[key] = Path(row["path"]), revision
+                    row["reportId"] = key
         self.publish(**result)
+
+    def take_result(self, key):
+        if self.busy or not isinstance(key, str) or time.monotonic() >= self.results_until:
+            return None
+        return self.results.pop(key, None)
 
     def request(self, data):
         op = data.get("op")
@@ -193,6 +209,7 @@ class Assist(QObject):
             self.publish(clear=True, error=app_access.denial("files"))
             return
         if op == "folder":
+            self.results.clear()
             epoch = self.epoch
             chosen = QFileDialog.getExistingDirectory(None, "Search a permitted folder")
             if epoch != self.epoch:
@@ -207,9 +224,10 @@ class Assist(QObject):
                 self.folder = chosen
             self.publish(folder=self.folder or "")
         elif op == "search" and self.folder:
+            self.results.clear()
             folder, epoch = self.folder, self.epoch
             self.run(lambda: search(folder, data["query"], data["since"], data["until"],
-                                    lambda: epoch == self.epoch))
+                                    lambda: epoch == self.epoch, capture=True))
         else:
             self.publish(error="Choose a folder first.")
 

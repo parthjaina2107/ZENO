@@ -42,7 +42,7 @@ class DesktopEngine:
         from brain.interaction import is_direct_command
         from brain.vision import ScreenVision
         routing_text = request_body(getattr(self.brain, 'strip_wake_prefix', lambda value: value)(text))
-        from .requests import Dialogue, Request
+        from .requests import Dialogue, EditorReference, Plan, Request, RoutineSuggestion, work_summary
         if not hasattr(self, "dialogue"):
             self.dialogue = Dialogue()
         voice = getattr(control, "from_microphone", False)
@@ -59,18 +59,28 @@ class DesktopEngine:
                 mailbox.composing = None
 
         if mode == "command":
-            from .guidance import point, target_label
-            if re.fullmatch(r"where (?:do|should|can) i click[ ?!.]*", routing_text, re.I):
+            from .guidance import choice_number, point, target_label
+            if re.fullmatch(r"(?:where|which button|which control) (?:do|should|can) i click[ ?!.]*", routing_text, re.I):
                 clear_pending()
                 self.dialogue.clear()
                 return "Which control should I look for? Try “Where is the Export button?”"
-            if label := target_label(routing_text):
+            number = choice_number(routing_text)
+            label = target_label(routing_text)
+            if label or number is not None:
                 clear_pending()
+                pending = self.dialogue.screen_choices if time.monotonic() < self.dialogue.expires else None
                 self.dialogue.clear()
                 import app_access
                 if not app_access.allowed("screen"):
                     return app_access.denial("screen") + " You can also paste text in Assist."
-                return await point(getattr(control, "screen_window", None), label, control, emit)
+                window = getattr(control, "screen_window", None)
+                selection = None
+                if number is not None:
+                    if not pending or window != pending[0] or not 1 <= number <= len(pending[2].targets):
+                        return "No matching choice in this window. Ask where the control is again."
+                    _, label, choices = pending
+                    selection = (choices, number - 1)
+                return await point(window, label, control, emit, self.dialogue, selection)
             from .assist import from_selection, selection_request
             selection = selection_request(routing_text)
             if selection or ScreenVision.is_vision_query(routing_text):
@@ -84,15 +94,38 @@ class DesktopEngine:
                 control.assist_result = result
                 emit("assist_offer", "")
                 return "Review the preview in Assist." if "preview" in result else result["message"]
-        repeat = self.dialogue.repeat if self.dialogue.expires > time.monotonic() else ""
         intent = await control.wait(self.dialogue.resolve(request, routing_text))
-        saving_repeat = repeat and mode == "command" and routing_text.casefold().strip(" .!?") in {
-            "save it", "save for later", "save the routine"}
-        if saving_repeat:
-            routing_text = repeat
         if intent:
             clear_pending()
+            if intent.meeting:
+                from .meetings import availability
+                from awareness.gmail import GmailMailbox
+                mailbox = getattr(self.brain, "gmail_mailbox", None)
+                if mailbox and not intent.meeting.minutes:
+                    mailbox.pending = mailbox.reply_hint = None
+                message, context, words = await control.call(availability, intent.meeting, control)
+                control.check()
+                if context:
+                    self.dialogue.remember(availability=context)
+                if words:
+                    return (mailbox or GmailMailbox()).local_reply(words)
+                return message
+            if intent.launch_query:
+                from .app_launch import launch
+                return await launch(self, intent, control, approve, emit)
+            if intent.installed_query:
+                from .installed_apps import find_installed
+                return await find_installed(intent.installed_query, control)
+            if intent.routine:
+                if intent.reminder_due is not None:
+                    return await control.call(self.save_routine_reminder, intent.routine.label(),
+                                              intent.reminder_due, control)
+                emit("shortcut_offer", json.dumps(dict(target="routine", name=intent.routine.name,
+                                                       steps=intent.routine.steps)))
+                return "Review and save your shortcut. It runs only when you ask."
             if intent.lookup:
+                if intent.lookup.error:
+                    return intent.lookup.error
                 from .documents import lookup_document
                 reply, invoice = await control.call(
                     lookup_document, intent.lookup, control, self.awareness)
@@ -106,8 +139,8 @@ class DesktopEngine:
                 await control.call(set_setting, "work_apps", data)
                 if not data:
                     return "Forgot the work preference."
-                return "Saved for work: " + ", ".join(intent.apps + (("Today",) if intent.today else ())) + "."
-            if not intent.apps:
+                return f"Saved for work: {work_summary(intent)}."
+            if not intent.apps and not intent.editor:
                 if intent.today:
                     emit("show_today", "")
                     self.dialogue.remember(work=intent)
@@ -127,11 +160,11 @@ class DesktopEngine:
             await control.call(set_setting, "screenshots", location)
             return f"Saved. Future cleanup previews group screenshots in {location}/Screenshots."
         try:
-            offer = shortcut_request(routing_text)
-            if offer and offer["target"] == "routine" and routing_text.lower().startswith("every ") and not saving_repeat:
-                self.dialogue.remember(repeat=routing_text)
-                return ("Do you want to save those steps for later? Say Save for later or ask for a one-time "
-                        "reminder. Automatic launches aren’t scheduled.")
+            offer = shortcut_request(routing_text) if mode == "command" else None
+            if offer and offer["target"] == "routine" and routing_text.lower().startswith("every "):
+                self.dialogue.remember(repeat=RoutineSuggestion(offer["name"], tuple(offer["steps"])))
+                return ("Say Save for later to review a routine, or Remind me tomorrow at 9 AM for a "
+                        "one-time reminder. Automatic launches aren’t scheduled.")
             if offer:
                 emit("shortcut_offer", json.dumps(offer))
                 return {"routine": "Review and save your shortcut. It runs only when you ask.",
@@ -201,6 +234,22 @@ class DesktopEngine:
         else:
             records = []
             from .access import prepare
+            from executor.desktop_data import routines
+            recovery_plan = intent
+            if workflow and not intent and len(response.actions) > 1 and all(
+                    step.action_type == "open_app" for step in response.actions):
+                name = routing_text.lower().strip().rstrip(".!?").removeprefix("run routine ")
+                apps = tuple(step.parameters["app_name"] for step in response.actions)
+                lines = tuple("open " + app for app in apps)
+                if tuple(routines().get(name, ())) == lines:
+                    recovery_plan = Plan(apps, routine_source=(name, lines))
+
+            def routine_changed():
+                if not recovery_plan or not recovery_plan.routine_source:
+                    return False
+                key, expected = recovery_plan.routine_source
+                return tuple(routines().get(key, ())) != expected
+
             def condition_met():
                 import app_access
                 if self.brain.planner.executor is None or not app_access.allowed("files"):
@@ -210,6 +259,11 @@ class DesktopEngine:
 
             if intent and intent.condition and not await control.call(condition_met):
                 return "File missing or outside Files and folders access. Nothing opened."
+            if intent and intent.editor and not response.actions:
+                return "Could not verify the append request. Nothing entered."
+            if routine_changed():
+                emit("outcome", "blocked")
+                return "The saved routine changed. Review it again. Nothing opened."
             permit, blocked = await prepare(response.actions, control)
             if blocked:
                 emit("outcome", "blocked")
@@ -229,6 +283,21 @@ class DesktopEngine:
                 control.check()
                 emit("state", "Working")
                 emit("detail", describe_action(action))
+                if routine_changed():
+                    self.report_step(emit, describe_action(action), "Routine changed.", False, status="blocked")
+                    emit("outcome", "blocked")
+                    return "The saved routine changed. No further steps were run."
+                if intent and intent.editor:
+                    import app_access
+                    from server.remote_access import desktop_unlocked
+                    ref = intent.editor
+                    if (time.monotonic() >= ref.expires or not desktop_unlocked()
+                            or not app_access.allowed("notepad") or not app_access.allowed("input")
+                            or action.launch != {"window": ref.window, "editor": ref.editor}
+                            or action.parameters != {"text": intent.value} or action.input_app != "notepad"
+                            or action.action_type != "type_text"):
+                        emit("outcome", "blocked")
+                        return "The editor, access or request changed. Nothing entered."
                 if intent and intent.condition and not await control.call(condition_met):
                     return "File or access changed. Nothing opened."
                 if permit:
@@ -237,24 +306,28 @@ class DesktopEngine:
                     result = await control.call(self.brain.planner.execute_action, action)
                 self.permissions.log_result(action, result, source="desktop")
                 records.append(action_record(action, result))
+                if (recovery_plan and recovery_plan.apps and not recovery_plan.value and not recovery_plan.condition
+                        and action.action_type == "open_app" and not result.success
+                        and result.error in {"ACCESS_DISABLED", "APP_NOT_FOUND"}
+                        and (len(recovery_plan.apps) > 1 or permit or recovery_plan.today)):
+                    return self.offer_launch_recovery(recovery_plan, records, action, result, emit)
                 if not result.success and result.error == "ACCESS_DISABLED" and action.action_type == "open_app":
                     import app_access
                     feature = app_access.action_feature(action) or "other_apps"
-                    if permit and intent and not intent.value and not intent.condition:
-                        self.dialogue.remember(remaining=intent.apps[len(records)-1:])
-                        self.report_step(emit, describe_action(action), result.message, False)
-                        emit("outcome", "blocked")
-                        return (intent.reply + " " if intent.reply else "") + (
-                            f"{len(records)-1} launch requests already made. {result.message} "
-                            "After restoring access, say Resume launches.")
                     emit("shortcut_offer", json.dumps(dict(target="permission", feature=feature,
                          label=app_access.LABELS[feature])))
+                if (action.action_type == "type_text" and action.input_app == "notepad"
+                        and result.success and records[-1].get("verified") is not True):
+                    message = "I couldn't verify the Notepad entry. Check the tab before trying again."
+                    self.report_step(emit, describe_action(action), message, False, status="unverified")
+                    emit("outcome", "unverified")
+                    return message
                 self.report_step(emit, describe_action(action), result.message, result.success, records[-1].get("verified"))
                 if (intent and intent.value and action.action_type == "open_app"
                         and records[-1].get("verified") is not True):
                     emit("outcome", "unverified" if result.success else "failed")
                     return "I couldn't confirm Notepad. No text was sent."
-                if workflow and result.success and records[-1].get("verified") is False:
+                if (workflow or (intent and intent.routine_source)) and result.success and records[-1].get("verified") is False:
                     emit("outcome", "unverified")
                     return "Could not verify this step. No further routine steps were run."
                 if not result.success:
@@ -266,6 +339,14 @@ class DesktopEngine:
             if records and all(r["success"] and r.get("verified") is not False for r in records):
                 from .workflows import reusable_step
                 reusable = [reusable_step(action) for action in response.actions]
+                last = response.actions[-1]
+                if (last.action_type == "type_text" and last.input_app == "notepad"
+                        and last.launch.get("window") and last.launch.get("editor")
+                        and records[-1].get("verified") is True):
+                    import app_access
+                    if app_access.allowed("input") and app_access.allowed("notepad"):
+                        self.dialogue.remember(editor=EditorReference(last.launch["window"], last.launch["editor"],
+                                                                      time.monotonic() + 90))
                 if intent and not intent.value:
                     self.dialogue.remember(launched=True, work=intent if intent.work else None,
                                            number=self.dialogue.number)
@@ -294,9 +375,60 @@ class DesktopEngine:
             emit("mail_review", mailbox.pending[0])
         return reply
 
+    def save_routine_reminder(self, label, due, control):
+        """Store only reminder text. No executable steps or grants survive."""
+        from datetime import datetime
+        from sqlite3 import Error as DatabaseError
+        from uuid import uuid4
+
+        if not self.awareness:
+            return "Enable local reminders first. Nothing saved or opened."
+        local = datetime.fromtimestamp(due)
+        if local.replace(fold=0).timestamp() != local.replace(fold=1).timestamp():
+            return "That local time occurs twice. Choose another time. Nothing saved."
+        if len(label) > 300:
+            return "That list is too long for one reminder. Ask again with fewer apps."
+        try:
+            with self.awareness.lock, self.awareness.store.edit_reminders() as (_, items):
+                control.check()
+                if due <= time.time():
+                    return "That time has passed. Nothing saved."
+                duplicate = any(item["due"] == due and item["text"] == label for item in items)
+                if not duplicate:
+                    items.append(dict(id=uuid4().hex, due=due, text=label))
+        except (DatabaseError, OSError, ValueError, KeyError):
+            return "I couldn't verify the reminder. Check List reminders before retrying."
+        status = "Already set" if duplicate else "One-time reminder set"
+        shown = local.strftime("%Y-%m-%d at %H:%M:%S" if local.second else "%Y-%m-%d at %H:%M")
+        return (f"{status} for {shown} local time. {label}. "
+                "Keep ZENO running. No apps will open automatically.")
+
+    def offer_launch_recovery(self, intent, records, action, result, emit):
+        """Only a known pre-dispatch failure is safe to include in a retry."""
+        from .requests import LaunchRecovery
+
+        missing = result.error == "APP_NOT_FOUND"
+        pending = LaunchRecovery(intent.apps[len(records) - 1:], intent.today, missing, intent.routine_source)
+        self.dialogue.remember(remaining=pending, number=self.dialogue.number)
+        parts = [intent.reply] if intent.reply else []
+        for record in records[:-1]:
+            name = record["parameters"]["app_name"]
+            parts.append(f"Confirmed {name}." if record.get("verified") else f"Could not confirm {name}.")
+        parts.append(f"{pending.apps[0]}: {result.message}")
+        remedy = "installing the app" if missing else "restoring access"
+        parts.append(f"After {remedy}, say Resume launches within 90 seconds.")
+        if missing and len(pending.apps) > 1:
+            parts.append("Or say Skip missing app to open " + ", ".join(pending.apps[1:]) + ".")
+        status = "failed" if missing else "blocked"
+        self.report_step(emit, describe_action(action), result.message, False, status=status,
+                         recovery=pending.command())
+        emit("outcome", status)
+        return " ".join(parts)
+
     @staticmethod
     def report_step(emit, title, message, success, verified=None, status=None, recovery=None):
-        state = status or ("failed" if not success else "verified" if verified else "reported by tool")
+        state = status or ("failed" if not success else "verified" if verified else
+                           "unverified" if verified is False else "reported by tool")
         emit("step", json.dumps(dict(title=title, message=message, status=state, recovery=recovery)))
 
     async def run(self, text, control, approve, emit, settings):

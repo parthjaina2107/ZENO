@@ -4,6 +4,28 @@ ZENO is a development preview. This checklist is a release gate, not a statement
 that the product is launch-ready. ZENO’s original code is under the [MIT License](../LICENSE). No release date, legal approval or production support commitment is
 implied. Record evidence and the tested commit before checking off a release gate.
 
+## 0.9.0 preview review on 2027-01-02
+
+- Source `324107d`, [Windows x64 preview](https://github.com/parthjaina2107/ZENO/tree/a3d06414d1441e89974b4cffa84e95a3ebb4f5f6/installers).
+  The downloaded EXE and published checksum matched SHA-256
+  `85f7031fdacd59ebb904b46ad6a7e87d4ea8de80a3ce6c2505faa25c29b03341`.
+  Authenticode reported NotSigned. Do not distribute as a signed release.
+- GitHub reported one open Dependabot alert on the default branch and
+  zero open code scanning or secret scanning alerts at review time.
+  [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+  listed Pillow through 13.0.0 and no first patched version. The preview
+  pins 13.1.0 outside the listed range and retains the ImageMath block.
+  Recheck the advisory and default branch status before release.
+- A fresh Windows Python 3.11.16 environment installed 107 locked packages
+  with hash enforcement. Dependency compatibility passed. The
+  [inventory check](../packaging/windows/README.md#python-inventory)
+  found 18 distributions without notice files in their dist-info metadata.
+  Review those packages individually, including WinRT, tokenizers and
+  onnxruntime. Review the remaining notices for completeness as well.
+- Still open are hardware, account and participant trials, standard-user
+  installation, export and erasure, provider terms, remote access review,
+  full third-party inventory and signing. This evidence covers a preview.
+
 ## Repository foundation
 
 The [0.8.2 preview checks](preview-082-verification.md) covered the
