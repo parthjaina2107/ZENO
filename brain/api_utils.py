@@ -2,7 +2,6 @@
 import asyncio
 import logging
 import re
-import time
 from contextvars import ContextVar
 import app_access
 from config import config
@@ -119,11 +118,13 @@ async def _call_cloud(client, contents, primary_model=None, max_retries=2,
     if not models:
         _last_failure.set('model')
         return None
-    deadline = time.monotonic() + total_timeout
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + total_timeout
     failures = []
     for model in models:
         for attempt in range(max_retries):
-            remaining = deadline - time.monotonic()
+            now = loop.time()
+            remaining = deadline - now
             if remaining <= 0:
                 _last_failure.set('timeout')
                 return None
@@ -148,10 +149,12 @@ async def _call_cloud(client, contents, primary_model=None, max_retries=2,
             if not cloud_allowed():
                 _last_failure.set('cloud_disabled')
                 return None
+            timer = asyncio.timeout_at(min(deadline, now + attempt_timeout))
             try:
-                response = await asyncio.wait_for(asyncio.to_thread(
-                    client.models.generate_content, model=model, contents=contents,
-                    config=request_config), timeout=limit)
+                async with timer:
+                    response = await asyncio.to_thread(
+                        client.models.generate_content, model=model, contents=contents,
+                        config=request_config)
                 if response and isinstance(getattr(response, 'text', None), str) and response.text.strip():
                     _last_failure.set(None)
                     return response
@@ -165,11 +168,15 @@ async def _call_cloud(client, contents, primary_model=None, max_retries=2,
                                model, failure, attempt + 1, max_retries)
             failures.append(failure)
             _last_failure.set(failure)
+            # Windows timers can fire before the next monotonic clock tick.
+            # Never retry after the timer covering the full budget fired.
+            if timer.expired() and timer.when() == deadline:
+                return None
             if failure in {'authentication', 'quota'}:
                 return None  # Fall back locally instead of retrying quotas/keys.
             if failure not in {'timeout', 'unavailable', 'quota'} or attempt + 1 == max_retries:
                 break
-            wait = min(initial_backoff * 2 ** attempt, max(0, deadline - time.monotonic()))
+            wait = min(initial_backoff * 2 ** attempt, max(0, deadline - loop.time()))
             await asyncio.sleep(wait)
     if 'unavailable' in failures or 'timeout' in failures:
         _last_failure.set('unavailable')

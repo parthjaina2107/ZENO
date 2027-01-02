@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- Fixed an extra Gemini retry when the Windows timer expired before
+  the next clock tick. Reviewed setup. Existing cloud permissions and
+  model settings are unchanged. Restart after updating.
+
 - The hosted installer check now compares installed Python packages
   against the Windows lock and reports versions and notice coverage.
   Reviewed setup. This CI check adds no end-user configuration.
