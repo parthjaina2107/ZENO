@@ -148,7 +148,13 @@ program needs your approval. ZENO checks the selection again and requests
 one launch. If the foreground window cannot be confirmed, check the
 taskbar before asking again.
 
-## PDF reader security update
+## Pillow and PDF reader updates
+
+The 0.9.0 preview now pins Pillow 13.1.0. Quit ZENO and run the
+updated installer. For a source checkout, activate the project environment,
+run `python -m pip install -r requirements.txt` and check that
+`python -m pip show Pillow` reports 13.1.0 before restarting.
+No account changes or data migration are needed.
 
 Quit ZENO and run the updated installer. For source installs with PDF
 support, run `python -m pip install -r requirements-coding.txt` in the

@@ -2,6 +2,11 @@
 
 ## 0.9.0 preview
 
+- Updated Pillow to 13.1.0 and refreshed its Windows package hashes.
+  The ImageMath block remains enabled. Quit ZENO before reinstalling.
+  Source users should reinstall requirements.txt and restart.
+  No data migration is needed.
+
 - A new recurring app request after a folder correction now reaches
   routine review instead of a file path error. Restart to apply the fix.
   No data migration is needed.
