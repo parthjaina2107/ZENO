@@ -30,6 +30,30 @@ and checks that uninstall keeps a user-created file. Rebuild the EXE when changi
 packaged application files.
 Speech and Ollama downloads are separate optional checks.
 
+## Python inventory
+
+The hosted installer job runs [windows_inventory.py](../../scripts/windows_inventory.py)
+with the freshly installed private interpreter. It rejects missing,
+extra, duplicate or mismatched packages and malformed hash pins. The
+installer enforces archive hashes during installation. The inventory
+checks the resulting names and versions. It does not rehash installed code.
+
+The GitHub Actions job summary lists the installed versions and package
+notice coverage. The runner discards the raw reports. To retain the flat
+CycloneDX 1.5 inventory with installer and lock SHA-256 values and the
+JSON collection of package notices, run the following against a fresh
+private environment from the matching checkout. Use a new output folder.
+
+```powershell
+& "$appDir\.venv\Scripts\python.exe" -I scripts/windows_inventory.py "$env:TEMP\zeno-review-01"
+```
+
+Set `$appDir` to the installed preview directory first. A development
+environment with extra test packages will fail the exact comparison.
+The report covers Python distributions only. Separately review native
+libraries, bundled resources, optional models, Python itself, installer
+tools and service terms. Retain the existing third-party notices.
+
 The Windows installer job includes rollback to 0.8.2 and reinstalls 0.9.0 to verify
 task, routine, memory, permission and work preference preservation. It also
 checks an isolated Windows test button and a direct upgrade from 0.7.1.

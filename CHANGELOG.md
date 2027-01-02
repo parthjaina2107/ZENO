@@ -2,6 +2,10 @@
 
 ## 0.9.0 preview
 
+- The hosted installer check now compares installed Python packages
+  against the Windows lock and reports versions and notice coverage.
+  Reviewed setup. This CI check adds no end-user configuration.
+
 - Updated Pillow to 13.1.0 and refreshed its Windows package hashes.
   The ImageMath block remains enabled. Quit ZENO before reinstalling.
   Source users should reinstall requirements.txt and restart.

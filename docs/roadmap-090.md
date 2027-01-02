@@ -89,5 +89,7 @@ approval before starting this later sequence.
 | 11 | Physical trial pending | [Voice trial kit and synthetic recognition results](assistant-acceptance.md#scoring-a-physical-voice-trial) cover repeated digits, silence and 20 generated clips with and without noise. Awaiting consented quiet and noise sessions. |
 | 12 | Prepared | [Five-person comparison](assistant-acceptance.md#scoring-the-usability-trial) has a fixed schedule, fixtures and offline scorer. No participants have been scored. |
 
-Steps 13–14 are queued. Update this log and the current step at the top
+Step 13 [dependency and installer review](launch-readiness.md#090-preview-review-on-2027-01-02)
+has started while live checks remain blocked. Step 14 is queued.
+Update this log and the current step at the top
 together. Record manual results against the tested commit and environment.
